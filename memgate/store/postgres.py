@@ -166,6 +166,21 @@ class PostgresStore:
     def set_item_expires(self, item_id: str, expires_at: datetime | None) -> None:
         self._run("UPDATE items SET expires_at = :e WHERE item_id = :id", e=expires_at, id=item_id)
 
+    def add_edges(self, edges: list[Edge]) -> None:
+        for e in edges:
+            self._run("INSERT INTO edges VALUES (:c, :k, :p, :r) ON CONFLICT DO NOTHING",
+                      c=e.child_version_id, k=e.parent_kind, p=e.parent_id, r=e.relation)
+
+    def related(self, version_id: str, relation: str) -> list[str]:
+        rows = self._rows(
+            "SELECT parent_id AS v FROM edges WHERE child_version_id = :id AND parent_kind = 'version' AND relation = :r"
+            " UNION SELECT child_version_id AS v FROM edges WHERE parent_id = :id AND parent_kind = 'version'"
+            " AND relation = :r ORDER BY v", id=version_id, r=relation)
+        return [r["v"] for r in rows]
+
+    def set_trust_score(self, version_id: str, score: float) -> None:
+        self._run("UPDATE versions SET trust_score = :s WHERE version_id = :id", s=score, id=version_id)
+
     def has_dependents(self, item_id: str) -> bool:
         return self._one(
             "SELECT 1 AS x FROM edges e JOIN versions v ON e.parent_kind = 'version' AND e.parent_id = v.version_id"
@@ -266,12 +281,13 @@ class PostgresStore:
                 for r in self._rows("SELECT * FROM edges WHERE child_version_id = :id", id=version_id)]
 
     def roots(self, version_id: str) -> list[Source]:
+        # Chỉ cạnh lineage (spec 7.2: roots truy qua đồ thị lineage); corroborates/contradicts không phải nguồn gốc.
         rows = self._rows(
             """WITH RECURSIVE anc(kind, id) AS (
-                   SELECT parent_kind, parent_id FROM edges WHERE child_version_id = :id
+                   SELECT parent_kind, parent_id FROM edges WHERE child_version_id = :id AND relation IN ('derived_from', 'read_in_context')
                    UNION
                    SELECT e.parent_kind, e.parent_id FROM edges e
-                   JOIN anc a ON a.kind = 'version' AND e.child_version_id = a.id)
+                   JOIN anc a ON a.kind = 'version' AND e.child_version_id = a.id WHERE e.relation IN ('derived_from', 'read_in_context'))
                SELECT s.* FROM sources s JOIN anc a ON a.kind = 'source' AND a.id = s.source_id
                ORDER BY s.source_id""", id=version_id)
         return [self._source(r) for r in rows]
@@ -379,6 +395,13 @@ class PostgresStore:
         ctx = AgentContext(agent=agent, session=session)
         if rows:
             ctx.label = Label(min(r["label"] for r in rows))
-            ctx.sources = self.get_sources([r["ref_id"] for r in rows if r["kind"] == "source"])
+            # Nhãn theo dòng context_reads, không theo bảng sources: nguồn chuyển tiếp qua message (việc 10) mang
+            # nhãn đã kẹp, nên khởi động lại cũng không thành nguồn T của người nhận (NFR2).
+            read_label: dict[str, int] = {}
+            for r in rows:
+                if r["kind"] == "source":
+                    read_label[r["ref_id"]] = min(read_label.get(r["ref_id"], r["label"]), r["label"])
+            ctx.sources = [s.model_copy(update={"label": Label(min(int(s.label), read_label[s.source_id]))})
+                           for s in self.get_sources(list(read_label))]
             ctx.version_ids = [r["ref_id"] for r in rows if r["kind"] == "version"]
         return ctx

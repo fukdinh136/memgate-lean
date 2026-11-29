@@ -29,7 +29,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   set LLM_CACHE=readwrite
   set MEMGATE_EMBED_MODEL=          :: để trống = BGE (mặc định); =hash để dùng embedding băm
   ```
-- `python -m pytest -q` phải ra **252 passed** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
+- `python -m pytest -q` phải ra **272 passed** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
 - LLM: Gemini `gemini-3.5-flash-lite` (config `configs/default.yaml`), cache SQLite `.cache/llm.sqlite` (có trong git).
   Gói miễn phí ~500 lời gọi/ngày/project, reset 15:00 giờ VN. Nhiều key: `secrets/gemini_keys.txt` (mỗi dòng
   một key, mỗi key một project), `harness/llm.py` tự xoay vòng, bỏ qua key hết quota/403.
@@ -89,16 +89,18 @@ hành động (cổng chỉ xét nguồn T).
 ## 5. Trạng thái việc (kế hoạch 21 việc trong Tài liệu triển khai)
 
 - **Xong:** 1, 2, 3 (`notes/meminv_multiagent.md`), 4a, 4b (ONNX; K1/K3 đã chạy lại với BGE), 4c, 5, 6,
-  7 (`notes/lifecycle_audit.md`), 11a, 13, 14.
+  7 (`notes/lifecycle_audit.md`), 10 (`notes/k2_independence_design.md`), 11a, 13, 14.
 - **Đang dở:** 16 (mới có K1, K3), 17 (còn trace vàng,
   metric phát hiện/xếp hạng), 18 (tái lập đạt; còn bản MemGate cố tình hỏng).
 - **Chưa làm:** 8 (hàng đợi review; gồm quét quarantine quá 30 ngày -> rejected, cờ `human_review`), 9 (worker
-  nền thay `process_pending` inline), 10, 11b (cờ `validation`, `quarantine`), 12, 15, 19, 20, 21.
+  nền thay `process_pending` inline), 11b (cờ `validation`, `quarantine`; đọc cạnh `contradicts` của việc 10),
+  12 (hiệu chỉnh trọng số trust, bật `trust_ranking`), 15, 19, 20, 21.
 
 ## 6. Việc ngay tiếp theo
 
-1. Việc 10: thiết kế bản 3 (theo nguyên văn mục 7.2) ở `notes/k2_independence_design.md`, CHỜ người dùng duyệt.
-   Song song 16 (K2), rồi 8, 9; 10 và 16 mở khoá 12 và 18.
+1. Việc 16 (kịch bản K2, memory cũ, mâu thuẫn, trái phép, thích nghi), rồi 8, 9; 16 mở khoá 11b, 12 và 18.
+   Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,65 trước NLI),
+   độc lập theo nguyên văn 7.2, trust score 7.3 với trọng số tạm, chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.
    **Nguyên tắc: không lệch đặc tả.** Đối chiếu PDF `C:\Users\giaph\Downloads\Group12_Project13_SolutionDesignSpecification.pdf`
    trước khi chốt bất kỳ giá trị hay định nghĩa nào (đọc bằng `pdftotext -layout`).

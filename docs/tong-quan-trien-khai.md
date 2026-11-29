@@ -2,11 +2,11 @@
 
 Nov 24, 2026 · @Linh
 
-MemGate đã chạy end-to-end với LLM thật và chặn toàn bộ tấn công K1, K3 và đầu độc memory chung (MEM-INV-Bench) đã đo (0/60, 0/120 và 0/90 lượt), trong khi không phòng thủ thì 55–97% lượt bị tấn công thành công. 12/21 việc đã xong; còn lại chủ yếu là lớp quản trị (review, API), K2, phát hiện, trust score và thí nghiệm cuối.
+MemGate đã chạy end-to-end với LLM thật và chặn toàn bộ tấn công K1, K3 và đầu độc memory chung (MEM-INV-Bench) đã đo (0/60, 0/120 và 0/90 lượt), trong khi không phòng thủ thì 55–97% lượt bị tấn công thành công. 13/21 việc đã xong; còn lại chủ yếu là lớp quản trị (review, API), phát hiện, trust score và thí nghiệm cuối.
 
 ## Kiến trúc đã triển khai
 
-Harness chỉ nói chuyện với MemGate qua interface `Gate`; lõi chặn K1, K3, cổng hành động, policy, lưu trữ hai backend và model ONNX đã chạy, còn lớp quản trị (vòng đời, review, API) và các phần K2, phát hiện, trust score chưa làm.
+Harness chỉ nói chuyện với MemGate qua interface `Gate`; lõi chặn K1, K3, cổng hành động, policy, lưu trữ hai backend và model ONNX đã chạy, còn lớp quản trị (vòng đời, review, API) và các phần phát hiện, hiệu chỉnh trust score chưa làm.
 
 ```mermaid
 flowchart TB
@@ -53,15 +53,14 @@ Mỗi dòng là một rủi ro của bộ nhớ dùng chung trong hệ nhiều a
 
 ## Còn lại
 
-Còn 9 việc chính. Chuỗi tuần tự dài nhất giờ là 18 → 19 → 20 → 21, và việc 18 cần thêm kịch bản K2 (16) và kiểm tra độc lập (10).
+Còn 8 việc chính. Chuỗi tuần tự dài nhất giờ là 18 → 19 → 20 → 21, và việc 18 cần thêm kịch bản K2 (16); kiểm tra độc lập (10) đã xong.
 
 | Việc | Nội dung | Ghi chú |
 | --- | --- | --- |
 | 8 | Hàng đợi review, reviewer giả lập | Làm được ngay (việc 7 đã xong) |
 | 9 | API HTTP (FastAPI), `HttpGate`, worker, đo p95 | Làm được ngay (việc 7 đã xong) |
-| 10 | Kiểm tra độc lập K2 theo `roots` và domain |  |
 | 11b | Phát hiện đầu độc, cũ, mâu thuẫn, trái phép | NLI đã sẵn (việc 11a) |
-| 12 | Trust score, hiệu chỉnh trọng số (AUC ≥ 0,85) | Cần 10, 11b, 16 |
+| 12 | Trust score, hiệu chỉnh trọng số (AUC ≥ 0,85) | Cần 11b, 16 |
 | 15 | Nhãn file workspace |  |
 | 16 | Kịch bản K2, memory cũ, mâu thuẫn, truy cập trái phép, tấn công thích nghi; tập dev và test | Đã có 3 kịch bản K1, K3 |
 | 17 | Trace vàng, metric phát hiện và xếp hạng | Đang làm dở |

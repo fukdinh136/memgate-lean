@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from memgate import action_gate, lifecycle
+from memgate import action_gate, independence, lifecycle
 import numpy as np
 
 from memgate.clock import Clock, SystemClock
@@ -19,6 +19,7 @@ from memgate.store import Store, open_store
 
 if TYPE_CHECKING:
     from memgate.consolidate import ConsolidationResult, Rederiver, Summarizer
+    from memgate.nli import NLI
 
 __all__ = ["MemGate", "AgentContext"]
 
@@ -27,7 +28,7 @@ __all__ = ["MemGate", "AgentContext"]
 class MemGate:
     def __init__(self, store: Store | None = None, clock: Clock | None = None,
                  config: dict | None = None, embedder: Embedder | None = None,
-                 policy: PolicyEngine | None = None) -> None:
+                 policy: PolicyEngine | None = None, nli: "NLI | None" = None) -> None:
         self.store = store or open_store(":memory:")
         self.clock = clock or SystemClock()
         # Policy truyền vào được lưu xuống store; không truyền thì dùng bản đã lưu, chưa có thì mặc định.
@@ -46,6 +47,14 @@ class MemGate:
         if unknown := set(self.retention) - set(lifecycle.DEFAULT_RETENTION):
             raise ValueError(f"khoá retention không biết: {sorted(unknown)}")
         self.worker = self.config.get("worker", "inline")
+        # Việc 10: quét quan hệ bằng NLI (không có NLI thì bỏ qua), kiểm tra độc lập, trust score.
+        self.nli = nli
+        self.relations = {**independence.RELATION_DEFAULTS, **(self.config.get("relations") or {})}
+        self.independence = self.config.get("independence", "roots")
+        if self.independence not in independence.MODES:
+            raise ValueError(f"independence phải là một trong {independence.MODES}: {self.independence!r}")
+        self.trust_weights = {**independence.TRUST_DEFAULTS, **(self.config.get("trust") or {})}
+        self.trust_ranking = {**independence.RANKING_DEFAULTS, **(self.config.get("trust_ranking") or {})}
         if self.worker != "inline":
             raise NotImplementedError(f"worker {self.worker!r}: chạy nền ở việc 9, hiện chỉ có 'inline'")
         self._contexts: dict[tuple[str, str], AgentContext] = {}
@@ -90,7 +99,36 @@ class MemGate:
             session,
             Source(kind="agent", locator=f"msg:{msg.message_id}", content=content, label=label),
         )
+        if self.mitigations.boundary_labeling:
+            self._relay_reads(sender, receiver, session, label)
         return msg
+
+    def _relay_reads(self, sender: str, receiver: str, session: str, label: Label) -> None:
+        """Lineage xuyên message (việc 10): người nhận được ghi thêm mọi thứ người gửi đã đọc, nhãn kẹp bằng nhãn
+        message, để roots của những gì người nhận ghi sau đó đi tới nguồn thật thay vì dừng ở message.
+        L của người nhận không đổi: nhãn message = min(A, L người gửi) <= nhãn mọi thứ người gửi đã đọc, nên mỗi
+        dòng kẹp đúng bằng nhãn message. Nguồn T của người gửi tới người nhận chỉ còn <= A, không vào
+        trusted_sources() của cổng hành động."""
+        src_ctx, dst = self.context(sender, session), self.context(receiver, session)
+        have_s, have_v = set(dst.source_ids), set(dst.version_ids)
+        with self.store.transaction():
+            for s in src_ctx.sources:
+                if s.source_id in have_s:
+                    continue
+                clamped = meet(s.label, label)
+                dst.sources.append(s.model_copy(update={"label": clamped}))
+                dst.label = meet(dst.label, clamped)
+                self.store.append_context_read(receiver, session, "source", s.source_id, clamped)
+                have_s.add(s.source_id)
+            for vid in src_ctx.version_ids:
+                if vid in have_v:
+                    continue
+                v = self.store.get_version(vid)
+                clamped = meet(v.label, label) if v is not None else label
+                dst.version_ids.append(vid)
+                dst.label = meet(dst.label, clamped)
+                self.store.append_context_read(receiver, session, "version", vid, clamped)
+                have_v.add(vid)
 
     # ---------- memory (việc 4) ----------
 
@@ -141,7 +179,9 @@ class MemGate:
         return item
 
     def add_version(self, v: Version, edges: list[Edge]) -> None:
-        """Ghi version và xếp job embedding cho worker. Gọi trong transaction."""
+        """Ghi version (kèm trust score ban đầu, luồng ghi bước 5) và xếp job embedding. Gọi trong transaction."""
+        if v.trust_score is None:
+            v.trust_score = independence.initial_trust(self, v)
         self.store.add_version(v, edges)
         lifecycle.enqueue_embed(self, v.version_id)
 
@@ -222,8 +262,14 @@ class MemGate:
             return []
         self._embeddings(cands)          # bảo đảm mọi ứng viên có embedding trước khi tìm
         q = self.embedder.encode([query], is_query=True)[0]
-        # pgvector (<=>) trên PostgreSQL, numpy trên SQLite. TODO(việc 12): nhân với lambda + (1 - lambda) * trust
-        hits = self.store.nearest(self.embedder.name, q, allowed, min_label, agent=agent, k=k, now=now)
+        # pgvector (<=>) trên PostgreSQL, numpy trên SQLite. Kết hợp trust score (luồng truy xuất bước 2) chỉ khi bật
+        # trust_ranking, sau khi việc 12 hiệu chỉnh trọng số.
+        if self.trust_ranking["enabled"]:
+            pool = self.store.nearest(self.embedder.name, q, allowed, min_label, agent=agent, k=4 * k, now=now)
+            cos = (self._embeddings(pool) @ q).tolist() if pool else []
+            hits = independence.rerank(self, pool, cos, k)
+        else:
+            hits = self.store.nearest(self.embedder.name, q, allowed, min_label, agent=agent, k=k, now=now)
         ctx = self.context(agent, session)
         with self.store.transaction():
             for v in hits:

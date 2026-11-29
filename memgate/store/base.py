@@ -32,6 +32,9 @@ class Store(Protocol):
     def set_item_scope(self, item_id: str, scope: str) -> None: ...         # share/promote (việc 6)
     def set_item_status(self, item_id: str, status: str) -> None: ...       # vòng đời (việc 7, 13)
     def set_item_expires(self, item_id: str, expires_at: datetime | None) -> None: ...  # retention
+    def add_edges(self, edges: list[Edge]) -> None: ...                   # cạnh corroborates/contradicts (việc 10)
+    def related(self, version_id: str, relation: str) -> list[str]: ...   # version nối bằng `relation`, hai chiều
+    def set_trust_score(self, version_id: str, score: float) -> None: ... # spec 7.3, tính lại khi có cạnh mới
     def has_dependents(self, item_id: str) -> bool: ...                   # mục khác dẫn xuất từ mục này
     def delete_item(self, item_id: str) -> None: ...                      # short-term hết session
     def add_version(self, v: Version, edges: list[Edge]) -> None: ...   # version + cạnh + current_version_id

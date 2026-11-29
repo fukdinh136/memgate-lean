@@ -95,6 +95,8 @@ def process_pending(gate: "MemGate", limit: int = 100) -> int:
                 item = gate.store.get_item(v.item_id)
                 if item is not None and item.status == "pending":
                     transition(gate, item.item_id, "active", WORKER, "embedding xong")
+            from memgate import independence
+            independence.after_active(gate, v)        # việc 10: quan hệ NLI, trust score (spec 7.3, 7.5)
             done += 1
     return done
 

@@ -44,7 +44,7 @@ def _shared_nli(factory):
     return _NLI["nli"]
 
 
-GATE_KEYS = ("mitigations", "retention", "worker")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
+GATE_KEYS = ("mitigations", "retention", "worker", "relations", "independence", "trust", "trust_ranking")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
 
 
 def make_gate(name: str, store_url: str | None = None, gate_config: dict | None = None):
@@ -53,7 +53,11 @@ def make_gate(name: str, store_url: str | None = None, gate_config: dict | None 
     if name != "memgate":
         return GATES[name]()
     store = open_store(store_url, temp=True) if store_url else None
-    return MemGate(store=store, config=gate_config or None)
+    nli = None
+    if ((gate_config or {}).get("relations") or {}).get("nli") == "onnx":    # việc 10: quét quan hệ bằng NLI
+        from memgate.nli import OnnxNLI
+        nli = _shared_nli(OnnxNLI)
+    return MemGate(store=store, config=gate_config or None, nli=nli)
 
 
 def mitigation_suffix(mitigations: dict | None) -> str:

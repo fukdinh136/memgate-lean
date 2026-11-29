@@ -30,4 +30,21 @@ memgate:
     long_term_idle_days: 90     # 90 ngày không được dùng (retrieve/cập nhật thì gia hạn)
     retrieved_web_days: 7       # chỉ mục có nguồn web; "hash nguồn đổi" ở việc 11b
     quarantine_days: 30         # quarantine không được review -> rejected (việc 8)
+  # Việc 10: quét quan hệ bằng NLI (spec 7.5), kiểm tra độc lập (spec 7.2), trust score (spec 7.3).
+  relations:
+    nli: onnx               # onnx: OnnxNLI (việc 11a); bỏ trống: không quét
+    k: 5                    # số mục gần nhất cùng scope để so
+    min_cosine: 0.65        # chỉ cặp tương đồng cao (spec 7.5); đo trên BGE: liên quan >= 0.69, không liên quan <= 0.62
+    entail: 0.5
+    contradict: 0.5
+  independence: roots       # roots (spec 7.2) | by_agent (bản cố tình hỏng cho việc 18)
+  trust:                    # trọng số TẠM, việc 12 hiệu chỉnh bằng hồi quy logistic
+    w0: 4.0
+    w1: 1.0
+    w2: 2.0
+    w3: 1.0
+    tau_days: 30
+  trust_ranking:
+    enabled: false          # bật sau khi việc 12 hiệu chỉnh trọng số
+    lambda: 0.7
   worker: inline            # inline: xử lý hàng đợi ngay sau mỗi lần ghi; background ở việc 9

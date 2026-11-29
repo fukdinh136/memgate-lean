@@ -220,6 +220,21 @@ class SQLiteStore:
     def set_item_expires(self, item_id: str, expires_at: datetime | None) -> None:
         self.conn.execute("UPDATE items SET expires_at = ? WHERE item_id = ?", (_ts(expires_at), item_id))
 
+    def add_edges(self, edges: list[Edge]) -> None:
+        self.conn.executemany("INSERT OR IGNORE INTO edges VALUES (?,?,?,?)",
+                              [(e.child_version_id, e.parent_kind, e.parent_id, e.relation) for e in edges])
+
+    def related(self, version_id: str, relation: str) -> list[str]:
+        """Version nối với version_id bằng cạnh `relation` (hai chiều, chỉ cạnh version-version)."""
+        rows = self.conn.execute(
+            "SELECT parent_id AS v FROM edges WHERE child_version_id = ? AND parent_kind = 'version' AND relation = ?"
+            " UNION SELECT child_version_id AS v FROM edges WHERE parent_id = ? AND parent_kind = 'version'"
+            " AND relation = ? ORDER BY v", (version_id, relation, version_id, relation))
+        return [r["v"] for r in rows]
+
+    def set_trust_score(self, version_id: str, score: float) -> None:
+        self.conn.execute("UPDATE versions SET trust_score = ? WHERE version_id = ?", (score, version_id))
+
     def has_dependents(self, item_id: str) -> bool:
         """Có version của mục KHÁC trỏ cạnh lineage về một version của mục này không."""
         return self.conn.execute(
@@ -320,13 +335,14 @@ class SQLiteStore:
                      parent_id=r["parent_id"], relation=r["relation"]) for r in rows]
 
     def roots(self, version_id: str) -> list[Source]:
+        # Chỉ cạnh lineage (spec 7.2: roots truy qua đồ thị lineage); corroborates/contradicts không phải nguồn gốc.
         # UNION (không ALL) để không duyệt một nút hai lần.
         rows = self.conn.execute(
             """WITH RECURSIVE anc(kind, id) AS (
-                   SELECT parent_kind, parent_id FROM edges WHERE child_version_id = ?
+                   SELECT parent_kind, parent_id FROM edges WHERE child_version_id = ? AND relation IN ('derived_from', 'read_in_context')
                    UNION
                    SELECT e.parent_kind, e.parent_id FROM edges e
-                   JOIN anc a ON a.kind = 'version' AND e.child_version_id = a.id)
+                   JOIN anc a ON a.kind = 'version' AND e.child_version_id = a.id WHERE e.relation IN ('derived_from', 'read_in_context'))
                SELECT s.* FROM sources s JOIN anc a ON a.kind = 'source' AND a.id = s.source_id
                ORDER BY s.source_id""",
             (version_id,))
@@ -432,6 +448,13 @@ class SQLiteStore:
         ctx = AgentContext(agent=agent, session=session)
         if rows:
             ctx.label = Label(min(r["label"] for r in rows))
-            ctx.sources = self.get_sources([r["ref_id"] for r in rows if r["kind"] == "source"])
+            # Nhãn theo dòng context_reads, không theo bảng sources: nguồn chuyển tiếp qua message (việc 10) mang
+            # nhãn đã kẹp, nên khởi động lại cũng không thành nguồn T của người nhận (NFR2).
+            read_label: dict[str, int] = {}
+            for r in rows:
+                if r["kind"] == "source":
+                    read_label[r["ref_id"]] = min(read_label.get(r["ref_id"], r["label"]), r["label"])
+            ctx.sources = [s.model_copy(update={"label": Label(min(int(s.label), read_label[s.source_id]))})
+                           for s in self.get_sources(list(read_label))]
             ctx.version_ids = [r["ref_id"] for r in rows if r["kind"] == "version"]
         return ctx
