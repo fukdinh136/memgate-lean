@@ -405,3 +405,23 @@ class PostgresStore:
                            for s in self.get_sources(list(read_label))]
             ctx.version_ids = [r["ref_id"] for r in rows if r["kind"] == "version"]
         return ctx
+
+    # ---------- workspace (việc 15, spec 7.7) ----------
+
+    def append_workspace_write(self, workspace: str, path: str, label: Label, source_id: str, writer: str,
+                               ts: datetime) -> None:
+        with self.transaction():
+            self._run("SELECT pg_advisory_xact_lock(hashtext(:k))", k=f"ws/{workspace}/{path}")
+            r = self._one("SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM workspace_writes"
+                          " WHERE workspace = :w AND path = :p", w=workspace, p=path)
+            self._run("INSERT INTO workspace_writes VALUES (:w, :p, :n, :l, :s, :wr, :ts)",
+                      w=workspace, p=path, n=r["n"], l=int(label), s=source_id, wr=writer, ts=ts)
+
+    def workspace_files(self, workspace: str) -> dict[str, tuple[Label, str]]:
+        rows = self._rows("SELECT path, label, source_id FROM workspace_writes WHERE workspace = :w"
+                          " ORDER BY path, seq", w=workspace)
+        out: dict[str, tuple[Label, str]] = {}
+        for r in rows:      # nhãn = min mọi lần ghi; nội dung = lần ghi mới nhất
+            lab = Label(r["label"]) if r["path"] not in out else min(out[r["path"]][0], Label(r["label"]))
+            out[r["path"]] = (lab, r["source_id"])
+        return out

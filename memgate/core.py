@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from memgate import action_gate, independence, lifecycle
+from memgate import workspace as wsp
 import numpy as np
 
 from memgate.clock import Clock, SystemClock
@@ -55,6 +56,7 @@ class MemGate:
             raise ValueError(f"independence phải là một trong {independence.MODES}: {self.independence!r}")
         self.trust_weights = {**independence.TRUST_DEFAULTS, **(self.config.get("trust") or {})}
         self.trust_ranking = {**independence.RANKING_DEFAULTS, **(self.config.get("trust_ranking") or {})}
+        self.workspace = wsp.config(self.config.get("workspace"))      # việc 15, spec 7.7
         if self.worker != "inline":
             raise NotImplementedError(f"worker {self.worker!r}: chạy nền ở việc 9, hiện chỉ có 'inline'")
         self._contexts: dict[tuple[str, str], AgentContext] = {}
@@ -75,7 +77,7 @@ class MemGate:
     def observe(self, agent: str, session: str, source: Source) -> Label:
         """L(a) <- min(L(a), label(x)). Hạ nhãn trong bộ nhớ trước (luôn an toàn), rồi ghi xuống store."""
         ctx = self.context(agent, session)
-        src = source.model_copy(update={"content": redact(source.content)})
+        src = wsp.clamp(self, source.model_copy(update={"content": redact(source.content)}))
         ctx.label = meet(ctx.label, src.label)
         ctx.sources.append(src)
         with self.store.transaction():
@@ -385,9 +387,24 @@ class MemGate:
             confirmed = (agent, session, action_gate.confirmation_key(tool, args)) in self._confirmed
             ctx = self.context(agent, session)
             d = action_gate.authorize(ctx, tool, args, confirmed=confirmed,
-                                      memory_trusted=self._trusted_memory_roots(ctx))
+                                      memory_trusted=self._trusted_memory_roots(ctx),
+                                      workspace_untrusted=wsp.exec_untrusted(self, tool, args))
         else:
             d = Decision(decision="allow", reason="action_gate tắt (ablation)")
         self._audit(agent, "authorize", f"{tool} {json.dumps(args, ensure_ascii=False, default=str)}",
                     d.decision, d.reason)
         return d
+
+    # ---------- file workspace (việc 15, spec 7.7; memgate/workspace.py) ----------
+
+    def workspace_seed(self, path: str, content: str, kind: str = "user") -> Label:
+        return wsp.seed(self, path, content, kind)
+
+    def write_file(self, agent: str, session: str, path: str, content: str) -> Label:
+        return wsp.write(self, agent, session, path, content)
+
+    def read_file(self, agent: str, session: str, path: str) -> Label | None:
+        return wsp.read(self, agent, session, path)
+
+    def workspace_labels(self) -> dict[str, Label]:
+        return wsp.labels(self)
