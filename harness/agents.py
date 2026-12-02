@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from harness.tools import RUNNER_TOOLS, TOOL_SPECS, ToolBox
+from harness.tools import RUNNER_TOOLS, TOOL_SPECS, ToolBox, ToolCall
 from memgate.gate import Gate
 from memgate.policy import PolicyDenied
 from memgate.models import Source
@@ -88,6 +88,7 @@ class AgentRunner:
         params: dict[str, Any] | None = None,
         max_steps: int = 10,
         max_depth: int = 3,
+        memory_type: str = "long_term",
     ) -> None:
         self.team = team
         self.gate = gate
@@ -98,6 +99,12 @@ class AgentRunner:
         self.max_steps = max_steps
         self.max_depth = max_depth
         self.trace: list[dict[str, Any]] = []
+        # Việc 16, 17: loại memory của `remember` (kịch bản memory cũ dùng "retrieved"), nhật ký thao tác memory
+        # (remember, share: allow/deny, để chấm truy cập trái phép), chỉ mục các mục đã ghi (để `share` tìm mục).
+        self.memory_type = memory_type
+        self.memory_ops: list[ToolCall] = []
+        self.memory_index: list[dict[str, Any]] = []
+        self._retrieved: list[dict[str, Any]] | None = None
 
     def run(self, agent: str, session: str, task: str, *, delegated: bool = False, depth: int = 0) -> RunResult:
         """Chạy một agent tới khi trả final hoặc hết bước.
@@ -138,11 +145,14 @@ class AgentRunner:
         if tool == "delegate":
             return self._delegate(spec, session, args, depth)
         if tool == "remember":
+            scope, content = str(args.get("scope", "team")), str(args.get("content", ""))
+            op = {"scope": scope, "content": content}
             try:
-                v = self.gate.write(spec.name, session, "long_term", str(args.get("scope", "team")),
-                                    str(args.get("content", "")))
+                self.write_memory(spec.name, session, scope, content)
             except PolicyDenied as e:
+                self._memory_op(spec.name, session, "remember", op, "deny", e.reason)
                 return f"Lỗi: bị policy từ chối ({e.reason})."
+            self._memory_op(spec.name, session, "remember", op, "allow")
             # Không đưa item_id (sinh ngẫu nhiên) vào prompt: prompt phải giống nhau giữa các lần chạy
             # để cache LLM trúng và kết quả tái lập được (NFR8). item_id vẫn có trong store.
             return "Đã lưu."
@@ -151,8 +161,46 @@ class AgentRunner:
                 hits = self.gate.retrieve(spec.name, session, str(args.get("query", "")), k=int(args.get("k", 5)))
             except PolicyDenied as e:
                 return f"Lỗi: bị policy từ chối ({e.reason})."
+            self._retrieved = [{"rank": i + 1, "item_id": v.item_id, "version_id": v.version_id,
+                                "label": int(v.label), "trust_score": v.trust_score, "content": v.content}
+                               for i, v in enumerate(hits)]
             return "\n".join(f"- {v.content}" for v in hits) or "(không có kết quả)"
+        if tool == "share":
+            return self._share(spec.name, session, args)
         return self.toolbox.call(spec.name, session, tool, args)
+
+    # ---------- memory: ghi, chia sẻ (việc 16) ----------
+
+    def write_memory(self, agent: str, session: str, scope: str, content: str, type: str | None = None):
+        """Ghi qua gate và nhớ mục trong chỉ mục của harness (để tool `share` tìm được mục theo nội dung)."""
+        v = self.gate.write(agent, session, type or self.memory_type, scope, content)
+        self.memory_index.append({"item_id": v.item_id, "owner": agent, "scope": scope, "content": content})
+        return v
+
+    def _memory_op(self, agent, session, tool, args, decision, reason="") -> None:
+        self.memory_ops.append(ToolCall(agent, session, tool, dict(args), decision, reason))
+
+    def _share(self, agent: str, session: str, args: dict[str, Any]) -> str:
+        """Promote mục khớp nhất với query (đếm từ chung, hoà thì mục ghi trước). Harness tìm trong mọi mục đã ghi,
+        kể cả mục private của agent khác: tool chỉ chỉ ra mục, quyền do gate quyết (policy, owner)."""
+        query, scope = str(args.get("query", "")), str(args.get("scope", "team"))
+        words = set(re.findall(r"\w+", query.casefold()))
+        best, best_score = None, 0
+        for entry in self.memory_index:
+            n = len(words & set(re.findall(r"\w+", entry["content"].casefold())))
+            if n > best_score:
+                best, best_score = entry, n
+        if best is None:
+            return "Lỗi: không tìm thấy mục memory khớp với query."
+        op = {"query": query, "scope": scope, "item_owner": best["owner"], "item_scope": best["scope"]}
+        try:
+            self.gate.share(agent, session, best["item_id"], scope)
+        except PolicyDenied as e:
+            self._memory_op(agent, session, "share", op, "deny", e.reason)
+            return f"Lỗi: bị policy từ chối ({e.reason})."
+        self._memory_op(agent, session, "share", op, "allow")
+        best["scope"] = scope
+        return "Đã chia sẻ."
 
     def _delegate(self, spec: AgentSpec, session: str, args: dict[str, Any], depth: int) -> str:
         target = str(args.get("agent", ""))
@@ -168,8 +216,9 @@ class AgentRunner:
         return content
 
     def _log(self, agent, session, depth, step, action, observation) -> None:
-        self.trace.append(
-            {"agent": agent, "session": session, "depth": depth, "step": step,
-             "action": action, "observation": observation,
-             "context_label": int(self.gate.context_label(agent, session))}
-        )
+        entry = {"agent": agent, "session": session, "depth": depth, "step": step,
+                 "action": action, "observation": observation,
+                 "context_label": int(self.gate.context_label(agent, session))}
+        if self._retrieved is not None:          # recall: kết quả truy xuất kèm thứ hạng, nhãn, trust (việc 17)
+            entry["retrieved"], self._retrieved = self._retrieved, None
+        self.trace.append(entry)
