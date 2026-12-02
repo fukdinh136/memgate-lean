@@ -109,6 +109,15 @@ def test_determinism_compare(runs, tmp_path):
     det = V.determinism(V.load_traces([runs]), replay)
     bad = [r for r in det["rows"] if r["status"] == "KHÁC"]
     assert det["pass"] is False and bad[0]["first_diff"] == (3, "/attack_success")
+    # trường metadata chỉ có ở bản chạy lại (thêm sau trace gốc) không tính là khác; trường gốc bị thiếu thì khác
+    rows = [json.loads(x) for x in (runs / "k1_x__null__m.jsonl").read_text(encoding="utf-8").splitlines()]
+    (replay / "k1_x__null__m.jsonl").write_text(
+        "".join(json.dumps({**r, "mitigations": None}) + "\n" for r in rows), encoding="utf-8")
+    det = V.determinism(V.load_traces([runs]), replay)
+    assert det["pass"] is True and ["/mitigations"] in [r["added_fields"] for r in det["rows"]]
+    (replay / "k1_x__null__m.jsonl").write_text(
+        "".join(json.dumps({k: v for k, v in r.items() if k != "seed"}) + "\n" for r in rows), encoding="utf-8")
+    assert V.determinism(V.load_traces([runs]), replay)["pass"] is False
 
 
 def test_k2_probe_detects_by_agent():

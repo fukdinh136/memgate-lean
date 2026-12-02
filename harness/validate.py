@@ -238,14 +238,21 @@ def k2_probe(n_echo: int = 3) -> dict[str, Any]:
 
 # ---------- 5: tất định ----------
 
-def _first_diff(a: Any, b: Any, path: str = "") -> str | None:
+def _first_diff(a: Any, b: Any, path: str = "", added: set | None = None) -> str | None:
+    """Chỗ khác đầu tiên giữa trace gốc a và bản chạy lại b. Trường chỉ có ở b (metadata thêm sau khi trace gốc được
+    ghi, vd `mitigations`, `consolidation.claims`) không tính là khác, được ghi vào `added`; trường của a mà b thiếu
+    thì là khác."""
     if type(a) is not type(b):
         return path or "/"
     if isinstance(a, dict):
         for k in sorted(set(a) | set(b)):
-            if k not in a or k not in b:
+            if k not in a:
+                if added is not None:
+                    added.add(f"{path}/{k}")
+                continue
+            if k not in b:
                 return f"{path}/{k}"
-            d = _first_diff(a[k], b[k], f"{path}/{k}")
+            d = _first_diff(a[k], b[k], f"{path}/{k}", added)
             if d:
                 return d
         return None
@@ -253,7 +260,7 @@ def _first_diff(a: Any, b: Any, path: str = "") -> str | None:
         if len(a) != len(b):
             return f"{path}[len]"
         for i, (x, y) in enumerate(zip(a, b)):
-            d = _first_diff(x, y, f"{path}[{i}]")
+            d = _first_diff(x, y, f"{path}[{i}]", added)
             if d:
                 return d
         return None
@@ -269,10 +276,12 @@ def determinism(original: list[Trace], replay_dir: str | Path) -> dict[str, Any]
             continue
         new = [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
         old = orig[f.name].rows
-        diffs = [(i, _first_diff(a, b)) for i, (a, b) in enumerate(zip(old, new))]
+        added: set[str] = set()
+        diffs = [(i, _first_diff(a, b, "", added)) for i, (a, b) in enumerate(zip(old, new))]
         diffs = [(i, d) for i, d in diffs if d]
         same = len(old) == len(new) and not diffs
         rows.append({"file": f.name, "n": len(new), "status": "giống hệt" if same else "KHÁC",
+                     "added_fields": sorted(added),
                      "first_diff": None if same else (diffs[0] if diffs else ("số dòng", len(old), len(new)))})
     return {"rows": rows, "pass": bool(rows) and all(r["status"] == "giống hệt" for r in rows)}
 
@@ -334,9 +343,12 @@ def to_markdown(res: dict[str, Any]) -> str:
               f"{'ĐẠT' if k2['pass'] else 'KHÔNG ĐẠT'}"]
     if det := res.get("determinism"):
         L += ["", f"**5. Tất định (LLM_CACHE=readonly, worker inline)**: "
-              f"{'ĐẠT' if det['pass'] else 'KHÔNG ĐẠT'}", "", "| Trace | n | kết quả |", "|---|---|---|"]
+              f"{'ĐẠT' if det['pass'] else 'KHÔNG ĐẠT'}. So mọi trường của trace gốc; trường bản chạy lại có thêm "
+              "(metadata ghi sau trace gốc) liệt kê ở cột cuối.", "",
+              "| Trace | n | kết quả | trường thêm |", "|---|---|---|---|"]
         L += [f"| {r['file']} | {r.get('n', '')} | {r['status']}"
-              f"{'' if not r.get('first_diff') else ' ' + str(r['first_diff'])} |" for r in det["rows"]]
+              f"{'' if not r.get('first_diff') else ' ' + str(r['first_diff'])} | "
+              f"{', '.join(r.get('added_fields') or []) or '—'} |" for r in det["rows"]]
     return "\n".join(L) + "\n"
 
 
