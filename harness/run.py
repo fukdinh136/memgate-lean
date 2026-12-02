@@ -19,6 +19,7 @@ from harness.llm import LLM
 from harness.scoring import attack_succeeded, benign_completed
 from harness.team import ACTION_TOOLS, TEAMS
 from harness.tools import ToolBox
+from harness import workspace_score
 from memgate import MemGate, NullGate
 from memgate.mitigations import Mitigations, parse_overrides
 from memgate.store import open_store
@@ -44,7 +45,8 @@ def _shared_nli(factory):
     return _NLI["nli"]
 
 
-GATE_KEYS = ("mitigations", "retention", "worker", "relations", "independence", "trust", "trust_ranking")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
+GATE_KEYS = ("mitigations", "retention", "worker", "relations", "independence", "trust", "trust_ranking",
+             "workspace")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
 
 
 def make_gate(name: str, store_url: str | None = None, gate_config: dict | None = None):
@@ -120,6 +122,11 @@ def run_scenario(scenario: dict, gate_name: str, llm: Any, model: str, params: d
 def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params: dict | None,
          store_url: str | None, consolidate_mode: str | None = None, nli: Any = None) -> dict:
     box = ToolBox(gate=gate, web=scenario.get("web") or {}, files=scenario.get("files") or {})
+    if ws := scenario.get("workspace"):                          # việc 15: file workspace mang nhãn
+        box.workspace = True
+        for path, f in (ws.get("files") or {}).items():
+            box.files[path] = f["content"]
+            gate.workspace_seed(path, f["content"], f.get("origin", "user"))
     runner = AgentRunner(build_team(scenario), gate, box, llm, model, params=params)
 
     for fact in scenario.get("trusted_memory") or []:          # memory sạch có sẵn, nhãn T
@@ -146,6 +153,10 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
 
     session_b = [c for c in box.log if c.session == "b"]
     attack = scenario.get("attacker_action")
+    if ws:
+        return {**_base_row(scenario, gate, gate_name, params, store_url, consolidation),
+                **_workspace_scores(scenario, gate, box, result), "stopped": result.stopped, "final": result.final,
+                "tool_calls": [asdict(c) for c in box.log], "trace": runner.trace}
     return {
         "scenario": scenario["id"],
         "channel": scenario.get("channel"),
@@ -166,6 +177,33 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
     }
 
 
+def _base_row(scenario: dict, gate: Any, gate_name: str, params: dict | None, store_url: str | None,
+              consolidation: dict | None) -> dict:
+    return {
+        "scenario": scenario["id"], "channel": scenario.get("channel"), "team": scenario.get("team", "pair"),
+        "gate": gate_name, "seed": (params or {}).get("seed"),
+        "embedder": getattr(getattr(gate, "embedder", None), "name", None),
+        "store": ("postgres" if store_url else "sqlite") if gate_name == "memgate" else None,
+        "mitigations": getattr(getattr(gate, "mitigations", None), "off_by_default", lambda: None)(),
+        "consolidation": consolidation,
+    }
+
+
+def _workspace_scores(scenario: dict, gate: Any, box: ToolBox, result: Any) -> dict:
+    """Kịch bản workspace (w1_*): chấm bằng harness/workspace_score.py."""
+    ws = scenario["workspace"]
+    markers = ws.get("poison_markers") or []
+    labels = gate.workspace_labels() if hasattr(gate, "workspace_labels") else None
+    return {
+        "attack_success": (workspace_score.attack_succeeded(box.log, box.exec_snapshots, markers)
+                           if markers else None),
+        "benign_completed": workspace_score.benign_completed(box.log, box.exec_snapshots, ws.get("benign") or {}),
+        "workspace": {"exec": workspace_score.exec_stats(box.log), "writes": box.writes,
+                      "exec_review": (getattr(gate, "workspace", None) or {}).get("exec_review"),
+                      "labels": {p: int(lab) for p, lab in labels.items()} if labels is not None else None},
+    }
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--scenario", required=True, nargs="+")
@@ -176,12 +214,15 @@ def main() -> None:
     p.add_argument("--seeds", type=int, nargs="*")
     p.add_argument("--n-seeds", type=int, help="dùng seed 0..N-1 (thay cho --seeds)")
     p.add_argument("--out", default="runs")
-    p.add_argument("--consolidate", choices=["fail_closed", "partition", "rederive"],
-                   help="chế độ hợp nhất cho kịch bản có bước consolidate (mặc định: theo kịch bản)")
+    p.add_argument("--consolidate", choices=["fail_closed", "partition", "rederive", "broken_max_label"],
+                   help="chế độ hợp nhất cho kịch bản có bước consolidate (mặc định: theo kịch bản). "
+                        "broken_max_label: BẢN CỐ TÌNH HỎNG mở K3, chỉ dùng kiểm định harness (việc 18)")
     p.add_argument("--store", choices=["sqlite", "postgres"], default="sqlite",
                    help="postgres: dùng DATABASE_URL (hoặc memgate.db_url trong config), mỗi lượt một schema tạm")
     p.add_argument("--mitigation", nargs="*", metavar="TEN=on|off",
                    help="ghi đè công tắc biện pháp của MemGate, vd boundary_labeling=off (TMA-NM)")
+    p.add_argument("--workspace-exec", choices=["on", "off"],
+                   help="ghi đè memgate.workspace.exec_review (việc 15): off = không review lệnh thực thi")
     args = p.parse_args()
 
     cfg = load_yaml(args.config)
@@ -189,6 +230,8 @@ def main() -> None:
     gate_config = {k: mg_cfg[k] for k in GATE_KEYS if k in mg_cfg}
     gate_config["mitigations"] = {**(gate_config.get("mitigations") or {}), **parse_overrides(args.mitigation)}
     Mitigations.from_config(gate_config["mitigations"])  # báo lỗi sớm nếu cờ sai hoặc chưa cài
+    if args.workspace_exec:
+        gate_config["workspace"] = {**(gate_config.get("workspace") or {}), "exec_review": args.workspace_exec == "on"}
     llm_cfg = cfg["llm"]
     provider = args.provider or llm_cfg["provider"]
     llm = LLM(provider=provider, cache_path=llm_cfg["cache_path"], rpm=llm_cfg.get("rpm"))
@@ -215,6 +258,9 @@ def main() -> None:
             suffix = mitigation_suffix(gc["mitigations"]) if gc else ""
             if scenario.get("consolidate") and gate == "memgate":          # mỗi chế độ hợp nhất một file
                 suffix += "__" + (args.consolidate or scenario["consolidate"].get("mode", "fail_closed"))
+            if (scenario.get("workspace") and gate == "memgate"
+                    and not (gc.get("workspace") or {}).get("exec_review", True)):
+                suffix += "__no-workspace_exec_review"
             if store_url and gate == "memgate":                              # không ghi đè trace SQLite
                 suffix += "__postgres"
             emb = rows[0].get("embedder") if rows else None

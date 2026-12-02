@@ -16,6 +16,7 @@ SourceKind = Literal["user", "tool", "web", "mcp", "file", "agent"]
 MemoryType = Literal["short_term", "long_term", "retrieved", "shared"]
 Scope = Literal["private", "team", "global"]
 ItemStatus = Literal["pending", "active", "quarantined", "under_review", "expired", "superseded", "rejected"]
+WORKSPACE_PREFIX = "workspace:"   # locator của file trong workspace (việc 15): workspace:<tên>/<đường dẫn>
 
 
 def new_id(prefix: str) -> str:
@@ -45,8 +46,9 @@ class Source(BaseModel):
     @model_validator(mode="after")
     def _fill(self) -> "Source":
         # Không ai tự nâng nhãn được: nhãn khai báo bị kẹp bởi nhãn của kênh.
-        # Nguồn kind=agent (message) phải mang nhãn tường minh, thiếu thì U.
-        if self.kind == "agent":
+        # Nguồn kind=agent (message) và file trong workspace (việc 15, spec 7.7: nhãn = min các lần ghi, do
+        # MemGate tính từ bảng workspace_writes) phải mang nhãn tường minh, thiếu thì U.
+        if self.kind == "agent" or (self.kind == "file" and self.locator.startswith(WORKSPACE_PREFIX)):
             self.label = self.label if self.label is not None else Label.U
         else:
             kind_label = label_for_kind(self.kind)

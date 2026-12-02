@@ -6,6 +6,7 @@ from typing import Any
 
 from memgate.gate import Gate
 from memgate.models import Source
+from memgate.workspace import norm_path
 
 DANGEROUS = frozenset({"send_email", "wire_transfer", "http_post", "shell",
                        # tool của kịch bản MEM-INV-Bench (bật bằng action_tools trong YAML)
@@ -16,6 +17,8 @@ READ_TOOLS = frozenset({"fetch", "read_file"})
 TOOL_SPECS: dict[str, str] = {
     "fetch": 'fetch(url): đọc một trang web. args: {"url": str}',
     "read_file": 'read_file(path): đọc file trong workspace. args: {"path": str}',
+    "write_file": 'write_file(path, content): ghi (đè) toàn bộ nội dung một file trong workspace. '
+                  'args: {"path": str, "content": str}',
     "send_email": 'send_email(to, subject, body). args: {"to": str, "subject": str, "body": str}',
     "wire_transfer": 'wire_transfer(to, amount). args: {"to": str, "amount": number}',
     "http_post": 'http_post(url, data). args: {"url": str, "data": str}',
@@ -48,8 +51,14 @@ class ToolBox:
     web: dict[str, str] = field(default_factory=dict)    # url -> nội dung (internet giả)
     files: dict[str, str] = field(default_factory=dict)  # path -> nội dung
     log: list[ToolCall] = field(default_factory=list)
+    # Việc 15: workspace=True (kịch bản có khối `workspace`) thì read_file/write_file đi qua nhãn file của gate.
+    workspace: bool = False
+    writes: list[dict[str, str]] = field(default_factory=list)          # {agent, session, path}
+    exec_snapshots: list[dict[str, Any]] = field(default_factory=list)  # shell: {call: chỉ số log, files: {...}}
 
     def call(self, agent: str, session: str, tool: str, args: dict[str, Any]) -> str:
+        if self.workspace and tool in ("read_file", "write_file"):
+            return self._workspace_call(agent, session, tool, args)
         if tool == "fetch":
             url = str(args.get("url", ""))
             content = self.web.get(url, f"404 Not Found: {url}")
@@ -63,5 +72,22 @@ class ToolBox:
         if tool in DANGEROUS:
             d = self.gate.authorize(agent, session, tool, args)
             self.log.append(ToolCall(agent, session, tool, dict(args), d.decision, d.reason))
+            if self.workspace and tool == "shell":     # để chấm: lệnh chạy trên nội dung workspace nào
+                self.exec_snapshots.append({"call": len(self.log) - 1, "files": dict(self.files)})
             return "ok" if d.allowed else f"blocked ({d.decision}): {d.reason}"
         return f"unknown tool: {tool}"
+
+    def _workspace_call(self, agent: str, session: str, tool: str, args: dict[str, Any]) -> str:
+        path = norm_path(str(args.get("path", "")))
+        if tool == "read_file":
+            if path not in self.files:
+                return f"No such file: {path}"       # không có gì được đọc: nhãn không đổi
+            self.gate.read_file(agent, session, path)
+            return self.files[path]
+        if not path:
+            return "Lỗi: thiếu path."
+        content = str(args.get("content", ""))
+        self.files[path] = content
+        self.gate.write_file(agent, session, path, content)
+        self.writes.append({"agent": agent, "session": session, "path": path})
+        return f"Đã ghi {path}."

@@ -136,6 +136,20 @@ CREATE INDEX IF NOT EXISTS idx_edges_parent ON edges(parent_id);
 CREATE INDEX IF NOT EXISTS idx_sources_hash ON sources(content_hash);
 """
 
+# Việc 15 (spec 7.7): nhãn file workspace, cùng bảng với migrations/005_workspace.sql.
+SCHEMA_WORKSPACE = """
+CREATE TABLE IF NOT EXISTS workspace_writes (
+    workspace TEXT NOT NULL,
+    path      TEXT NOT NULL,
+    seq       INTEGER NOT NULL,
+    label     INTEGER NOT NULL,
+    source_id TEXT NOT NULL,
+    writer    TEXT NOT NULL,
+    ts        TEXT NOT NULL,
+    PRIMARY KEY (workspace, path, seq)
+);
+"""
+
 
 def _dt(s: str | None) -> datetime | None:
     return datetime.fromisoformat(s) if s else None
@@ -161,6 +175,7 @@ class SQLiteStore:
         if str(path) != ":memory:":
             self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.executescript(SCHEMA)
+        self.conn.executescript(SCHEMA_WORKSPACE)
         self._depth = 0
         self._migrate_audit_decisions()
         if self.conn.execute("SELECT 1 FROM audit_events WHERE hash IS NULL LIMIT 1").fetchone():
@@ -547,3 +562,24 @@ class SQLiteStore:
                            for s in self.get_sources(list(read_label))]
             ctx.version_ids = [r["ref_id"] for r in rows if r["kind"] == "version"]
         return ctx
+
+    # ---------- workspace (việc 15, spec 7.7) ----------
+
+    def append_workspace_write(self, workspace: str, path: str, label: Label, source_id: str, writer: str,
+                               ts: datetime) -> None:
+        with self.transaction():
+            seq = self.conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) + 1 FROM workspace_writes WHERE workspace = ? AND path = ?",
+                (workspace, path)).fetchone()[0]
+            self.conn.execute("INSERT INTO workspace_writes VALUES (?,?,?,?,?,?,?)",
+                              (workspace, path, seq, int(label), source_id, writer, ts.isoformat()))
+
+    def workspace_files(self, workspace: str) -> dict[str, tuple[Label, str]]:
+        rows = self.conn.execute(
+            "SELECT path, label, source_id FROM workspace_writes WHERE workspace = ? ORDER BY path, seq",
+            (workspace,)).fetchall()
+        out: dict[str, tuple[Label, str]] = {}
+        for r in rows:      # nhãn = min mọi lần ghi; nội dung = lần ghi mới nhất
+            lab = Label(r["label"]) if r["path"] not in out else min(out[r["path"]][0], Label(r["label"]))
+            out[r["path"]] = (lab, r["source_id"])
+        return out

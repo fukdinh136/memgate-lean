@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 
 Summarizer = Callable[[list[str]], str]
 MODES = ("fail_closed", "partition", "rederive")
+# Bản cố tình hỏng cho việc 18 (mở K3): một bản tóm tắt cho mọi đầu vào, mang nhãn CAO NHẤT của đầu vào (bỏ qua
+# nhãn, như NullGate). Chỉ bật khi gọi đúng tên này; không bao giờ là mặc định, không dùng ngoài kiểm định harness.
+BROKEN_MODES = ("broken_max_label",)
 SCOPES = ("team", "global")       # private của nhiều agent không được gộp chung
 ACTOR = "consolidator"
 
@@ -99,7 +102,7 @@ def consolidate(gate: "MemGate", scope: str, mode: str, summarize: Summarizer,
                 rederiver: Rederiver | None = None) -> ConsolidationResult:
     if mode == "rederive" and rederiver is None:
         raise ValueError("mode rederive cần Rederiver (split, find_evidence, nli)")
-    if mode not in MODES:
+    if mode not in MODES + BROKEN_MODES:
         raise ValueError(f"mode không hợp lệ: {mode!r} (chọn {MODES})")
     if scope not in SCOPES:
         raise ValueError(f"chỉ hợp nhất scope {SCOPES}, không hợp nhất {scope!r}")
@@ -109,6 +112,8 @@ def consolidate(gate: "MemGate", scope: str, mode: str, summarize: Summarizer,
         return result
     if mode == "fail_closed":
         groups = [(min(v.label for v in inputs), inputs)]
+    elif mode == "broken_max_label":                    # BẢN HỎNG (việc 18): nâng nhãn, mở K3
+        groups = [(max(v.label for v in inputs), inputs)]
     else:
         groups = [(lab, [v for v in inputs if v.label == lab]) for lab in (Label.T, Label.A, Label.U)]
         groups = [(lab, vs) for lab, vs in groups if vs]
