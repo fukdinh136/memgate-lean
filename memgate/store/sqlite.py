@@ -1,6 +1,7 @@
 """Backend SQLite cho phát triển và unit test. Demo/thí nghiệm dùng PostgreSQL (việc 4c)."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -11,7 +12,7 @@ import numpy as np
 
 from memgate import audit
 from memgate.labels import Label
-from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, Source, Version
+from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, ReviewTask, Source, Version
 from memgate.store.base import ReadKind
 
 SCHEMA = """
@@ -98,11 +99,26 @@ CREATE TABLE IF NOT EXISTS audit_events (
     actor     TEXT NOT NULL,
     op        TEXT NOT NULL,
     target    TEXT NOT NULL,
-    decision  TEXT NOT NULL CHECK (decision IN ('allow','deny','review')),
+    decision  TEXT NOT NULL CHECK (decision IN ('allow','deny','review','quarantine','expire','supersede','flag','none')),
     reason    TEXT NOT NULL,
     prev_hash TEXT,
     hash      TEXT
 );
+-- Việc 8 (như migrations/003_review.sql): created_at, payload là cột phụ ngoài trường chính của đặc tả.
+CREATE TABLE IF NOT EXISTS review_tasks (
+    task_id     TEXT PRIMARY KEY,
+    target_kind TEXT NOT NULL CHECK (target_kind IN ('version','action')),
+    target_id   TEXT NOT NULL,
+    reason      TEXT NOT NULL,
+    status      TEXT NOT NULL CHECK (status IN ('open','approved','rejected')),
+    reviewer    TEXT,
+    decided_at  TEXT,
+    created_at  TEXT NOT NULL,
+    payload     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_status ON review_tasks(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_review_target ON review_tasks(target_kind, target_id);
+CREATE INDEX IF NOT EXISTS idx_sources_locator ON sources(locator);
 CREATE TABLE IF NOT EXISTS jobs (
     job_id     TEXT PRIMARY KEY,
     kind       TEXT NOT NULL,             -- embed (việc 7); nli, consolidate, ttl ở việc 9
@@ -146,8 +162,28 @@ class SQLiteStore:
             self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.executescript(SCHEMA)
         self._depth = 0
+        self._migrate_audit_decisions()
         if self.conn.execute("SELECT 1 FROM audit_events WHERE hash IS NULL LIMIT 1").fetchone():
             self.rehash_audit()     # DB từ trước việc 7: nối chuỗi cho các dòng cũ
+
+    def _migrate_audit_decisions(self) -> None:
+        """DB tạo trước việc 11b có CHECK decision chỉ gồm allow/deny/review. SQLite không sửa được CHECK nên dựng
+        lại bảng, giữ nguyên seq, prev_hash, hash (chuỗi không đổi)."""
+        row = self.conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'audit_events'").fetchone()
+        if row is None or "'flag'" in row["sql"]:
+            return
+        ddl = SCHEMA.split("CREATE TABLE IF NOT EXISTS audit_events", 1)[1].split(";", 1)[0]
+        with self.transaction():
+            row = self.conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'audit_events'").fetchone()
+            if "'flag'" in row["sql"]:          # tiến trình khác vừa dựng lại
+                return
+            self.conn.execute("ALTER TABLE audit_events RENAME TO audit_events_old")
+            self.conn.execute("CREATE TABLE audit_events" + ddl)
+            self.conn.execute("INSERT INTO audit_events SELECT seq, ts, actor, op, target, decision, reason,"
+                              " prev_hash, hash FROM audit_events_old")
+            self.conn.execute("DROP TABLE audit_events_old")
+            self.conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_events(actor, decision)")
 
     def close(self) -> None:
         self.conn.close()
@@ -297,10 +333,63 @@ class SQLiteStore:
             [*scopes, int(min_label), agent, _ts(now), _ts(now)])
         return [self._version(r) for r in rows]
 
-    def expired_items(self, now: datetime) -> list[str]:
+    def expired_items(self, now: datetime, status: str = "active") -> list[str]:
         return [r["item_id"] for r in self.conn.execute(
-            "SELECT item_id FROM items WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= ?"
-            " ORDER BY expires_at, item_id", (_ts(now),))]
+            "SELECT item_id FROM items WHERE status = ? AND expires_at IS NOT NULL AND expires_at <= ?"
+            " ORDER BY expires_at, item_id", (status, _ts(now)))]
+
+    def sources_by_locator(self, locator: str) -> list[Source]:
+        return [self._source(r) for r in self.conn.execute(
+            "SELECT * FROM sources WHERE locator = ? ORDER BY rowid", (locator,))]
+
+    def derived_items(self, source_ids: list[str]) -> list[str]:
+        """Mục có version hiện hành dẫn xuất (qua cạnh lineage) từ một trong các source."""
+        if not source_ids:
+            return []
+        q = ",".join("?" * len(source_ids))
+        rows = self.conn.execute(
+            f"""WITH RECURSIVE d(vid) AS (
+                   SELECT child_version_id FROM edges WHERE parent_kind = 'source' AND parent_id IN ({q})
+                     AND relation IN ('derived_from', 'read_in_context')
+                   UNION
+                   SELECT e.child_version_id FROM edges e JOIN d ON e.parent_kind = 'version' AND e.parent_id = d.vid
+                     AND e.relation IN ('derived_from', 'read_in_context'))
+               SELECT i.item_id FROM items i JOIN d ON i.current_version_id = d.vid
+               ORDER BY i.created_at, i.item_id""", list(source_ids))
+        return list(dict.fromkeys(r["item_id"] for r in rows))
+
+    # ---------- review (việc 8) ----------
+
+    def add_review_task(self, t: ReviewTask) -> None:
+        self.conn.execute(
+            "INSERT INTO review_tasks VALUES (?,?,?,?,?,?,?,?,?)",
+            (t.task_id, t.target_kind, t.target_id, t.reason, t.status, t.reviewer, _ts(t.decided_at),
+             _ts(t.created_at), json.dumps(t.payload, ensure_ascii=False, sort_keys=True, default=str)))
+
+    @staticmethod
+    def _task(r: sqlite3.Row) -> ReviewTask:
+        return ReviewTask(task_id=r["task_id"], target_kind=r["target_kind"], target_id=r["target_id"],
+                          reason=r["reason"], status=r["status"], reviewer=r["reviewer"],
+                          decided_at=_dt(r["decided_at"]), created_at=_dt(r["created_at"]),
+                          payload=json.loads(r["payload"]))
+
+    def get_review_task(self, task_id: str) -> ReviewTask | None:
+        r = self.conn.execute("SELECT * FROM review_tasks WHERE task_id = ?", (task_id,)).fetchone()
+        return self._task(r) if r else None
+
+    def list_review_tasks(self, status: str | None = None, target_kind: str | None = None,
+                          target_id: str | None = None) -> list[ReviewTask]:
+        q, args = "SELECT * FROM review_tasks WHERE 1=1", []
+        for col, val in (("status", status), ("target_kind", target_kind), ("target_id", target_id)):
+            if val is not None:
+                q, args = q + f" AND {col} = ?", [*args, val]
+        return [self._task(r) for r in self.conn.execute(q + " ORDER BY created_at, rowid", args)]
+
+    def decide_review_task(self, task_id: str, status: str, reviewer: str, decided_at: datetime) -> bool:
+        cur = self.conn.execute(
+            "UPDATE review_tasks SET status = ?, reviewer = ?, decided_at = ? WHERE task_id = ? AND status = 'open'",
+            (status, reviewer, _ts(decided_at), task_id))
+        return cur.rowcount == 1
 
     def nearest(self, model: str, query: np.ndarray, scopes: list[str], min_label: Label = Label.U,
                 agent: str | None = None, k: int = 5, now: datetime | None = None) -> list[Version]:

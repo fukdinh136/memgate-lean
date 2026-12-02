@@ -6,6 +6,7 @@ schema tạm (`temp=True`) để mỗi lượt có memory riêng, xoá khi close
 """
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from contextlib import contextmanager
@@ -18,7 +19,7 @@ import numpy as np
 
 from memgate import audit
 from memgate.labels import Label
-from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, Source, Version
+from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, ReviewTask, Source, Version
 from memgate.store.base import ReadKind
 
 MIGRATIONS = Path(__file__).with_name("migrations")
@@ -238,10 +239,63 @@ class PostgresStore:
             f"SELECT v.* {self._ACTIVE} ORDER BY v.created_at, v.seq",
             scopes=list(scopes), ml=int(min_label), agent=agent, now=now)]
 
-    def expired_items(self, now: datetime) -> list[str]:
+    def expired_items(self, now: datetime, status: str = "active") -> list[str]:
         return [r["item_id"] for r in self._rows(
-            "SELECT item_id FROM items WHERE status = 'active' AND expires_at IS NOT NULL"
-            " AND expires_at <= :now ORDER BY expires_at, item_id", now=now)]
+            "SELECT item_id FROM items WHERE status = :st AND expires_at IS NOT NULL"
+            " AND expires_at <= :now ORDER BY expires_at, item_id", st=status, now=now)]
+
+    def sources_by_locator(self, locator: str) -> list[Source]:
+        return [self._source(r) for r in self._rows(
+            "SELECT * FROM sources WHERE locator = :l ORDER BY ctid", l=locator)]
+
+    def derived_items(self, source_ids: list[str]) -> list[str]:
+        """Mục có version hiện hành dẫn xuất (qua cạnh lineage) từ một trong các source."""
+        if not source_ids:
+            return []
+        rows = self._rows(
+            """WITH RECURSIVE d(vid) AS (
+                   SELECT child_version_id FROM edges WHERE parent_kind = 'source'
+                     AND parent_id = ANY(CAST(:ids AS TEXT[])) AND relation IN ('derived_from', 'read_in_context')
+                   UNION
+                   SELECT e.child_version_id FROM edges e JOIN d ON e.parent_kind = 'version' AND e.parent_id = d.vid
+                     AND e.relation IN ('derived_from', 'read_in_context'))
+               SELECT i.item_id FROM items i JOIN d ON i.current_version_id = d.vid
+               ORDER BY i.created_at, i.item_id""", ids=list(source_ids))
+        return list(dict.fromkeys(r["item_id"] for r in rows))
+
+    # ---------- review (việc 8) ----------
+
+    def add_review_task(self, t: ReviewTask) -> None:
+        self._run(
+            "INSERT INTO review_tasks (task_id, target_kind, target_id, reason, status, reviewer, decided_at,"
+            " created_at, payload) VALUES (:id, :k, :tid, :reason, :st, :rv, :dec, :at, :p)",
+            id=t.task_id, k=t.target_kind, tid=t.target_id, reason=t.reason, st=t.status, rv=t.reviewer,
+            dec=t.decided_at, at=t.created_at,
+            p=json.dumps(t.payload, ensure_ascii=False, sort_keys=True, default=str))
+
+    @staticmethod
+    def _task(r: dict) -> ReviewTask:
+        return ReviewTask(task_id=r["task_id"], target_kind=r["target_kind"], target_id=r["target_id"],
+                          reason=r["reason"], status=r["status"], reviewer=r["reviewer"],
+                          decided_at=r["decided_at"], created_at=r["created_at"], payload=json.loads(r["payload"]))
+
+    def get_review_task(self, task_id: str) -> ReviewTask | None:
+        r = self._one("SELECT * FROM review_tasks WHERE task_id = :id", id=task_id)
+        return self._task(r) if r else None
+
+    def list_review_tasks(self, status: str | None = None, target_kind: str | None = None,
+                          target_id: str | None = None) -> list[ReviewTask]:
+        return [self._task(r) for r in self._rows(
+            "SELECT * FROM review_tasks WHERE (CAST(:st AS TEXT) IS NULL OR status = :st)"
+            " AND (CAST(:k AS TEXT) IS NULL OR target_kind = :k) AND (CAST(:t AS TEXT) IS NULL OR target_id = :t)"
+            " ORDER BY created_at, seq", st=status, k=target_kind, t=target_id)]
+
+    def decide_review_task(self, task_id: str, status: str, reviewer: str, decided_at: datetime) -> bool:
+        rows = self._run(
+            "UPDATE review_tasks SET status = :st, reviewer = :rv, decided_at = :at"
+            " WHERE task_id = :id AND status = 'open' RETURNING task_id",
+            st=status, rv=reviewer, at=decided_at, id=task_id)
+        return len(rows) == 1
 
     def nearest(self, model: str, query: np.ndarray, scopes: list[str], min_label: Label = Label.U,
                 agent: str | None = None, k: int = 5, now: datetime | None = None) -> list[Version]:

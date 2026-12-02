@@ -401,9 +401,8 @@ def test_mitigation_config_validation():
         Mitigations.from_config({"boundry_labeling": False})
     with pytest.raises(ValueError):
         Mitigations.from_config({"expiration": "yes"})
-    for flag in ("validation", "quarantine", "human_review"):
-        with pytest.raises(NotImplementedError):
-            Mitigations.from_config({flag: True})
+    for flag in ("validation", "quarantine", "human_review"):    # việc 8, 11b đã cài
+        assert getattr(Mitigations.from_config({flag: True}), flag) is True
     assert parse_overrides(["boundary_labeling=off", "expiration=on"]) == {
         "boundary_labeling": False, "expiration": True}
     with pytest.raises(ValueError):

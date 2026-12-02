@@ -13,7 +13,7 @@ from typing import ContextManager, Literal, Protocol
 import numpy as np
 
 from memgate.labels import Label
-from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, Source, Version
+from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, ReviewTask, Source, Version
 
 ReadKind = Literal["source", "version"]
 
@@ -46,7 +46,11 @@ class Store(Protocol):
     def nearest(self, model: str, query: "np.ndarray", scopes: list[str], min_label: Label = Label.U,
                 agent: str | None = None, k: int = 5,
                 now: datetime | None = None) -> list[Version]: ...  # top-k cosine, chỉ mục có embedding
-    def expired_items(self, now: datetime) -> list[str]: ...           # item active có expires_at <= now
+    def expired_items(self, now: datetime, status: str = "active") -> list[str]: ...  # item `status` có
+                                                                                       # expires_at <= now
+    def sources_by_locator(self, locator: str) -> list[Source]: ...     # mọi lần observe cùng locator (việc 11b)
+    def derived_items(self, source_ids: list[str]) -> list[str]: ...    # mục có version hiện hành dẫn xuất từ
+                                                                        # các source (cạnh lineage)
     def get_embeddings(self, model: str, hashes: list[str]) -> dict[str, bytes]: ...
     def put_embeddings(self, model: str, vectors: dict[str, bytes]) -> None: ...
     def parents(self, version_id: str) -> list[Edge]: ...
@@ -60,6 +64,14 @@ class Store(Protocol):
     def append_audit(self, event: AuditEvent) -> AuditEvent: ...          # trả về event có seq, prev_hash, hash
     def list_audit(self, actor: str | None = None, decision: str | None = None) -> list[AuditEvent]: ...
     def rehash_audit(self) -> int: ...                                    # DB cũ chưa có hash
+
+    # review (việc 8): hàng đợi human review
+    def add_review_task(self, task: ReviewTask) -> None: ...
+    def get_review_task(self, task_id: str) -> ReviewTask | None: ...
+    def list_review_tasks(self, status: str | None = None, target_kind: str | None = None,
+                          target_id: str | None = None) -> list[ReviewTask]: ...   # cũ -> mới
+    def decide_review_task(self, task_id: str, status: str, reviewer: str,
+                           decided_at: datetime) -> bool: ...   # chỉ task open; False nếu đã quyết
 
     # jobs của worker (inline ở việc 7, chạy nền ở việc 9)
     def add_job(self, job_id: str, kind: str, ref_id: str, created_at: datetime) -> None: ...

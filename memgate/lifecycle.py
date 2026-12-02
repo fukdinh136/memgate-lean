@@ -17,8 +17,10 @@ Retention theo bảng mục 6 của đặc tả (chỉ áp khi bật mitigations
 | shared      | không có TTL cứng                            | kiểm tra cũ khi có version mới từ cùng nguồn |
 | quarantined | 30 ngày không được review                    | rejected                                     |
 
-"Hash nguồn đổi" và "version mới hơn từ cùng nguồn" là bộ phát hiện memory cũ (việc 11b); quarantine quá hạn
-thuộc việc 8 (review). Số ngày cấu hình được ở `memgate.retention`.
+"Hash nguồn đổi" và "version mới hơn từ cùng nguồn" là bộ phát hiện memory cũ (memgate/detect.py, việc 11b).
+Quarantine quá hạn (việc 8): khi bật mitigations.quarantine, vào quarantined thì expires_at = hạn quarantine,
+sweep_expired chuyển mục quá hạn sang rejected và đóng ReviewTask còn mở. Số ngày cấu hình được ở `memgate.retention`.
+Chuyển vào quarantined/under_review tạo ReviewTask khi bật mitigations.human_review (memgate/review.py).
 """
 from __future__ import annotations
 
@@ -66,7 +68,37 @@ def transition(gate: "MemGate", item_id: str, to: str, actor: str, reason: str =
     with gate.store.transaction():
         gate.store.set_item_status(item_id, to)
         gate._audit(actor, "transition", target, "allow", f"{src}->{to}" + (f": {reason}" if reason else ""))
+        _after_transition(gate, item_id, src, to, actor, reason)
     return src
+
+
+def _after_transition(gate: "MemGate", item_id: str, src: str, to: str, actor: str, reason: str) -> None:
+    """Hạn quarantine (mitigations.quarantine) và ReviewTask (mitigations.human_review). Cả hai cờ tắt: không làm gì."""
+    m = gate.mitigations
+    if m.quarantine:
+        if to == "quarantined":
+            # Retention mục 6: quarantined 30 ngày không được review -> rejected. Hạn ghi vào expires_at
+            # (mục quarantined không bị sweep TTL vì sweep TTL chỉ xét mục active).
+            gate.store.set_item_expires(item_id, _after(gate, "quarantine_days"))
+        elif src == "quarantined":
+            restore_expiry(gate, item_id)
+    if m.human_review:
+        from memgate import review
+        if to in ("quarantined", "under_review"):
+            review.open_version_task(gate, item_id, reason or f"{src}->{to}")
+        elif src in ("quarantined", "under_review") and (to == "active" or to in TERMINAL):
+            review.close_item_tasks(gate, item_id, "approved" if to == "active" else "rejected", actor,
+                                    f"{src}->{to}" + (f": {reason}" if reason else ""))
+
+
+def restore_expiry(gate: "MemGate", item_id: str) -> None:
+    """Rời quarantined: bỏ hạn quarantine; về active thì đặt lại hạn retention như mục vừa được dùng."""
+    item = gate.store.get_item(item_id)
+    if item is None:
+        return
+    gate.store.set_item_expires(item_id, expires_at(gate, item.type) if item.status == "active" else None)
+    if item.status == "active" and item.current_version_id:
+        set_retrieved_expiry(gate, item, item.current_version_id)
 
 
 def enqueue_embed(gate: "MemGate", version_id: str) -> None:
@@ -95,8 +127,9 @@ def process_pending(gate: "MemGate", limit: int = 100) -> int:
                 item = gate.store.get_item(v.item_id)
                 if item is not None and item.status == "pending":
                     transition(gate, item.item_id, "active", WORKER, "embedding xong")
-            from memgate import independence
-            independence.after_active(gate, v)        # việc 10: quan hệ NLI, trust score (spec 7.3, 7.5)
+            from memgate import detect, independence
+            edges = independence.after_active(gate, v)   # việc 10: quan hệ NLI, trust score (spec 7.3, 7.5)
+            detect.after_active(gate, v, edges)          # việc 11b: mâu thuẫn, shared cũ (spec 7.5, 7.6)
             done += 1
     return done
 
@@ -118,6 +151,9 @@ def set_retrieved_expiry(gate: "MemGate", item: MemoryItem, version_id: str) -> 
     """Retrieved: 7 ngày nếu roots của version có nguồn web. Gọi trong transaction, sau add_version."""
     if not gate.mitigations.expiration or item.type != "retrieved":
         return
+    cur = gate.store.get_item(item.item_id)
+    if cur is not None and cur.status == "quarantined":
+        return                       # bộ phát hiện vừa cách ly: giữ hạn quarantine (việc 8)
     if any(s.kind == "web" for s in gate.store.roots(version_id)):
         gate.store.set_item_expires(item.item_id, _after(gate, "retrieved_web_days"))
 
@@ -157,10 +193,21 @@ def end_session(gate: "MemGate", item_ids: list[str]) -> list[str]:
 
 
 def sweep_expired(gate: "MemGate") -> list[str]:
-    """Mục active đã quá expires_at -> expired. Chỉ chạy khi bật mitigations.expiration."""
-    if not gate.mitigations.expiration:
-        return []
-    ids = gate.store.expired_items(gate.clock.now())
-    for item_id in ids:
-        transition(gate, item_id, "expired", WORKER, "hết hạn retention")
-    return ids
+    """Sweep của worker. mitigations.expiration: mục active đã quá expires_at -> expired (mỗi mục một sự kiện
+    detect "stale: hết TTL"). mitigations.quarantine: mục quarantined quá hạn quarantine_days không được review
+    -> rejected (retention mục 6, bảng 7.6). Trả danh sách mục đã chuyển."""
+    out: list[str] = []
+    if gate.mitigations.expiration:
+        from memgate import detect
+        ids = gate.store.expired_items(gate.clock.now())
+        for item_id in ids:
+            detect.stale_ttl(gate, item_id)
+            transition(gate, item_id, "expired", WORKER, "hết hạn retention")
+        out += ids
+    if gate.mitigations.quarantine:
+        days = gate.retention["quarantine_days"]
+        ids = gate.store.expired_items(gate.clock.now(), status="quarantined")
+        for item_id in ids:
+            transition(gate, item_id, "rejected", WORKER, f"quarantine quá {days:g} ngày không được review")
+        out += ids
+    return out

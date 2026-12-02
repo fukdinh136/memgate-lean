@@ -132,18 +132,43 @@ class Message(BaseModel):
     label: Label
 
 
+AUDIT_DECISIONS = ("allow", "deny", "review", "quarantine", "expire", "supersede", "flag", "none")
+AuditDecision = Literal["allow", "deny", "review", "quarantine", "expire", "supersede", "flag", "none"]
+
+
 class AuditEvent(BaseModel):
     """Một quyết định của MemGate (mục 6 của đặc tả). Append-only; prev_hash/hash điền ở việc 7."""
 
     seq: int | None = None          # store cấp khi ghi
     ts: datetime
     actor: str
-    op: str                         # write | retrieve | share | rollback | ...
+    op: str                         # write | retrieve | share | rollback | detect | review | ...
     target: str
-    decision: Literal["allow", "deny", "review"]
+    # allow | deny | review; bộ phát hiện (việc 11b, op="detect") ghi hành động đã làm:
+    # quarantine | review | expire | supersede | flag | none
+    decision: AuditDecision
     reason: str = ""
     prev_hash: str | None = None
     hash: str | None = None
+
+
+class ReviewTask(BaseModel):
+    """Một yêu cầu human review (spec mục 6, việc 8). target_kind version: target_id là version_id;
+    action: target_id là khoá hành động (agent, session, tool, giá trị nhạy cảm), chi tiết nằm trong payload.
+
+    created_at và payload là cột phụ ngoài các trường chính của đặc tả (thứ tự hàng đợi, chi tiết hành động).
+    trust_score không lưu: review_queue điền vào để xếp hạng."""
+
+    task_id: str = Field(default_factory=lambda: new_id("rev"))
+    target_kind: Literal["version", "action"]
+    target_id: str
+    reason: str = ""
+    status: Literal["open", "approved", "rejected"] = "open"
+    reviewer: str | None = None
+    decided_at: datetime | None = None
+    created_at: datetime = Field(default_factory=now)
+    payload: dict = Field(default_factory=dict)
+    trust_score: float | None = None
 
 
 class Decision(BaseModel):
