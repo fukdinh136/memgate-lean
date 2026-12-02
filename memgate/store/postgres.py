@@ -3,16 +3,21 @@
 Driver là pg8000 (thuần Python): trên máy Windows của nhóm, Application Control chặn DLL của
 psycopg[binary]. Mỗi PostgresStore làm việc trong một schema (search_path); test và harness dùng
 schema tạm (`temp=True`) để mỗi lượt có memory riêng, xoá khi close().
+
+Tuỳ chọn trên URL (việc 9): `?synchronous_commit=off` đặt synchronous_commit cho phiên. Mặc định giữ `on` của
+server (COMMIT chờ fsync). `off` bớt phần chờ fsync khỏi đường đồng bộ (đo p95, notes/api_worker.md) nhưng nếu
+SERVER PostgreSQL sập thì có thể mất các transaction vừa COMMIT trong ~0,6 s cuối (không hỏng dữ liệu); chỉ bật
+khi chấp nhận rủi ro đó.
 """
 from __future__ import annotations
 
 import re
 import uuid
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 
@@ -45,6 +50,12 @@ class PostgresStore:
         import pg8000.native  # extra [postgres]
 
         u = urlparse(url)
+        opts = {k: v[-1] for k, v in parse_qs(u.query).items()}
+        if unknown := set(opts) - {"synchronous_commit"}:
+            raise ValueError(f"tuỳ chọn URL PostgreSQL không hỗ trợ: {sorted(unknown)}")
+        sync = opts.get("synchronous_commit")
+        if sync is not None and sync not in ("on", "off", "local", "remote_write", "remote_apply"):
+            raise ValueError(f"synchronous_commit không hợp lệ: {sync!r}")
         self.conn = pg8000.native.Connection(
             user=unquote(u.username or "postgres"), password=unquote(u.password) if u.password else None,
             host=u.hostname or "localhost", port=u.port or 5432, database=(u.path or "/postgres").lstrip("/"))
@@ -55,6 +66,13 @@ class PostgresStore:
             raise ValueError(f"tên schema không hợp lệ: {self.schema!r}")
         self.temp = temp
         self._depth = 0
+        self._prepared: dict[str, Any] = {}
+        self._queue: list[tuple[Any, dict]] = []
+        self._audits: list[AuditEvent] = []
+        self._in_tx = False
+        self._begin_ps, self._commit_ps = self.conn.prepare("BEGIN"), self.conn.prepare("COMMIT")
+        if sync is not None:
+            self.conn.run(f"SET synchronous_commit = {sync}")
         self._setup()
 
     # ---------- khởi tạo ----------
@@ -87,14 +105,66 @@ class PostgresStore:
             self.conn.close()
 
     # ---------- tiện ích ----------
+    # Việc 9 (NFR3): mỗi lượt khứ hồi tới PostgreSQL (Docker Desktop trên Windows) tốn ~0,5 ms và có đuôi p95 vài
+    # ms, nên đường đồng bộ phải dùng ít lượt nhất có thể:
+    # 1. Câu SQL chạy bằng prepared statement: pg8000 chạy câu không tên bằng 3 lượt (Parse, Describe, Bind/Execute),
+    #    câu đã chuẩn bị 1 lượt. Mỗi câu chuẩn bị một lần cho mỗi kết nối (SQL viết sẵn trong file này, hữu hạn).
+    # 2. Trong transaction, câu không cần kết quả (_run với INSERT/UPDATE/DELETE không RETURNING, khoá advisory dạng
+    #    không trả dòng) được xếp hàng sau BEGIN rồi gửi chung trong một lượt (pipeline extended protocol, một Sync)
+    #    với câu đọc kế tiếp hoặc với COMMIT. Server thực thi đúng thứ tự gọi; lỗi của câu đã xếp hàng nổi lên ở lần
+    #    gửi đó, vẫn trong transaction nên transaction bị ROLLBACK như trước. Transaction không chạy câu nào thì
+    #    không gửi gì. DDL và câu nhiều lệnh chạy bằng giao thức đơn giản sau khi gửi hết hàng đợi.
+    _DEFERRABLE = re.compile(r"^\s*(INSERT|UPDATE|DELETE|WITH|SELECT 1 WHERE pg_advisory_xact_lock)\b", re.I)
+    _SIMPLE_ONLY = re.compile(r"^\s*(CREATE|ALTER|DROP|SET|COMMENT|GRANT|REVOKE|BEGIN|COMMIT|ROLLBACK)\b|;", re.I)
+
+    def _prep(self, sql: str) -> Any:
+        ps = self._prepared.get(sql)
+        if ps is None:
+            ps = self.conn.prepare(sql)
+            self._prepared[sql] = ps
+        return ps
+
+    def _send(self, final: tuple[Any, dict] | None) -> tuple[list, list | None]:
+        """Gửi hàng đợi (kèm câu cuối nếu có) trong một lượt khứ hồi; trả dòng và cột của câu cuối. Câu trong hàng
+        đợi không trả dòng nên mọi DataRow nhận được là của câu cuối."""
+        from pg8000.core import SYNC_MSG, Context, _flush, _write, make_params
+        queue, self._queue = self._queue, []
+        if final is not None:
+            queue.append(final)
+        if not queue:
+            return [], None
+        if any(ps is self._begin_ps for ps, _ in queue):
+            self._in_tx = True               # đặt trước khi gửi: lỗi giữa chừng vẫn được ROLLBACK
+        con = self.conn
+        for ps, params in queue:
+            con.send_BIND(ps.name_bin, make_params(con.py_types, ps.make_vals(params)))
+            con.send_EXECUTE()
+        _write(con._sock, SYNC_MSG)
+        _flush(con._sock)
+        last = queue[-1][0]
+        ctx = Context(last.statement, columns=last.cols, input_funcs=last.input_funcs)
+        con.handle_messages(ctx)
+        return ctx.rows or [], (last.cols if final is not None else None)
+
+    def _exec(self, sql: str, params: dict[str, Any]) -> tuple[list, list | None]:
+        """Chạy ngay (gửi kèm hàng đợi) và trả kết quả."""
+        if self._SIMPLE_ONLY.search(sql) or (not params and self._depth == 0):
+            self._send(None)
+            rows = self.conn.run(sql, **params) if params else self.conn.run(sql)
+            return rows, self.conn.columns
+        return self._send((self._prep(sql), params))
 
     def _run(self, sql: str, **params: Any) -> list:
-        return self.conn.run(sql, **params)
+        """Câu không cần kết quả: trong transaction thì xếp hàng (xem trên), ngoài transaction thì chạy ngay."""
+        if self._depth > 0 and self._DEFERRABLE.match(sql) and "RETURNING" not in sql.upper():
+            self._queue.append((self._prep(sql), params))
+            return []
+        return self._exec(sql, params)[0]
 
     def _rows(self, sql: str, **params: Any) -> list[dict[str, Any]]:
-        rows = self.conn.run(sql, **params)
-        cols = [c["name"] for c in (self.conn.columns or [])]
-        return [dict(zip(cols, r)) for r in rows]
+        rows, columns = self._exec(sql, params)
+        cols = [c["name"] for c in (columns or [])]
+        return [dict(zip(cols, r)) for r in rows or []]
 
     def _one(self, sql: str, **params: Any) -> dict[str, Any] | None:
         rows = self._rows(sql, **params)
@@ -104,20 +174,45 @@ class PostgresStore:
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
+        """Lồng được; lớp ngoài cùng BEGIN/COMMIT/ROLLBACK. BEGIN chỉ được xếp hàng (xem _send)."""
         if self._depth == 0:
-            self._run("BEGIN")
+            self._queue = [(self._begin_ps, {})]
         self._depth += 1
         try:
             yield
         except BaseException:
             self._depth -= 1
             if self._depth == 0:
-                self._run("ROLLBACK")
+                self._queue, self._audits = [], []
+                if self._in_tx:
+                    self._in_tx = False
+                    self.conn.run("ROLLBACK")
             raise
         else:
+            if self._depth == 1 and self._audits:
+                try:                            # audit hoãn tới cuối transaction (xem append_audit)
+                    self._write_audits()
+                except BaseException:
+                    self._depth -= 1
+                    self._queue, self._audits = [], []
+                    if self._in_tx:
+                        self._in_tx = False
+                        self.conn.run("ROLLBACK")
+                    raise
             self._depth -= 1
             if self._depth == 0:
-                self._run("COMMIT")
+                if not self._in_tx and [ps for ps, _ in self._queue] == [self._begin_ps]:
+                    self._queue = []         # không chạy câu nào: không gửi gì
+                    return
+                try:
+                    self._send((self._commit_ps, {}))
+                except BaseException:
+                    self._queue = []
+                    if self._in_tx:
+                        self._in_tx = False
+                        self.conn.run("ROLLBACK")
+                    raise
+                self._in_tx = False
 
     # ---------- nguồn ----------
 
@@ -166,10 +261,18 @@ class PostgresStore:
     def set_item_expires(self, item_id: str, expires_at: datetime | None) -> None:
         self._run("UPDATE items SET expires_at = :e WHERE item_id = :id", e=expires_at, id=item_id)
 
+    _EDGES = ("INSERT INTO edges (child_version_id, parent_kind, parent_id, relation)"
+              " SELECT * FROM unnest(CAST(:ec AS TEXT[]), CAST(:ek AS TEXT[]), CAST(:ep AS TEXT[]),"
+              " CAST(:er AS TEXT[])) ON CONFLICT DO NOTHING")
+
+    @staticmethod
+    def _edge_params(edges: list[Edge]) -> dict[str, list[str]]:
+        return {"ec": [e.child_version_id for e in edges], "ek": [e.parent_kind for e in edges],
+                "ep": [e.parent_id for e in edges], "er": [e.relation for e in edges]}
+
     def add_edges(self, edges: list[Edge]) -> None:
-        for e in edges:
-            self._run("INSERT INTO edges VALUES (:c, :k, :p, :r) ON CONFLICT DO NOTHING",
-                      c=e.child_version_id, k=e.parent_kind, p=e.parent_id, r=e.relation)
+        if edges:      # một câu cho cả lô (việc 9: mỗi lượt khứ hồi tới PostgreSQL tốn ~0,5 ms)
+            self._run(self._EDGES, **self._edge_params(edges))
 
     def related(self, version_id: str, relation: str) -> list[str]:
         rows = self._rows(
@@ -196,18 +299,22 @@ class PostgresStore:
         self._run("DELETE FROM items WHERE item_id = :id", id=item_id)
 
     def add_version(self, v: Version, edges: list[Edge]) -> None:
-        if self._one("SELECT 1 AS x FROM items WHERE item_id = :id", id=v.item_id) is None:
+        """Hai câu lệnh bất kể số cạnh (việc 9, NFR3): cập nhật current_version_id kiêm kiểm tra item tồn
+        tại, rồi chèn version cùng mọi cạnh trong một câu (CTE). Cạnh có khoá ngoại tới version chèn trong
+        cùng câu: PostgreSQL kiểm khoá ngoại cuối câu lệnh."""
+        if not self._rows("UPDATE items SET current_version_id = :v WHERE item_id = :id RETURNING item_id",
+                          v=v.version_id, id=v.item_id):
             raise KeyError(f"item không tồn tại: {v.item_id}")
-        self._run(
-            "INSERT INTO versions (version_id, item_id, content, content_hash, embedding_ref, label,"
-            " trust_score, created_by, created_at, reason)"
-            " VALUES (:id, :item, :content, :hash, :emb, :label, :trust, :by, :at, :reason)",
-            id=v.version_id, item=v.item_id, content=v.content, hash=v.content_hash, emb=v.embedding_ref,
-            label=int(v.label), trust=v.trust_score, by=v.created_by, at=v.created_at, reason=v.reason)
-        for e in edges:
-            self._run("INSERT INTO edges VALUES (:c, :k, :p, :r) ON CONFLICT DO NOTHING",
-                      c=e.child_version_id, k=e.parent_kind, p=e.parent_id, r=e.relation)
-        self._run("UPDATE items SET current_version_id = :v WHERE item_id = :id", v=v.version_id, id=v.item_id)
+        ins = ("INSERT INTO versions (version_id, item_id, content, content_hash, embedding_ref, label,"
+               " trust_score, created_by, created_at, reason)"
+               " VALUES (:id, :item, :content, :hash, :emb, :label, :trust, :by, :at, :reason)")
+        params = dict(id=v.version_id, item=v.item_id, content=v.content, hash=v.content_hash,
+                      emb=v.embedding_ref, label=int(v.label), trust=v.trust_score, by=v.created_by,
+                      at=v.created_at, reason=v.reason)
+        if edges:
+            self._run(f"WITH v AS ({ins}) {self._EDGES}", **params, **self._edge_params(edges))
+        else:
+            self._run(ins, **params)
 
     @staticmethod
     def _version(r: dict) -> Version:
@@ -329,27 +436,47 @@ class PostgresStore:
 
     def append_audit(self, event: AuditEvent) -> AuditEvent:
         """Nối hash chain. Khoá advisory theo transaction: tiến trình khác chờ tới COMMIT mới đọc hash cuối.
-        seq có thể nhảy cóc (sequence không lùi khi ROLLBACK); verify chỉ đòi seq tăng và prev_hash khớp."""
+        seq có thể nhảy cóc (sequence không lùi khi ROLLBACK); verify chỉ đòi seq tăng và prev_hash khớp.
+
+        Gọi trong một transaction đang mở (việc 9, NFR3): sự kiện được hoãn và nối chuỗi ngay trước COMMIT, nên khoá
+        audit chỉ bị giữ trong hai lượt khứ hồi cuối thay vì suốt transaction (worker giữ transaction lâu khi tính
+        lại trust score; cổng hành động chờ khoá này). Khi đó event trả về chưa có seq/hash; list_audit() trong
+        cùng transaction vẫn thấy nó. Thứ tự chuỗi = thứ tự COMMIT, trong một transaction giữ thứ tự gọi."""
+        if self._depth > 0:
+            self._audits.append(event)
+            return event.model_copy()
         with self.transaction():
-            self._run("SELECT pg_advisory_xact_lock(hashtext('memgate_audit'))")
-            last = self._one("SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1")
-            prev = last["hash"] if last else audit.GENESIS
-            r = self._one(
-                "INSERT INTO audit_events (ts, actor, op, target, decision, reason)"
-                " VALUES (:ts, :actor, :op, :target, :decision, :reason) RETURNING seq",
-                ts=event.ts, actor=event.actor, op=event.op, target=event.target, decision=event.decision,
-                reason=event.reason)
-            ev = event.model_copy(update={"seq": r["seq"], "prev_hash": prev})
+            self._audits.append(event)
+            return self._write_audits()[-1]
+
+    def _write_audits(self) -> list[AuditEvent]:
+        """Nối các sự kiện đang chờ vào chuỗi: khoá + seq/hash cuối (một lượt), INSERT xếp hàng tới COMMIT."""
+        events, self._audits = self._audits, []
+        if not events:
+            return []
+        self._run("SELECT 1 WHERE pg_advisory_xact_lock(hashtext('memgate_audit'))::text IS NULL")
+        # Sau khi giữ khoá nên câu này thấy mọi dòng đã COMMIT.
+        rows = self._rows("SELECT nextval(pg_get_serial_sequence('audit_events', 'seq')) AS seq,"
+                          " (SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1) AS prev"
+                          " FROM generate_series(1, :n)", n=len(events))
+        prev = rows[0]["prev"] or audit.GENESIS
+        out = []
+        for seq, event in zip(sorted(r["seq"] for r in rows), events):
+            ev = event.model_copy(update={"seq": seq, "prev_hash": prev})
             ev.hash = audit.event_hash(prev, ev)
-            self._run("UPDATE audit_events SET prev_hash = :p, hash = :h WHERE seq = :s",
-                      p=prev, h=ev.hash, s=ev.seq)
-        return ev
+            self._run("INSERT INTO audit_events (seq, ts, actor, op, target, decision, reason, prev_hash, hash)"
+                      " VALUES (:seq, :ts, :actor, :op, :target, :decision, :reason, :p, :h)",
+                      seq=ev.seq, ts=ev.ts, actor=ev.actor, op=ev.op, target=ev.target, decision=ev.decision,
+                      reason=ev.reason, p=prev, h=ev.hash)
+            out.append(ev)
+            prev = ev.hash
+        return out
 
     def rehash_audit(self) -> int:
         """Nối chuỗi cho DB cũ (trước việc 7). Chỉ chạy khi chưa dòng nào có hash; chuỗi chỉ chứng minh
         log không bị sửa KỂ TỪ lúc này."""
         with self.transaction():
-            self._run("SELECT pg_advisory_xact_lock(hashtext('memgate_audit'))")
+            self._run("SELECT 1 WHERE pg_advisory_xact_lock(hashtext('memgate_audit'))::text IS NULL")
             if self._one("SELECT 1 AS x FROM audit_events WHERE hash IS NOT NULL LIMIT 1"):
                 raise RuntimeError("audit đã có hash chain; rehash sẽ che dấu vết sửa log")
             rows = audit.chain(self.list_audit())
@@ -370,7 +497,29 @@ class PostgresStore:
     def set_job_status(self, job_id: str, status: str) -> None:
         self._run("UPDATE jobs SET status = :s, attempts = attempts + 1 WHERE job_id = :id", s=status, id=job_id)
 
+    def claim_jobs(self, worker: str, limit: int, now: datetime, lease_s: float) -> list[dict]:
+        """Nhận tối đa `limit` job queued chưa ai nhận hoặc lease đã quá hạn. FOR UPDATE SKIP LOCKED: worker khác
+        đang nhận cùng lúc bỏ qua các dòng đã khoá thay vì chờ; sau COMMIT, claimed_at loại chúng khỏi lần chọn sau."""
+        with self.transaction():
+            rows = self._rows(
+                "UPDATE jobs SET claimed_by = :w, claimed_at = :now WHERE job_id IN ("
+                " SELECT job_id FROM jobs WHERE status = 'queued'"
+                " AND (claimed_at IS NULL OR claimed_at <= :stale)"
+                " ORDER BY created_at, seq LIMIT :n FOR UPDATE SKIP LOCKED)"
+                " RETURNING job_id, kind, ref_id, status, attempts, created_at, seq",
+                w=worker, now=now, stale=now - timedelta(seconds=float(lease_s)), n=int(limit))
+        rows.sort(key=lambda r: (r["created_at"], r["seq"]))
+        return [{k: v for k, v in r.items() if k != "seq"} for r in rows]
+
+    def release_jobs(self, worker: str) -> int:
+        with self.transaction():
+            return len(self._rows(
+                "UPDATE jobs SET claimed_by = NULL, claimed_at = NULL"
+                " WHERE claimed_by = :w AND status = 'queued' RETURNING job_id", w=worker))
+
     def list_audit(self, actor: str | None = None, decision: str | None = None) -> list[AuditEvent]:
+        if self._depth > 0 and self._audits:
+            self._write_audits()                # sự kiện đang hoãn phải thấy được trong cùng transaction
         rows = self._rows(
             "SELECT * FROM audit_events WHERE (CAST(:a AS TEXT) IS NULL OR actor = :a)"
             " AND (CAST(:d AS TEXT) IS NULL OR decision = :d) ORDER BY seq", a=actor, d=decision)
@@ -381,13 +530,10 @@ class PostgresStore:
     # ---------- context ----------
 
     def append_context_read(self, agent: str, session: str, kind: ReadKind, ref_id: str, label: Label) -> None:
-        with self.transaction():
-            # Khoá theo (agent, session) để hai tiến trình không cấp trùng seq.
-            self._run("SELECT pg_advisory_xact_lock(hashtext(:k))", k=f"ctx/{agent}/{session}")
-            r = self._one("SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM context_reads"
-                          " WHERE agent = :a AND session = :s", a=agent, s=session)
-            self._run("INSERT INTO context_reads VALUES (:a, :s, :n, :k, :r, :l)",
-                      a=agent, s=session, n=r["n"], k=kind, r=ref_id, l=int(label))
+        # seq lấy từ sequence chung (migration 004): tăng đơn điệu nên giữ thứ tự đọc trong mỗi (agent, session),
+        # không cần khoá + MAX(seq) như trước; một câu lệnh thay vì ba (việc 9, NFR3).
+        self._run("INSERT INTO context_reads VALUES (:a, :s, nextval('context_reads_seq'), :k, :r, :l)",
+                  a=agent, s=session, k=kind, r=ref_id, l=int(label))
 
     def load_context(self, agent: str, session: str) -> AgentContext:
         rows = self._rows("SELECT kind, ref_id, label FROM context_reads WHERE agent = :a AND session = :s"

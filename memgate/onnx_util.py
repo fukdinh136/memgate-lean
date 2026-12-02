@@ -6,6 +6,7 @@ DLL của torch nhưng không chặn hai thư viện này. Model tải một l�
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 import numpy as np
@@ -17,7 +18,15 @@ def load(repo: str, model_file: str, tokenizer_file: str, config_file: str | Non
     from huggingface_hub import hf_hub_download
     from tokenizers import Tokenizer
 
-    session = ort.InferenceSession(hf_hub_download(repo, model_file), providers=["CPUExecutionProvider"])
+    opts = None
+    if threads := os.environ.get("MEMGATE_ORT_THREADS"):
+        # Việc 9: worker nền giới hạn luồng và tắt spin của onnxruntime để không giành CPU của đường đồng bộ (NFR3).
+        # Không đặt biến này thì giữ cấu hình mặc định như trước (thí nghiệm, worker inline).
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads, opts.inter_op_num_threads = int(threads), 1
+        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    session = ort.InferenceSession(hf_hub_download(repo, model_file), sess_options=opts,
+                                   providers=["CPUExecutionProvider"])
     tok = Tokenizer.from_file(hf_hub_download(repo, tokenizer_file))
     cfg = None
     if config_file:

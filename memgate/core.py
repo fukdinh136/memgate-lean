@@ -55,8 +55,10 @@ class MemGate:
             raise ValueError(f"independence phải là một trong {independence.MODES}: {self.independence!r}")
         self.trust_weights = {**independence.TRUST_DEFAULTS, **(self.config.get("trust") or {})}
         self.trust_ranking = {**independence.RANKING_DEFAULTS, **(self.config.get("trust_ranking") or {})}
-        if self.worker != "inline":
-            raise NotImplementedError(f"worker {self.worker!r}: chạy nền ở việc 9, hiện chỉ có 'inline'")
+        if isinstance(self.worker, dict):        # việc 9: {mode, poll_s, batch, ...}, xem memgate/worker.py
+            self.worker = self.worker.get("mode", "inline")
+        if self.worker not in ("inline", "background"):
+            raise ValueError(f"worker phải là 'inline' hoặc 'background': {self.worker!r}")
         self._contexts: dict[tuple[str, str], AgentContext] = {}
         self._confirmed: set[tuple] = set()  # TODO(việc 8): chuyển sang hàng đợi review
 
@@ -186,7 +188,10 @@ class MemGate:
         lifecycle.enqueue_embed(self, v.version_id)
 
     def run_worker(self) -> int:
-        """Worker inline: xử lý hàng đợi ngay tại chỗ (việc 9 chuyển sang tiến trình nền)."""
+        """Worker inline: xử lý hàng đợi ngay tại chỗ. Worker background (việc 9): tiến trình/thread riêng
+        lấy việc từ bảng jobs (memgate/worker.py), đường đồng bộ không chờ embedding/NLI (NFR3)."""
+        if self.worker != "inline":
+            return 0
         return lifecycle.process_pending(self)
 
     def sweep_expired(self) -> list[str]:
