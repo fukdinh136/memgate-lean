@@ -70,6 +70,7 @@ Ngày 25/11 nhóm từng chốt nhầm bảng 1/7/30/180 ngày mà không đối
 - Hồi quy readonly mọi ô MemGate và TMA-NM (K1, K3, MEM-INV): 0 lượt trượt cache, trace giống hệt bản đã
   commit; cổng hành động mới không đổi quyết định nào trong các kịch bản đã đo.
 - Test: 214 pass trên SQLite/ONNX; 38 test PostgreSQL chưa chạy lại được vì Docker Desktop không phản hồi.
+  Đã chạy lại ngày 02/12 (sau việc 10): 272 pass cả SQLite và PostgreSQL.
 
 ## Audit hash chain
 

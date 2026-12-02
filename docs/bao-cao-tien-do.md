@@ -14,7 +14,7 @@ Ngày 25/11/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 Mốc tuần 2 mới đạt một phần. Đã có PostgreSQL + pgvector, vòng đời, audit, hợp nhất và kiểm tra độc lập K2 (việc 10, xong 29/11). Còn thiếu hàng đợi review (8), API và worker (9) và đủ bộ kịch bản (16).
 
-Bộ test tự động: 242 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 272 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 

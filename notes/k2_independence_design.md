@@ -75,7 +75,7 @@ lấy nhãn theo dòng `context_reads`; `roots` chỉ đi qua cạnh lineage), `
 | Mâu thuẫn | Cạnh `contradicts`, c = 1, trust giảm; bên kia bị quarantine thì không còn tính |
 | Chứng thực từ nguồn U | Không cấp quyền hành động |
 | Hồi quy readonly K1, K3, MEM-INV, TMA-NM (NLI bật) | 26 file trace giống hệt, 6757 lượt trúng cache, 0 trượt |
-| Toàn bộ test | 231 pass trên SQLite/ONNX; 41 test PostgreSQL chưa chạy (Docker Desktop không chạy) |
+| Toàn bộ test | 272 pass trên SQLite, ONNX và PostgreSQL (chạy lại 02/12 khi Docker lên) |
 
 **Ngưỡng.** Đo trên 9 cặp mẫu (tiếng Việt và tiếng Anh): NLI ONNX gán đúng các cặp cùng claim (entailment
 0,83–0,93) và mâu thuẫn (contradiction 0,95–0,97), nhưng cũng gán contradiction 0,92 cho cặp không liên quan (lỗi
