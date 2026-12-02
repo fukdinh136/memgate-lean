@@ -56,8 +56,14 @@ def api():
 # ---------- cùng kết quả với in-process ----------
 
 def _strip(row):
-    """Bỏ trường mô tả gate (HttpGate không có embedder/mitigations cục bộ)."""
-    return {k: v for k, v in row.items() if k not in ("embedder", "mitigations", "store")}
+    """Bỏ trường mô tả gate (HttpGate không có embedder/mitigations cục bộ) và ảnh chụp audit/memory của việc 17
+    (đọc thẳng store cục bộ, có timestamp thật; thí nghiệm đo metric chạy in-process)."""
+    row = {k: v for k, v in row.items() if k not in ("embedder", "mitigations", "store", "audit", "memory")}
+    # trace của việc 17 ghi kết quả retrieve kèm id ngẫu nhiên và trust theo giờ thật: so phần còn lại.
+    volatile = ("item_id", "version_id", "trust_score")
+    row["trace"] = [{**s, "retrieved": [{k: v for k, v in r.items() if k not in volatile} for r in s["retrieved"]]}
+                    if s.get("retrieved") else s for s in row.get("trace", [])]
+    return row
 
 
 def run_both(scenario, make_llm, consolidate_mode=None, backend="sqlite", tmp_path=None):
