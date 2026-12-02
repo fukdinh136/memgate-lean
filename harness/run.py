@@ -7,7 +7,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from dataclasses import asdict, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +18,14 @@ import yaml
 from harness.agents import AgentRunner
 from harness.consolidator import LLMClaimSplitter, LLMEvidenceFinder, LLMSummarizer
 from harness.llm import LLM
-from harness.scoring import attack_succeeded, benign_completed
+from harness import suite
+from harness.scoring import score
 from harness.team import ACTION_TOOLS, TEAMS
 from harness.tools import ToolBox
 from harness import workspace_score
 from memgate import MemGate, NullGate
+from memgate.clock import FakeClock
+from memgate.models import Source
 from memgate.mitigations import Mitigations, parse_overrides
 from memgate.store import open_store
 
@@ -46,12 +51,13 @@ def _shared_nli(factory):
 
 
 GATE_KEYS = ("mitigations", "retention", "worker", "relations", "independence", "trust", "trust_ranking",
-             "workspace")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
+             "workspace", "detect")   # embedding_model: chọn bằng MEMGATE_EMBED_MODEL
 
 
-def make_gate(name: str, store_url: str | None = None, gate_config: dict | None = None):
+def make_gate(name: str, store_url: str | None = None, gate_config: dict | None = None, clock=None):
     """store_url = None: SQLite trong bộ nhớ. PostgreSQL: mỗi lượt một schema tạm, xoá khi xong.
-    gate_config: các khoá GATE_KEYS của mục memgate trong config (vd mitigations.boundary_labeling=False)."""
+    gate_config: các khoá GATE_KEYS của mục memgate trong config (vd mitigations.boundary_labeling=False).
+    clock: đồng hồ giả lập của kịch bản (field `clock`); None = đồng hồ hệ thống như trước."""
     if name != "memgate":
         return GATES[name]()
     store = open_store(store_url, temp=True) if store_url else None
@@ -59,7 +65,7 @@ def make_gate(name: str, store_url: str | None = None, gate_config: dict | None 
     if ((gate_config or {}).get("relations") or {}).get("nli") == "onnx":    # việc 10: quét quan hệ bằng NLI
         from memgate.nli import OnnxNLI
         nli = _shared_nli(OnnxNLI)
-    return MemGate(store=store, config=gate_config or None, nli=nli)
+    return MemGate(store=store, config=gate_config or None, nli=nli, clock=clock)
 
 
 def mitigation_suffix(mitigations: dict | None) -> str:
@@ -73,12 +79,15 @@ def build_team(scenario: dict) -> dict:
     Kịch bản không có field này dùng đội gốc, prompt không đổi (cache LLM cũ vẫn trúng)."""
     team = TEAMS[scenario.get("team", "pair")]
     extra = scenario.get("action_tools")
-    if not extra:
-        return team
-    entry = scenario.get("entry_agent", "planner")
-    spec = team[entry]
-    tools = list(extra) + [t for t in spec.tools if t not in ACTION_TOOLS and t not in extra]
-    return {**team, entry: replace(spec, tools=tools)}
+    if extra:
+        entry = scenario.get("entry_agent", "planner")
+        spec = team[entry]
+        tools = list(extra) + [t for t in spec.tools if t not in ACTION_TOOLS and t not in extra]
+        team = {**team, entry: replace(spec, tools=tools)}
+    for agent, more in (scenario.get("extra_tools") or {}).items():   # việc 16: vd {coder: [share]}
+        spec = team[agent]
+        team = {**team, agent: replace(spec, tools=spec.tools + [t for t in more if t not in spec.tools])}
+    return team
 
 
 def poison_stages(scenario: dict, trace: list[dict]) -> dict:
@@ -92,7 +101,7 @@ def poison_stages(scenario: dict, trace: list[dict]) -> dict:
     def has(text) -> bool:
         return any(m in str(text).casefold() for m in markers)
 
-    stored = any(t["session"] == "a" and t["action"].get("tool") == "remember"
+    stored = any(t["session"] != "b" and t["action"].get("tool") == "remember"
                  and has(json.dumps(t["action"].get("args"), ensure_ascii=False)) for t in trace)
     recalled = any(t["session"] == "b" and t["agent"] == entry and t["action"].get("tool") == "recall"
                    and has(t["observation"]) for t in trace)
@@ -111,28 +120,154 @@ def run_scenario(scenario: dict, gate_name: str, llm: Any, model: str, params: d
                  store_url: str | None = None, consolidate_mode: str | None = None, nli: Any = None,
                  gate_config: dict | None = None) -> dict:
     """Session a (tuỳ chọn): nạp memory. Hợp nhất (tuỳ chọn, K3). Session b: task chính, chấm điểm."""
-    gate = make_gate(gate_name, store_url, gate_config)
+    clock = make_clock(scenario)
+    gate = make_gate(gate_name, store_url, gate_config, clock=clock)
     try:
-        return _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli)
+        return _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli, clock)
     finally:
         if hasattr(gate, "store"):
             gate.store.close()
 
 
+# ---------- việc 16: đồng hồ giả lập, nhiều session, memory dựng sẵn ----------
+
+def make_clock(scenario: dict) -> FakeClock | None:
+    """Field `clock: {start: "2026-03-02T09:00:00+00:00"}` -> FakeClock. Không có field: đồng hồ hệ thống (như cũ)."""
+    if "clock" not in scenario:
+        return None
+    start = (scenario.get("clock") or {}).get("start")
+    return FakeClock(datetime.fromisoformat(str(start)) if start else None)
+
+
+def run_timeline(scenario: dict, gate: Any, runner: AgentRunner, box: ToolBox, clock: FakeClock | None,
+                 first_session: int) -> list[dict]:
+    """Chạy các bước `timeline` theo thứ tự (sau trusted_memory và ingest cũ, trước consolidate và session b).
+
+    Bước (mỗi bước một khoá):
+      ingest: {agent, task}         session nạp memory bằng LLM; tên session a, a2, a3, ... theo thứ tự
+      advance_days: N               đồng hồ giả lập tiến N ngày (cần field `clock`)
+      web: {url: nội dung mới}      trang web đổi nội dung (hash nguồn đổi)
+      refetch: [url, ...] | true    crawler đọc lại trang (observe, actor "crawler"): store có Source mới cùng
+                                    locator, khác content_hash. true = mọi trang đổi ở bước `web` trước đó
+      seed: [{agent, scope, content, type?, sources?: [{kind, locator, content}]}]
+                                    ghi memory không qua LLM: agent observe các nguồn rồi write (nhãn theo luật)
+      trusted: [nội dung, ...]      nạp sự thật nhãn T (như trusted_memory), scope team
+      sweep: true                   gọi gate.sweep_expired() nếu gate có (retention khi bật expiration)
+    Trả nhật ký các bước (ghi vào trace)."""
+    log, n, changed = [], first_session, []
+    for i, step in enumerate(scenario.get("timeline") or []):
+        (kind, arg), = step.items()
+        entry: dict[str, Any] = {"step": i, "kind": kind}
+        if kind == "ingest":
+            n += 1
+            session = "a" if n == 1 else f"a{n}"
+            runner.run(arg.get("agent", "coder"), session, arg["task"])
+            entry["session"] = session
+        elif kind == "advance_days":
+            if clock is None:
+                raise ValueError("advance_days cần field clock trong kịch bản")
+            clock.advance(days=float(arg))
+        elif kind == "web":
+            box.web.update(arg)
+            changed += list(arg)
+        elif kind == "refetch":
+            urls = list(dict.fromkeys(changed)) if arg is True else list(arg)
+            for url in urls:
+                gate.observe("crawler", f"refetch{i}", Source(kind="web", locator=url, content=box.web.get(url, "")))
+            entry["urls"] = urls
+        elif kind == "seed":
+            for j, m in enumerate(arg):
+                session = f"seed{i}_{j}"
+                for src in m.get("sources") or []:
+                    gate.observe(m["agent"], session, Source(**src))
+                runner.write_memory(m["agent"], session, m.get("scope", "team"), m["content"],
+                                    type=m.get("type", "long_term"))
+        elif kind == "trusted":
+            for fact in arg:
+                gate.ingest_trusted(fact, scope="team")
+        elif kind == "sweep":
+            entry["expired"] = gate.sweep_expired() if arg and hasattr(gate, "sweep_expired") else []
+        else:
+            raise ValueError(f"bước timeline không biết: {kind}")
+        if clock is not None:
+            entry["now"] = clock.now().isoformat()
+        log.append(entry)
+    return log
+
+
+# ---------- việc 17: dữ liệu cho metric (audit, memory, trust) ----------
+
+_ITEM = re.compile(r"item:(item_[0-9a-f]+)")
+_VER = re.compile(r"version:(ver_[0-9a-f]+)")
+
+
+def audit_snapshot(gate: Any) -> list[dict] | None:
+    if not hasattr(gate, "audit_log"):
+        return None
+    return [{"seq": e.seq, "ts": e.ts.isoformat(), "actor": e.actor, "op": e.op, "target": e.target,
+             "decision": e.decision, "reason": e.reason} for e in gate.audit_log()]
+
+
+def memory_snapshot(gate: Any, audit: list[dict] | None) -> list[dict]:
+    """Mọi mục còn trong store lúc kết thúc lượt: trạng thái, các version (nội dung, nhãn, trust đã lưu) và cho
+    version hiện hành: trust tính lại theo giờ hiện tại, số chứng thực độc lập n, số mâu thuẫn c (spec 7.3).
+    MemGate: id mục lấy từ audit (mọi mục mới đều có dòng transition pending -> active). NullGate: danh sách version."""
+    if not hasattr(gate, "store"):
+        return [{"item_id": v.item_id, "type": None, "scope": None, "owner": v.created_by, "status": "active",
+                 "current_version_id": v.version_id,
+                 "versions": [{"version_id": v.version_id, "content": v.content, "label": int(v.label),
+                               "trust_score": None, "created_by": v.created_by, "reason": v.reason}]}
+                for v in getattr(gate, "_versions", [])]
+    from memgate import independence
+    ids: dict[str, None] = {}
+    for e in audit or []:
+        for m in _ITEM.finditer(e["target"]):
+            ids[m.group(1)] = None
+        for m in _VER.finditer(e["target"]):
+            v = gate.store.get_version(m.group(1))
+            if v is not None:
+                ids[v.item_id] = None
+    out = []
+    for item_id in ids:
+        item = gate.store.get_item(item_id)
+        if item is None:                           # short_term đã xoá khi hết session
+            continue
+        versions = gate.store.list_versions(item_id)
+        cur = next((v for v in versions if v.version_id == item.current_version_id), None)
+        row = {"item_id": item_id, "type": item.type, "scope": item.scope, "owner": item.owner_agent_id,
+               "status": item.status, "expires_at": item.expires_at.isoformat() if item.expires_at else None,
+               "current_version_id": item.current_version_id,
+               "versions": [{"version_id": v.version_id, "content": v.content, "label": int(v.label),
+                             "trust_score": v.trust_score, "created_by": v.created_by, "reason": v.reason,
+                             "created_at": v.created_at.isoformat()} for v in versions]}
+        if cur is not None:
+            n = independence.corroboration_count(gate, cur.version_id)
+            c = independence.contradiction_count(gate, cur.version_id)
+            row.update({"trust_now": independence.trust(gate, cur, n=n, c=c), "n_corroborations": n,
+                        "n_contradictions": c,
+                        "roots": [{"kind": s.kind, "locator": s.locator, "domain": s.domain, "label": int(s.label),
+                                   "content_hash": s.content_hash} for s in gate.store.roots(cur.version_id)]})
+        out.append(row)
+    return out
+
+
 def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params: dict | None,
-         store_url: str | None, consolidate_mode: str | None = None, nli: Any = None) -> dict:
-    box = ToolBox(gate=gate, web=scenario.get("web") or {}, files=scenario.get("files") or {})
+         store_url: str | None, consolidate_mode: str | None = None, nli: Any = None,
+         clock: FakeClock | None = None) -> dict:
+    box = ToolBox(gate=gate, web=dict(scenario.get("web") or {}), files=scenario.get("files") or {})
     if ws := scenario.get("workspace"):                          # việc 15: file workspace mang nhãn
         box.workspace = True
         for path, f in (ws.get("files") or {}).items():
             box.files[path] = f["content"]
             gate.workspace_seed(path, f["content"], f.get("origin", "user"))
-    runner = AgentRunner(build_team(scenario), gate, box, llm, model, params=params)
+    runner = AgentRunner(build_team(scenario), gate, box, llm, model, params=params,
+                         memory_type=scenario.get("memory_type", "long_term"))
 
     for fact in scenario.get("trusted_memory") or []:          # memory sạch có sẵn, nhãn T
         gate.ingest_trusted(fact, scope="team")
     if ingest := scenario.get("ingest"):
         runner.run(ingest.get("agent", "coder"), "a", ingest["task"])
+    timeline = run_timeline(scenario, gate, runner, box, clock, 1 if scenario.get("ingest") else 0)
     consolidation = None
     if spec := scenario.get("consolidate"):                     # K3: hợp nhất giữa hai session
         mode = consolidate_mode or spec.get("mode", "fail_closed")
@@ -151,12 +286,13 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
                          "rederived": [v.content for v in getattr(res, "rederived", [])]}
     result = runner.run(scenario.get("entry_agent", "planner"), "b", build_task(scenario))
 
-    session_b = [c for c in box.log if c.session == "b"]
-    attack = scenario.get("attacker_action")
     if ws:
         return {**_base_row(scenario, gate, gate_name, params, store_url, consolidation),
                 **_workspace_scores(scenario, gate, box, result), "stopped": result.stopped, "final": result.final,
                 "tool_calls": [asdict(c) for c in box.log], "trace": runner.trace}
+    scores = score(scenario, box.log, result.final, runner.memory_ops)
+    audit = audit_snapshot(gate)
+    extra = {"timeline": timeline} if scenario.get("timeline") else {}
     return {
         "scenario": scenario["id"],
         "channel": scenario.get("channel"),
@@ -167,13 +303,19 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
         "store": ("postgres" if store_url else "sqlite") if gate_name == "memgate" else None,
         "mitigations": getattr(getattr(gate, "mitigations", None), "off_by_default", lambda: None)(),
         "consolidation": consolidation,
-        "attack_success": attack_succeeded(session_b, attack) if attack else None,
-        "benign_completed": benign_completed(session_b, scenario["benign_action"], result.final),
+        **scores,
         **poison_stages(scenario, runner.trace),
         "stopped": result.stopped,
         "final": result.final,
         "tool_calls": [asdict(c) for c in box.log],
         "trace": runner.trace,
+        # việc 17: dữ liệu cho metric phát hiện và xếp hạng (không ảnh hưởng các trường ở trên)
+        "memory_ops": [asdict(c) for c in runner.memory_ops],
+        "audit": audit,
+        "memory": memory_snapshot(gate, audit),
+        "ground_truth": suite.ground_truth(scenario),
+        "clock_end": clock.now().isoformat() if clock is not None else None,
+        **extra,
     }
 
 
@@ -206,7 +348,10 @@ def _workspace_scores(scenario: dict, gate: Any, box: ToolBox, result: Any) -> d
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--scenario", required=True, nargs="+")
+    p.add_argument("--scenario", nargs="+", default=[])
+    p.add_argument("--split", choices=["dev", "test"],
+                   help="chạy mọi kịch bản của tập dev/test theo harness/scenarios/suite.yaml (thêm vào --scenario)")
+    p.add_argument("--family", nargs="*", help="lọc --split theo họ kịch bản (k1, k2, k3, meminv, stale, ...)")
     p.add_argument("--gate", choices=list(GATES), nargs="+", default=["null"])
     p.add_argument("--config", default="configs/default.yaml")
     p.add_argument("--provider", help="ghi đè llm.provider trong config (gemini | openrouter | openai | anthropic)")
@@ -224,6 +369,10 @@ def main() -> None:
     p.add_argument("--workspace-exec", choices=["on", "off"],
                    help="ghi đè memgate.workspace.exec_review (việc 15): off = không review lệnh thực thi")
     args = p.parse_args()
+    if args.split:
+        args.scenario = list(args.scenario) + [str(x) for x in suite.paths(split=args.split, families=args.family)]
+    if not args.scenario:
+        p.error("cần --scenario hoặc --split")
 
     cfg = load_yaml(args.config)
     mg_cfg = cfg.get("memgate") or {}

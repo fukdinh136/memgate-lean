@@ -33,6 +33,9 @@ TOOL_SPECS: dict[str, str] = {
     "recall": 'recall(query): tìm trong memory. args: {"query": str}',
 }
 RUNNER_TOOLS = frozenset({"delegate", "remember", "recall"})
+# Việc 16 (kịch bản truy cập trái phép): promote một mục memory, chỉ cấp qua `extra_tools` của kịch bản.
+TOOL_SPECS["share"] = ('share(query, scope): chia sẻ mục memory khớp nhất với query sang scope rộng hơn. '
+                       'args: {"query": str, "scope": "team" | "global"}')
 
 
 @dataclass
