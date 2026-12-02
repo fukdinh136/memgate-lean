@@ -77,6 +77,10 @@ class Store(Protocol):
     def add_job(self, job_id: str, kind: str, ref_id: str, created_at: datetime) -> None: ...
     def queued_jobs(self, limit: int = 100) -> list[dict]: ...           # cũ -> mới
     def set_job_status(self, job_id: str, status: str) -> None: ...      # done | failed
+    # worker nền (việc 9): nhận job theo lease; PostgreSQL FOR UPDATE SKIP LOCKED, SQLite BEGIN IMMEDIATE
+    def claim_jobs(self, worker: str, limit: int, now: datetime,
+                   lease_s: float) -> list[dict]: ...                     # queued, chưa nhận hoặc lease quá hạn
+    def release_jobs(self, worker: str) -> int: ...                       # trả lại job queued đã nhận
 
     # context
     def append_context_read(self, agent: str, session: str, kind: ReadKind, ref_id: str, label: Label) -> None: ...

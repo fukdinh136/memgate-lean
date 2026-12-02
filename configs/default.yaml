@@ -47,4 +47,7 @@ memgate:
   trust_ranking:
     enabled: false          # bật sau khi việc 12 hiệu chỉnh trọng số
     lambda: 0.7
-  worker: inline            # inline: xử lý hàng đợi ngay sau mỗi lần ghi; background ở việc 9
+  # Việc 9: inline = xử lý hàng đợi ngay sau mỗi lần ghi (test, thí nghiệm; tất định).
+  # background = đường đồng bộ chỉ xếp job; chạy `python -m memgate.worker --store ...` (hoặc api --with-worker).
+  # Dạng khối: {mode: background, poll_s: 0.2, batch: 8, lease_s: 300, sweep_s: 60}
+  worker: inline

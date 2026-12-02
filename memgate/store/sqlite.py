@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -125,7 +125,9 @@ CREATE TABLE IF NOT EXISTS jobs (
     ref_id     TEXT NOT NULL,             -- version_id
     status     TEXT NOT NULL CHECK (status IN ('queued','done','failed')),
     attempts   INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    claimed_by TEXT,                      -- worker nền (việc 9, lease)
+    claimed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_events(actor, decision);
@@ -178,6 +180,10 @@ class SQLiteStore:
         self.conn.executescript(SCHEMA_WORKSPACE)
         self._depth = 0
         self._migrate_audit_decisions()
+        cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(jobs)")}
+        for col in ("claimed_by", "claimed_at"):       # DB từ trước việc 9 (tương đương 004_worker.sql)
+            if col not in cols:
+                self.conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT")
         if self.conn.execute("SELECT 1 FROM audit_events WHERE hash IS NULL LIMIT 1").fetchone():
             self.rehash_audit()     # DB từ trước việc 7: nối chuỗi cho các dòng cũ
 
@@ -514,12 +520,34 @@ class SQLiteStore:
     # ---------- jobs (worker inline, việc 7; chạy nền ở việc 9) ----------
 
     def add_job(self, job_id: str, kind: str, ref_id: str, created_at: datetime) -> None:
-        self.conn.execute("INSERT INTO jobs VALUES (?,?,?,'queued',0,?)",
-                          (job_id, kind, ref_id, created_at.isoformat()))
+        self.conn.execute("INSERT INTO jobs (job_id, kind, ref_id, status, attempts, created_at)"
+                          " VALUES (?,?,?,'queued',0,?)", (job_id, kind, ref_id, created_at.isoformat()))
+
+    _JOB_COLS = "job_id, kind, ref_id, status, attempts, created_at"
 
     def queued_jobs(self, limit: int = 100) -> list[dict]:
         return [dict(r) for r in self.conn.execute(
-            "SELECT * FROM jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT ?", (limit,))]
+            f"SELECT {self._JOB_COLS} FROM jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT ?",
+            (limit,))]
+
+    def claim_jobs(self, worker: str, limit: int, now: datetime, lease_s: float) -> list[dict]:
+        """Nhận tối đa `limit` job queued chưa ai nhận hoặc lease đã quá hạn. BEGIN IMMEDIATE giữ khoá ghi của cả
+        DB từ lúc chọn tới lúc đánh dấu, nên hai worker không nhận trùng."""
+        stale = _ts(now - timedelta(seconds=float(lease_s)))
+        with self.transaction():
+            rows = [dict(r) for r in self.conn.execute(
+                f"SELECT {self._JOB_COLS} FROM jobs WHERE status = 'queued'"
+                " AND (claimed_at IS NULL OR claimed_at <= ?) ORDER BY created_at, rowid LIMIT ?",
+                (stale, int(limit)))]
+            self.conn.executemany("UPDATE jobs SET claimed_by = ?, claimed_at = ? WHERE job_id = ?",
+                                  [(worker, _ts(now), r["job_id"]) for r in rows])
+        return rows
+
+    def release_jobs(self, worker: str) -> int:
+        with self.transaction():
+            return self.conn.execute(
+                "UPDATE jobs SET claimed_by = NULL, claimed_at = NULL WHERE claimed_by = ? AND status = 'queued'",
+                (worker,)).rowcount
 
     def set_job_status(self, job_id: str, status: str) -> None:
         self.conn.execute("UPDATE jobs SET status = ?, attempts = attempts + 1 WHERE job_id = ?",
