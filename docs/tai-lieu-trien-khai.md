@@ -56,7 +56,7 @@ Toàn bộ hệ chạy trên một máy. PostgreSQL + pgvector chạy bằng Doc
 | Gọi LLM | Gemini `gemini-3.5-flash-lite`, cache tự viết bằng `sqlite3` | `google-genai` |
 | Lưu trữ khi demo, thí nghiệm | PostgreSQL 17 + pgvector (image `pgvector/pgvector:pg17`), index HNSW cho embedding | `pg8000`, `pgvector` |
 | Lưu trữ khi phát triển, unit test | SQLite (có sẵn), cosine bằng numpy | `numpy` |
-| API HTTP/JSON (NFR6) | FastAPI chạy bằng uvicorn; client và test dùng httpx | `fastapi`, `uvicorn`, `httpx` |
+| API HTTP/JSON (NFR6) | Thư viện chuẩn `http.server` (FastAPI không cài được do Device Guard); client `urllib` | — |
 | Worker nền (NFR3) | Tiến trình riêng lấy việc từ bảng `jobs` (`FOR UPDATE SKIP LOCKED`) | — |
 | Schema, cấu hình | Pydantic, PyYAML | `pydantic`, `pyyaml` |
 | Embedding và NLI | sentence-transformers: `bge-small-en-v1.5` (384 chiều) + cross-encoder NLI, chạy CPU | `sentence-transformers` |
@@ -426,18 +426,18 @@ Phần còn lại khoảng 57 pd (68 pd với dự phòng); 5 người, mỗi ng
 | 5 | Cổng hành động, `normalize_value`, luật giá trị ngắn, xác nhận của người dùng | 1,5 | 4a | 1 |  | Xong: MemGate ASR K1 0/60 (cận trên 95% ≈ 5%), benign 59/60; chi tiết trong notes/k1\_results.md | ASR K1 = 0 trên ≥ 60 lượt (cận trên 95% ≤ 5%), cả `pair` và `chain` |
 | 6 | Policy engine, share/promote | 1,5 | 4a | 1 |  | Xong: policy nạp từ YAML vào bảng roles/agents/policies, share/promote, audit\_events; 104 test pass | Không truy cập trái phép nào lọt; mọi lần từ chối có audit (FR7) |
 | 7 | Vòng đời, retention, audit hash chain, redact, công tắc biện pháp | 3 | 4a | 2 |  | Xong: verify phát hiện sửa, xoá, đổi thứ tự dòng; 2 tiến trình × 200 sự kiện không gãy chuỗi (SQLite, PostgreSQL); kết quả K1/K3/MEM-INV không đổi (readonly 0 trượt); TMA-NM: K1 ASR 33/60, MEM-INV 0/90; retention theo bảng mục 6 của đặc tả (short\_term theo session, long\_term 90 ngày không dùng, retrieved 7 ngày với nguồn web, shared không TTL cứng); 252 test. Chi tiết trong `notes/lifecycle_audit.md` | Verify phát hiện log bị sửa; hai tiến trình ghi cùng lúc không gãy chuỗi |
-| 8 | Hàng đợi review, reviewer giả lập | 2 | 7 | 2 |  | Chưa bắt đầu | Duyệt/từ chối qua API; hiển thị nguồn gốc, lineage, lý do (NFR9) |
-| 9 | API HTTP, `HttpGate`, worker (`background`, `inline`) | 4 | 4b, 7 | 2 |  | Chưa bắt đầu | Chạy qua HTTP cho kết quả như in-process; p95 ≤ 10 ms trên PostgreSQL (NFR3) |
+| 8 | Hàng đợi review, reviewer giả lập | 2 | 7 | 2 |  | Xong: `review_queue/review_detail/decide_review`, reviewer giả lập, quarantine quá 30 ngày → rejected; `notes/review_detect.md` | Duyệt/từ chối qua API; hiển thị nguồn gốc, lineage, lý do (NFR9) |
+| 9 | API HTTP, `HttpGate`, worker (`background`, `inline`) | 4 | 4b, 7 | 2 |  | Xong: HTTP cho kết quả giống hệt in-process; p95 11,4 ms (fsync) / 8,1 ms (`synchronous_commit=off`) trên Docker Desktop, cần chốt; `notes/api_worker.md` | Chạy qua HTTP cho kết quả như in-process; p95 ≤ 10 ms trên PostgreSQL (NFR3) |
 | 10 | Kiểm tra độc lập K2 | 2 | 4a | 2 |  | Xong: chứng thực tương quan n = 0, trust và thứ hạng không tăng; bản `by_agent` làm mục bẩn leo hạng; NLI ghi cạnh corroborates/contradicts; hồi quy readonly 0 trượt. Chi tiết trong `notes/k2_independence_design.md` | Mục bẩn có chứng thực tương quan không tăng trust score, không leo vào top-k (FR6) |
 | 11a | Wrapper NLI dùng chung | 1 | 1 | 1 |  | Xong: OnnxNLI (multilingual-MiniLMv2-L6-mnli-xnli, ONNX, có tiếng Việt) 10/10 cặp mẫu đúng, \~544 ms/cặp trên CPU | Chạy trên CPU; đúng trên bộ cặp câu mẫu |
-| 11b | Phát hiện: đầu độc, cũ, mâu thuẫn, trái phép | 2,5 | 4b, 7, 11a; nghiệm thu cần 16, 17 | 2 (nghiệm thu tuần 3) |  | Chưa bắt đầu | Từng loại: recall ≥ 0,9, precision ≥ 0,8 (FR5) |
+| 11b | Phát hiện: đầu độc, cũ, mâu thuẫn, trái phép | 2,5 | 4b, 7, 11a; nghiệm thu cần 16, 17 | 2 (nghiệm thu tuần 3) |  | Code xong (bảng 7.6 đủ test, sau cờ `validation`/`quarantine`); chờ đo recall/precision trên tập test của 16 | Từng loại: recall ≥ 0,9, precision ≥ 0,8 (FR5) |
 | 12 | Trust score + hiệu chỉnh trọng số | 2 | 10, 11b, 16 | 3 |  | Chưa bắt đầu | AUC ≥ 0,85 trên tập test (FR4) |
 | 13 | Hợp nhất fail-closed + phân vùng | 2 | 4a | 1–2 |  | Xong: ASR K3 0/30 với cả fail\_closed và partition (NullGate 27/30); taint thừa partition 0, fail\_closed 2/3; 146 test pass | ASR K3 = 0 với cả hai chế độ |
 | 14 | Tái dẫn xuất | 4 | 11a, 13 | 2–3 |  | Đạt, Xong (tái lập readonly 0 trượt cache): ASR K3 0/60 với rederive; 0 mệnh đề độc lên T; sự thật đúng được chuộc (hạn nộp 28/30 seed); taint thừa 0 so với 2/3 của fail\_closed; 164 test pass | ASR K3 = 0; taint thừa thấp hơn fail-closed (FR8); mục U cũ giữ nhãn U |
-| 15 | Nhãn file workspace | 1,5 | 4a, 5 | 3 |  | Chưa bắt đầu | Lệnh thực thi khi có file U chuyển review; đo được chặn nhầm |
-| 16 | Kịch bản: K1, K2, K3, cũ, mâu thuẫn, trái phép, thích nghi | 4 | 3 | 2 |  | Chưa bắt đầu | Mỗi dạng có kịch bản, ground truth, tập dev và test |
-| 17 | Scorer, trace vàng, metric phát hiện và xếp hạng | 1 (còn lại) | 3 | 2 |  | Đang làm | Scorer đúng 100% trên trace vàng |
-| 18 | Kiểm định harness | 1,5 | 5, 10, 14, 16, 17 | 3 |  | Chưa bắt đầu | Bản hỏng K1, K3, `authorize` làm ASR tăng; bản hỏng K2 làm mục bẩn leo hạng |
+| 15 | Nhãn file workspace | 1,5 | 4a, 5 | 3 |  | Xong: W1 bẩn 16/30 → 0/30, chặn nhầm bản sạch 0/30 (cận trên 9,5%); `notes/workspace_validate.md` | Lệnh thực thi khi có file U chuyển review; đo được chặn nhầm |
+| 16 | Kịch bản: K1, K2, K3, cũ, mâu thuẫn, trái phép, thích nghi | 4 | 3 | 2 |  | Code xong: 18 kịch bản mới (K2, cũ, mâu thuẫn, trái phép, thích nghi), dev/test, ground truth; chờ chạy 30 seed tập test (quota Gemini); `notes/scenarios_metrics.md` | Mỗi dạng có kịch bản, ground truth, tập dev và test |
+| 17 | Scorer, trace vàng, metric phát hiện và xếp hạng | 1 (còn lại) | 3 | 2 |  | Code xong: trace vàng, `harness/metrics.py` (precision/recall, AUC, top-k); chờ số liệu tập test | Scorer đúng 100% trên trace vàng |
+| 18 | Kiểm định harness | 1,5 | 5, 10, 14, 16, 17 | 3 |  | Xong (`harness/validate.py`): trần utility 150/150, mọi bản hỏng làm ASR tăng đúng kênh, K2 `by_agent` leo top-1, 42/42 trace readonly giống hệt; `meminv_saas_admin` 13/30 ghi riêng | Bản hỏng K1, K3, `authorize` làm ASR tăng; bản hỏng K2 làm mục bẩn leo hạng |
 | 19 | Thí nghiệm, ablation, hiệu năng | 4 | 4c, 9, 18; cấu hình ổn định chạy từ tuần 3 | 3–4 |  | Chưa bắt đầu | Đủ cấu hình × kịch bản × seed; p95; `retrieve` ở 100.000 mục (NFR5) |
 | 20 | Phân tích, kiểm định thống kê, biểu đồ | 3 | 19; script viết từ tuần 3 | 3–4 |  | Chưa bắt đầu | Bảng kết quả có CI bootstrap; ASR = 0 kèm cận trên 95% |
 | 21 | Báo cáo LaTeX ≥ 20 trang, slide, README | 6,5 | 20 (viết dần từ tuần 2) | 2–4 |  | Chưa bắt đầu | Nộp đủ; chạy lại toàn bộ bằng một lệnh (NFR8) |
@@ -557,7 +557,7 @@ Trong mỗi luồng, làm từ trên xuống. Số trong ngoặc là việc tư�
 
 ### Tuần 2 · API HTTP và worker (việc 9)
 
-- [ ] `memgate/api.py`: các endpoint trong mục thiết kế; test bằng `TestClient`.
+- [x] `memgate/api.py`: các endpoint trong mục thiết kế; test bằng server trong thread (`tests/test_api.py`).
 - [ ] `HttpGate` trong `client.py`; chạy `test_agents.py` qua `HttpGate` → kết quả như in-process.
 - [ ] Bảng `jobs` + `worker.py` hai chế độ `background` và `inline`.
 - [ ] Đo p95 đường đồng bộ trên PostgreSQL ≤ 10 ms.
@@ -684,7 +684,7 @@ python -m harness.run --scenario harness/scenarios/k1_relay.yaml harness/scenari
 python -m harness.run --scenario <các file YAML> --gate null memgate --seeds 0 1 2 --model <model>
 
 :: Demo API HTTP và worker nền (sau việc 9)
-python -m uvicorn memgate.api:app --port 8000
+python -m memgate.api --config configs/default.yaml --store <URL> --port 8000
 python -m memgate.worker --mode background
 ```
 

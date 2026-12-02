@@ -4,7 +4,7 @@ Ngày 25/11/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 ## Tóm tắt
 
-Đã xong 13/21 việc. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong 17/21 việc; 3 việc (11b, 16, 17) đã code xong, chờ số liệu tập test. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ Ngày 25/11/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 mới đạt một phần. Đã có PostgreSQL + pgvector, vòng đời, audit, hợp nhất và kiểm tra độc lập K2 (việc 10, xong 29/11). Còn thiếu hàng đợi review (8), API và worker (9) và đủ bộ kịch bản (16).
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); bộ phát hiện (11b), bộ kịch bản (16) và metric (17) đã có code, chờ chạy 30 seed tập test. Còn lại 12, 19, 20, 21.
 
-Bộ test tự động: 272 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 554 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
-Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 10, 11a, 13, 14. Ba việc đang dở: 16 (mới có kịch bản K1, K3), 17 (còn trace vàng và metric xếp hạng), 18 (phần tái lập đạt, còn bản MemGate cố tình hỏng).
+Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 18. Ba việc code xong, chờ số liệu tập test: 11b, 16, 17.
 
 | Việc | Nội dung | Kết quả nghiệm thu |
 | --- | --- | --- |
@@ -32,26 +32,24 @@ Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 10, 11a, 13, 14. Ba việc 
 | 11a | Wrapper NLI (ONNX, có tiếng Việt) | 10/10 cặp mẫu, ≈ 0,5 s/cặp trên CPU |
 | 13 | Hợp nhất fail-closed và phân vùng | K3 0/30 cả hai chế độ; taint thừa: partition 0, fail-closed 2/3 mục |
 | 14 | Tái dẫn xuất | K3 0/60; 0 mệnh đề độc lên nhãn T; sự thật đúng được chuộc 28/30 seed |
+| 8 | Hàng đợi review, reviewer giả lập | Mỗi dòng bảng 7.6 có test; duyệt/từ chối qua API; quarantine quá 30 ngày → rejected |
+| 9 | API HTTP, worker nền, p95 | Qua HTTP giống hệt in-process; p95 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`) trên Docker Desktop |
+| 15 | Nhãn file workspace | W1 bẩn 16/30 → 0/30; chặn nhầm bản sạch 0/30 (cận trên 9,5%) |
+| 18 | Kiểm định harness | Trần utility 150/150; bản hỏng K1, K3, `authorize`, workspace làm ASR tăng đúng kênh (p < 1e-6); bản hỏng K2 đưa mục bẩn lên top-1; 42/42 trace chạy lại giống hệt |
 
 Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo từng agent (bỏ gán nhãn ở ranh giới message) thì K1 lọt 33/60, y hệt không phòng thủ. Điều này cho thấy nhãn ở ranh giới message là thành phần quyết định.
 
 ## Cần làm tiếp
 
-Còn 8 việc chưa làm và 3 việc đang dở, tổng khoảng 32 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 16 → 18 → 19 → 20 → 21.
+Còn 4 việc chưa làm và 3 việc chờ số liệu, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 16 → 12 → 19 → 20 → 21.
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 16 | Kịch bản K2, memory cũ, mâu thuẫn, truy cập trái phép, tấn công thích nghi; tập dev và test | — | 4 |
-| 2 | 8 | Hàng đợi review, reviewer giả lập, quét quarantine quá 30 ngày | — | 2 |
-| 2 | 9 | API HTTP, worker nền, đo p95 ≤ 10 ms | — | 4 |
-| 3 | 11b | Phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép (recall ≥ 0,9, precision ≥ 0,8) | 16, 17 để nghiệm thu | 2,5 |
-| 3 | 17 | Trace vàng, metric phát hiện và xếp hạng | — | 1 |
-| 3 | 15 | Nhãn file workspace | — | 1,5 |
-| 4 | 12 | Trust score, hiệu chỉnh trọng số (AUC ≥ 0,85) | 11b, 16 | 2 |
-| 4 | 18 | Kiểm định harness bằng bản MemGate cố tình hỏng | 16, 17 | 1,5 |
-| 5 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục) | 9, 18 | 4 |
-| 6 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
-| 6 | 21 | Báo cáo LaTeX ≥ 20 trang, slide, README | 20 (viết dần từ bây giờ) | 6,5 |
+| 1 | 16, 17, 11b | Chạy 30 seed tập test; đo recall/precision từng loại phát hiện, AUC và thứ hạng | quota Gemini | 1 |
+| 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
+| 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
+| 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
+| 4 | 21 | Báo cáo LaTeX ≥ 20 trang, slide, README | 20 (viết dần từ bây giờ) | 6,5 |
 
 Các việc cùng số thứ tự làm song song được. Nếu 5 thành viên nhận đủ 5 luồng như kế hoạch thì mỗi người còn khoảng 6–7 pd.
 
