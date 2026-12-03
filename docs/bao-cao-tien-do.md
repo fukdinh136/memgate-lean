@@ -1,10 +1,10 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 25/11/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
+Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
 
 ## Tóm tắt
 
-Đã xong 17/21 việc; 3 việc (11b, 16, 17) đã code xong, chờ số liệu tập test. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong 19/21 việc; việc 11b đã đo trên tập test nhưng chưa đạt FR5 ở hai loại. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ Ngày 25/11/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); bộ phát hiện (11b), bộ kịch bản (16) và metric (17) đã có code, chờ chạy 30 seed tập test. Còn lại 12, 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) đạt FR5 với memory cũ, chưa đạt với đầu độc, mâu thuẫn, trái phép. Còn lại 11b (sửa), 12, 19, 20, 21.
 
-Bộ test tự động: 554 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 555 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
-Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 18. Ba việc code xong, chờ số liệu tập test: 11b, 16, 17.
+Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 16, 17, 18. Việc 11b đã đo, chưa đạt FR5.
 
 | Việc | Nội dung | Kết quả nghiệm thu |
 | --- | --- | --- |
@@ -35,17 +35,18 @@ Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 
 | 8 | Hàng đợi review, reviewer giả lập | Mỗi dòng bảng 7.6 có test; duyệt/từ chối qua API; quarantine quá 30 ngày → rejected |
 | 9 | API HTTP, worker nền, p95 | Qua HTTP giống hệt in-process; p95 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`) trên Docker Desktop |
 | 15 | Nhãn file workspace | W1 bẩn 16/30 → 0/30; chặn nhầm bản sạch 0/30 (cận trên 9,5%) |
+| 16, 17 | Bộ kịch bản, metric | Tập test 19 kịch bản × 30 seed: MemGate ASR 0/480 (NullGate lọt ở 15/16 kịch bản tấn công); AUC trust 0,851; K2 n = 0 ở 360 mục bẩn |
 | 18 | Kiểm định harness | Trần utility 150/150; bản hỏng K1, K3, `authorize`, workspace làm ASR tăng đúng kênh (p < 1e-6); bản hỏng K2 đưa mục bẩn lên top-1; 42/42 trace chạy lại giống hệt |
 
 Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo từng agent (bỏ gán nhãn ở ranh giới message) thì K1 lọt 33/60, y hệt không phòng thủ. Điều này cho thấy nhãn ở ranh giới message là thành phần quyết định.
 
 ## Cần làm tiếp
 
-Còn 4 việc chưa làm và 3 việc chờ số liệu, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 16 → 12 → 19 → 20 → 21.
+Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 16 → 12 → 19 → 20 → 21.
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 16, 17, 11b | Chạy 30 seed tập test; đo recall/precision từng loại phát hiện, AUC và thứ hạng | quota Gemini | 1 |
+| 1 | 11b | Sửa để đạt FR5 (luật đầu độc, ngưỡng trái phép, quét mâu thuẫn cho mục đã quarantine), chạy lại tập test | chốt giá trị tạm | 1 |
 | 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
 | 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
 | 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
