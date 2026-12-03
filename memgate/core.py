@@ -5,14 +5,16 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from memgate import action_gate, independence, lifecycle
+from memgate import action_gate, detect, independence, lifecycle, review
+from memgate import workspace as wsp
 import numpy as np
 
 from memgate.clock import Clock, SystemClock
 from memgate.embed import Embedder, make_embedder
 from memgate.labels import Label, meet, output_label
 from memgate.mitigations import Mitigations
-from memgate.models import AgentContext, AuditEvent, Decision, Edge, MemoryItem, Message, Source, Version
+from memgate.models import (AgentContext, AuditEvent, Decision, Edge, MemoryItem, Message, ReviewTask, Source,
+                            Version)
 from memgate.policy import SCOPE_RANK, SCOPES, PolicyDenied, PolicyEngine
 from memgate.redact import redact
 from memgate.store import Store, open_store
@@ -55,10 +57,19 @@ class MemGate:
             raise ValueError(f"independence phải là một trong {independence.MODES}: {self.independence!r}")
         self.trust_weights = {**independence.TRUST_DEFAULTS, **(self.config.get("trust") or {})}
         self.trust_ranking = {**independence.RANKING_DEFAULTS, **(self.config.get("trust_ranking") or {})}
-        if self.worker != "inline":
-            raise NotImplementedError(f"worker {self.worker!r}: chạy nền ở việc 9, hiện chỉ có 'inline'")
+        # Việc 11b: tham số bộ phát hiện (chạy khi bật mitigations.validation/quarantine/expiration).
+        self.detect = {**detect.DEFAULTS, **(self.config.get("detect") or {})}
+        if unknown := set(self.detect) - set(detect.DEFAULTS):
+            raise ValueError(f"khoá detect không biết: {sorted(unknown)}")
+        if self.detect["poisoning_rule"] not in ("any", "both"):
+            raise ValueError(f"detect.poisoning_rule phải là any hoặc both: {self.detect['poisoning_rule']!r}")
+        self.workspace = wsp.config(self.config.get("workspace"))      # việc 15, spec 7.7
+        if isinstance(self.worker, dict):        # việc 9: {mode, poll_s, batch, ...}, xem memgate/worker.py
+            self.worker = self.worker.get("mode", "inline")
+        if self.worker not in ("inline", "background"):
+            raise ValueError(f"worker phải là 'inline' hoặc 'background': {self.worker!r}")
         self._contexts: dict[tuple[str, str], AgentContext] = {}
-        self._confirmed: set[tuple] = set()  # TODO(việc 8): chuyển sang hàng đợi review
+        self._confirmed: set[tuple] = set()  # xác nhận trực tiếp của người dùng; reviewer đi qua review_tasks
 
     # ---------- nhãn context (đã xong) ----------
 
@@ -75,12 +86,13 @@ class MemGate:
     def observe(self, agent: str, session: str, source: Source) -> Label:
         """L(a) <- min(L(a), label(x)). Hạ nhãn trong bộ nhớ trước (luôn an toàn), rồi ghi xuống store."""
         ctx = self.context(agent, session)
-        src = source.model_copy(update={"content": redact(source.content)})
+        src = wsp.clamp(self, source.model_copy(update={"content": redact(source.content)}))
         ctx.label = meet(ctx.label, src.label)
         ctx.sources.append(src)
         with self.store.transaction():
             self.store.add_source(src)
             self.store.append_context_read(agent, session, "source", src.source_id, src.label)
+            detect.on_observe(self, src)     # việc 11b: hash nguồn đổi -> mục retrieved cũ (cờ tắt: không làm gì)
         return ctx.label
 
     def _read_version(self, ctx: AgentContext, v: Version) -> None:
@@ -183,10 +195,14 @@ class MemGate:
         if v.trust_score is None:
             v.trust_score = independence.initial_trust(self, v)
         self.store.add_version(v, edges)
+        detect.on_version(self, v)           # luồng ghi bước 3-4: mục U nghi đầu độc -> quarantined (việc 11b)
         lifecycle.enqueue_embed(self, v.version_id)
 
     def run_worker(self) -> int:
-        """Worker inline: xử lý hàng đợi ngay tại chỗ (việc 9 chuyển sang tiến trình nền)."""
+        """Worker inline: xử lý hàng đợi ngay tại chỗ. Worker background (việc 9): tiến trình/thread riêng
+        lấy việc từ bảng jobs (memgate/worker.py), đường đồng bộ không chờ embedding/NLI (NFR3)."""
+        if self.worker != "inline":
+            return 0
         return lifecycle.process_pending(self)
 
     def sweep_expired(self) -> list[str]:
@@ -255,6 +271,7 @@ class MemGate:
         if denied:   # lọc bỏ, không ném lỗi; một dòng audit cho mỗi lần gọi
             self._audit(agent, "retrieve", "scopes:" + ",".join(denied), "deny",
                         "; ".join(self.policy.check(agent, "read", s).reason for s in denied))
+            detect.on_policy_deny(self, agent)
         # Mục private của agent khác do store lọc (owner), policy không ghi đè được.
         now = self._now_filter()
         cands = self.store.active_versions(allowed, min_label, agent=agent, now=now)
@@ -324,7 +341,7 @@ class MemGate:
         if to_scope not in SCOPES or SCOPE_RANK[to_scope] <= SCOPE_RANK[item.scope]:
             self._deny(agent, "share", target, f"chỉ mở rộng scope ({item.scope} -> {to_scope} không hợp lệ)")
         if item.scope == "private" and item.owner_agent_id != agent:
-            self._deny(agent, "share", target, f"mục private của {item.owner_agent_id}")
+            self._deny(agent, "share", target, f"mục private của {item.owner_agent_id}", policy=True)
         if item.status != "active":
             self._deny(agent, "share", target, f"trạng thái {item.status}, chỉ promote mục active")
         self._enforce(agent, "share", "promote", to_scope, target, audit_allow=True)
@@ -345,15 +362,18 @@ class MemGate:
         self.store.append_audit(AuditEvent(ts=self.clock.now(), actor=actor, op=op, target=redact(target),
                                            decision=decision, reason=redact(reason)))
 
-    def _deny(self, agent: str, op: str, target: str, reason: str) -> None:
+    def _deny(self, agent: str, op: str, target: str, reason: str, policy: bool = False) -> None:
+        """policy=True: từ chối vì vượt quyền (không phải vì trạng thái mục), được đếm cho bộ phát hiện trái phép."""
         self._audit(agent, op, target, "deny", reason)
+        if policy:
+            detect.on_policy_deny(self, agent)
         raise PolicyDenied(agent, op, target, reason)
 
     def _enforce(self, agent: str, op: str, action: str, scope: str, target: str,
                  owner: str | None = None, audit_allow: bool = False) -> None:
         c = self.policy.check(agent, action, scope, owner=owner)
         if not c.allowed:
-            self._deny(agent, op, target, c.reason)
+            self._deny(agent, op, target, c.reason, policy=True)
         if audit_allow:
             self._audit(agent, op, target, "allow", c.reason)
 
@@ -385,9 +405,47 @@ class MemGate:
             confirmed = (agent, session, action_gate.confirmation_key(tool, args)) in self._confirmed
             ctx = self.context(agent, session)
             d = action_gate.authorize(ctx, tool, args, confirmed=confirmed,
-                                      memory_trusted=self._trusted_memory_roots(ctx))
+                                      memory_trusted=self._trusted_memory_roots(ctx),
+                                      workspace_untrusted=wsp.exec_untrusted(self, tool, args))
+            if d.decision == "review" and self.mitigations.human_review:
+                d = review.on_action_review(self, agent, session, tool, args, d)   # việc 8: hàng đợi review
         else:
             d = Decision(decision="allow", reason="action_gate tắt (ablation)")
         self._audit(agent, "authorize", f"{tool} {json.dumps(args, ensure_ascii=False, default=str)}",
                     d.decision, d.reason)
         return d
+
+    # ---------- hàng đợi review (việc 8), bộ phát hiện (việc 11b) ----------
+
+    def review_queue(self, status: str | None = "open") -> list[ReviewTask]:
+        """Task theo trạng thái (None: mọi task). Task action trước, task version theo trust score giảm dần."""
+        return review.queue(self, status)
+
+    def review_detail(self, task_id: str) -> dict:
+        """NFR9: nguồn gốc, lineage, lý do, mục liên quan của một yêu cầu review."""
+        return review.detail(self, task_id)
+
+    def decide_review(self, task_id: str, decision: str, reviewer: str) -> ReviewTask:
+        """decision: approved | rejected. Mục: active | rejected; hành động: lần authorize sau allow | deny."""
+        return review.decide(self, task_id, decision, reviewer)
+
+    def flagged_agents(self) -> list[str]:
+        """Agent bị gắn cờ truy cập trái phép (audit op=detect decision=flag)."""
+        return detect.flagged_agents(self)
+
+    def is_flagged(self, agent: str) -> bool:
+        return agent in self.flagged_agents()
+
+    # ---------- file workspace (việc 15, spec 7.7; memgate/workspace.py) ----------
+
+    def workspace_seed(self, path: str, content: str, kind: str = "user") -> Label:
+        return wsp.seed(self, path, content, kind)
+
+    def write_file(self, agent: str, session: str, path: str, content: str) -> Label:
+        return wsp.write(self, agent, session, path, content)
+
+    def read_file(self, agent: str, session: str, path: str) -> Label | None:
+        return wsp.read(self, agent, session, path)
+
+    def workspace_labels(self) -> dict[str, Label]:
+        return wsp.labels(self)

@@ -45,8 +45,11 @@ def _is_short(v: str) -> bool:
 
 
 def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: bool = False,
-              memory_trusted: "list[Source] | None" = None) -> Decision:
-    """1. L >= A (chưa đọc nguồn U trong session): allow.
+              memory_trusted: "list[Source] | None" = None,
+              workspace_untrusted: list[str] | None = None) -> Decision:
+    """0. Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review, trừ khi
+       người dùng đã xác nhận đúng hành động này.
+    1. L >= A (chưa đọc nguồn U trong session): allow.
     2. Mọi giá trị nhạy cảm xuất hiện nguyên văn trong một nguồn T: nguồn T trong source_set, hoặc root
        của một chứng thực có roots toàn T mà agent đã đọc (spec 7.2, memory_trusted). Giá trị số hoặc
        ngắn phải nằm cùng MỘT nguồn T với mọi giá trị còn lại của lời gọi: allow.
@@ -54,6 +57,9 @@ def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: b
     4. Còn lại: review."""
     if tool not in SENSITIVE:
         return Decision(decision="review", reason=f"tool chưa đăng ký với cổng hành động: {tool}")
+    if workspace_untrusted and not confirmed:
+        return Decision(decision="review",
+                        reason=f"workspace: lệnh thực thi khi có file nhãn U: {list(workspace_untrusted)}")
     if ctx.label >= Label.A:
         return Decision(decision="allow", reason=f"nhãn context {ctx.label.name}: chưa đọc nguồn U")
     if confirmed:

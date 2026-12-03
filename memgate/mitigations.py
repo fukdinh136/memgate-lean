@@ -4,18 +4,25 @@
 |--------------------|----------|-----------------------------------------------------------------|
 | action_gate        | bật      | tắt: authorize luôn allow (vẫn ghi audit)                       |
 | boundary_labeling  | bật      | tắt: message giữa agent mang nhãn T (cấu hình TMA-NM từng agent)|
-| expiration         | tắt      | bật: retention theo mục 6 đặc tả, retrieve bỏ mục quá hạn         |
-| validation         | tắt      | việc 11b, chưa cài                                              |
-| quarantine         | tắt      | việc 11b, chưa cài                                              |
-| human_review       | tắt      | việc 8, chưa cài                                                |
+| expiration         | tắt      | bật: retention theo mục 6 đặc tả, retrieve bỏ mục quá hạn; áp quyết |
+|                    |          | memory cũ (hash nguồn đổi -> expired, shared mới hơn -> superseded) |
+| validation         | tắt      | bật: chạy bộ phát hiện (memgate/detect.py), chỉ ghi audit op=detect |
+|                    |          | decision=none (nghi đầu độc, mâu thuẫn, memory cũ, gắn cờ trái phép)|
+| quarantine         | tắt      | bật: chạy bộ phát hiện VÀ áp quyết định bảng 7.6 (quarantine, under |
+|                    |          | review); quarantine quá `quarantine_days` không review -> rejected  |
+| human_review       | tắt      | bật: mục vào quarantined/under_review và authorize ra review đều tạo|
+|                    |          | ReviewTask (memgate/review.py); tắt: review = chặn như cũ           |
 
 `boundary_labeling` chỉ áp cho message: nhãn khi ghi memory vẫn là min(A, L) của người ghi.
+`quarantine` cần phát hiện nên tự chạy bộ phát hiện dù `validation` tắt; `validation` một mình là chế độ chỉ đo
+(ablation: có phát hiện, không cách ly). Bộ phát hiện memory cũ chạy khi `validation` hoặc `expiration` bật và chỉ
+áp quyết định khi `expiration` bật (retention mục 6).
 """
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, fields
 
-NOT_YET = {"validation": "việc 11b", "quarantine": "việc 11b", "human_review": "việc 8"}
+NOT_YET: dict[str, str] = {}     # mọi cờ đã cài (việc 8, 11b)
 
 
 @dataclass(frozen=True)

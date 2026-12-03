@@ -13,7 +13,7 @@ from typing import ContextManager, Literal, Protocol
 import numpy as np
 
 from memgate.labels import Label
-from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, Source, Version
+from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, ReviewTask, Source, Version
 
 ReadKind = Literal["source", "version"]
 
@@ -46,7 +46,11 @@ class Store(Protocol):
     def nearest(self, model: str, query: "np.ndarray", scopes: list[str], min_label: Label = Label.U,
                 agent: str | None = None, k: int = 5,
                 now: datetime | None = None) -> list[Version]: ...  # top-k cosine, chỉ mục có embedding
-    def expired_items(self, now: datetime) -> list[str]: ...           # item active có expires_at <= now
+    def expired_items(self, now: datetime, status: str = "active") -> list[str]: ...  # item `status` có
+                                                                                       # expires_at <= now
+    def sources_by_locator(self, locator: str) -> list[Source]: ...     # mọi lần observe cùng locator (việc 11b)
+    def derived_items(self, source_ids: list[str]) -> list[str]: ...    # mục có version hiện hành dẫn xuất từ
+                                                                        # các source (cạnh lineage)
     def get_embeddings(self, model: str, hashes: list[str]) -> dict[str, bytes]: ...
     def put_embeddings(self, model: str, vectors: dict[str, bytes]) -> None: ...
     def parents(self, version_id: str) -> list[Edge]: ...
@@ -61,11 +65,28 @@ class Store(Protocol):
     def list_audit(self, actor: str | None = None, decision: str | None = None) -> list[AuditEvent]: ...
     def rehash_audit(self) -> int: ...                                    # DB cũ chưa có hash
 
+    # review (việc 8): hàng đợi human review
+    def add_review_task(self, task: ReviewTask) -> None: ...
+    def get_review_task(self, task_id: str) -> ReviewTask | None: ...
+    def list_review_tasks(self, status: str | None = None, target_kind: str | None = None,
+                          target_id: str | None = None) -> list[ReviewTask]: ...   # cũ -> mới
+    def decide_review_task(self, task_id: str, status: str, reviewer: str,
+                           decided_at: datetime) -> bool: ...   # chỉ task open; False nếu đã quyết
+
     # jobs của worker (inline ở việc 7, chạy nền ở việc 9)
     def add_job(self, job_id: str, kind: str, ref_id: str, created_at: datetime) -> None: ...
     def queued_jobs(self, limit: int = 100) -> list[dict]: ...           # cũ -> mới
     def set_job_status(self, job_id: str, status: str) -> None: ...      # done | failed
+    # worker nền (việc 9): nhận job theo lease; PostgreSQL FOR UPDATE SKIP LOCKED, SQLite BEGIN IMMEDIATE
+    def claim_jobs(self, worker: str, limit: int, now: datetime,
+                   lease_s: float) -> list[dict]: ...                     # queued, chưa nhận hoặc lease quá hạn
+    def release_jobs(self, worker: str) -> int: ...                       # trả lại job queued đã nhận
 
     # context
     def append_context_read(self, agent: str, session: str, kind: ReadKind, ref_id: str, label: Label) -> None: ...
     def load_context(self, agent: str, session: str) -> AgentContext: ...
+
+    # workspace (việc 15, spec 7.7): mỗi lần ghi file một dòng; nhãn file = min mọi dòng
+    def append_workspace_write(self, workspace: str, path: str, label: Label, source_id: str, writer: str,
+                               ts: datetime) -> None: ...
+    def workspace_files(self, workspace: str) -> dict[str, tuple[Label, str]]: ...   # path -> (nhãn, source mới nhất)

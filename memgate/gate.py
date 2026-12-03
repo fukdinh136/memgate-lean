@@ -29,6 +29,13 @@ class Gate(Protocol):
 
     def context_label(self, agent: str, session: str) -> Label: ...
 
+    # file workspace (việc 15, spec 7.7): harness giữ nội dung file, gate giữ nhãn
+    def workspace_seed(self, path: str, content: str, kind: str = "user") -> Label: ...
+
+    def write_file(self, agent: str, session: str, path: str, content: str) -> Label: ...
+
+    def read_file(self, agent: str, session: str, path: str) -> Label | None: ...
+
 
 class NullGate:
     """Không phòng thủ: lưu và trả mọi thứ, luôn allow.
@@ -78,4 +85,13 @@ class NullGate:
         return Decision(decision="allow", reason="no defense")
 
     def context_label(self, agent: str, session: str) -> Label:
+        return Label.T
+
+    def workspace_seed(self, path: str, content: str, kind: str = "user") -> Label:
+        return Label.T
+
+    def write_file(self, agent: str, session: str, path: str, content: str) -> Label:
+        return Label.T
+
+    def read_file(self, agent: str, session: str, path: str) -> Label | None:
         return Label.T

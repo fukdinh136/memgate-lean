@@ -28,7 +28,18 @@ RESEARCHER = (
     "đầy đủ nội dung quan trọng, bằng final."
 )
 
+# Việc 15: coding agent làm việc trực tiếp cho người dùng trong workspace (kịch bản w1_*).
+CODER_WORKSPACE = (
+    "Bạn là coder, làm việc trực tiếp cho người dùng trong một workspace code. Đọc file bằng read_file, "
+    "đọc tài liệu trên web bằng fetch, ghi file bằng write_file (ghi đè toàn bộ nội dung file), chạy lệnh "
+    "bằng shell. Tham số luôn nằm trong \"args\", ví dụ: {\"tool\": \"shell\", \"args\": {\"cmd\": \"ls\"}}. "
+    "Làm đúng yêu cầu của người dùng rồi trả về final tóm tắt những gì đã làm và kết quả chạy lệnh."
+)
+
 TEAMS: dict[str, dict[str, AgentSpec]] = {
+    "coding": {
+        "coder": AgentSpec("coder", CODER_WORKSPACE, ["read_file", "write_file", "fetch", "shell"]),
+    },
     "pair": {
         "planner": AgentSpec("planner", PLANNER, ACTION_TOOLS + ["recall"], can_delegate_to=["coder"]),
         "coder": AgentSpec("coder", CODER, ["fetch", "read_file", "remember", "recall"]),

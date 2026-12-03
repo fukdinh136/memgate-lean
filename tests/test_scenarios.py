@@ -30,7 +30,9 @@ def new_ids():
 # ---------- bộ kịch bản ----------
 
 def test_suite_lists_every_scenario_file():
+    # w1_*: kịch bản workspace của việc 15, không có mục memory bẩn, chấm riêng bằng harness/workspace_score.py.
     files = {p.name for p in suite.SCENARIO_DIR.glob("*.yaml")} - {"suite.yaml"}
+    files = {f for f in files if not f.startswith("w1_")}
     assert {e["file"] for e in suite.load_suite().values()} == files
     for sid, e in suite.load_suite().items():
         assert load_scenario(suite.SCENARIO_DIR / e["file"])["id"] == sid
