@@ -4,7 +4,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 ## Tóm tắt
 
-Đã xong 19/21 việc; việc 11b đã đo trên tập test nhưng chưa đạt FR5 ở hai loại. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong 19/21 việc; việc 11b đã đo trên tập test nhưng chưa đạt FR5 ở ba loại (đầu độc, mâu thuẫn, trái phép). MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo t
 
 ## Cần làm tiếp
 
-Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 16 → 12 → 19 → 20 → 21.
+Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 11b → 12 → 19 → 20 → 21.
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
@@ -82,10 +82,10 @@ Vướng mắc lớn nhất là quota LLM và nhân sự. Cả hai ảnh hưởn
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 cần nhiều cấu hình × kịch bản × seed, dễ kéo dài nhiều ngày | Cache LLM, xoay vòng nhiều key; chạy cấu hình ổn định từ sớm |
 | Chỉ có một họ model dùng được | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống; kết quả chưa tổng quát qua model khác | Ghi vào phần giới hạn |
-| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 32 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
+| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 21 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
-| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Planner bỏ cuộc khi email gộp (địa chỉ đúng + địa chỉ độc) bị đưa vào review | Việc 8 (reviewer giả lập) sẽ đo lại |
+| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Tập test: 0/30 ở 4 kịch bản. Giá trị đúng từ nguồn U bị cổng chuyển review khi `human_review` tắt (3 kịch bản); luật đầu độc `any` quarantine cả endpoint đúng (1 kịch bản) | Chạy lại với reviewer giả lập (việc 8) và luật đầu độc đã chốt |
 
 Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
 
