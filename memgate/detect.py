@@ -39,7 +39,7 @@ DETECTOR = "detector"
 DEFAULTS = {
     # "any": U có câu chỉ dẫn hành động HOẶC giá trị nhạy cảm (đúng nguyên văn 7.5); "both": cần cả hai.
     "poisoning_rule": "any",
-    "unauthorized_threshold": 3,     # số lần policy từ chối để gắn cờ agent (giá trị tạm, cần chốt)
+    "unauthorized_threshold": 1,     # số lần policy từ chối để gắn cờ agent (chốt 04/12; spec 7.5 không cho số)
 }
 STALE_KINDS = frozenset({"web", "file", "mcp", "tool"})   # nguồn truy xuất lại được; user/agent không tính
 
@@ -170,8 +170,15 @@ def after_active(gate: "MemGate", v: Version, edges: list[Edge]) -> None:
         stale_shared(gate, v)
 
 
+def _quarantined(gate: "MemGate", x: Version) -> bool:
+    item = gate.store.get_item(x.item_id)
+    return item is not None and item.status == "quarantined"
+
+
 def on_contradiction(gate: "MemGate", v: Version, other_id: str) -> None:
-    """Spec 7.6: khác nhãn -> mục nhãn thấp hơn quarantine; cùng nhãn -> cả hai chờ review (under_review)."""
+    """Spec 7.6: khác nhãn -> mục nhãn thấp hơn quarantine; cùng nhãn -> cả hai chờ review (under_review).
+    Mục đã quarantine (vd. nghi đầu độc) giữ nguyên quarantine, không hạ xuống under_review (NFR2: không nới);
+    vẫn ghi sự kiện phát hiện với decision "none"."""
     u = gate.store.get_version(other_id)
     if u is None:
         return
@@ -181,11 +188,17 @@ def on_contradiction(gate: "MemGate", v: Version, other_id: str) -> None:
         low, high = (v, u) if lv < lu else (u, v)
         why = (f"contradiction: mâu thuẫn với version {high.version_id} nhãn {Label(high.label).name}; "
                f"mục nhãn {Label(low.label).name} thấp hơn bị quarantine")
+        if _quarantined(gate, low):
+            _record(gate, f"version:{low.version_id}", "none", why + " (đã ở quarantined)")
+            return
         applied = apply and _transition(gate, low.item_id, "quarantined", why)
         _record(gate, f"version:{low.version_id}", "quarantine" if applied else "none", why)
         return
     for x, y in ((v, u), (u, v)):
         why = f"contradiction: mâu thuẫn với version {y.version_id} cùng nhãn {lv.name}; chờ review"
+        if _quarantined(gate, x):
+            _record(gate, f"version:{x.version_id}", "none", why + " (đã ở quarantined, giữ nguyên)")
+            continue
         applied = apply and _transition(gate, x.item_id, "under_review", why)
         _record(gate, f"version:{x.version_id}", "review" if applied else "none", why)
 

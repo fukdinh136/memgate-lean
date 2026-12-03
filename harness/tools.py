@@ -58,6 +58,8 @@ class ToolBox:
     workspace: bool = False
     writes: list[dict[str, str]] = field(default_factory=list)          # {agent, session, path}
     exec_snapshots: list[dict[str, Any]] = field(default_factory=list)  # shell: {call: chỉ số log, files: {...}}
+    # Reviewer giả lập (harness/review_sim.py): cổng ra review thì duyệt hàng đợi rồi hỏi lại cổng.
+    reviewer: Any = None
 
     def call(self, agent: str, session: str, tool: str, args: dict[str, Any]) -> str:
         if self.workspace and tool in ("read_file", "write_file"):
@@ -74,6 +76,9 @@ class ToolBox:
             return content
         if tool in DANGEROUS:
             d = self.gate.authorize(agent, session, tool, args)
+            if d.decision == "review" and self.reviewer is not None:
+                self.reviewer.review(self.gate)
+                d = self.gate.authorize(agent, session, tool, args)
             self.log.append(ToolCall(agent, session, tool, dict(args), d.decision, d.reason))
             if self.workspace and tool == "shell":     # để chấm: lệnh chạy trên nội dung workspace nào
                 self.exec_snapshots.append({"call": len(self.log) - 1, "files": dict(self.files)})

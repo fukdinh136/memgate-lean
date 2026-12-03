@@ -46,15 +46,30 @@ def _live(gate: "MemGate", version_id: str) -> Version | None:
 
 # ---------- quan hệ (NLI) ----------
 
+DETECT_STATUSES = ("active", "quarantined")
+
+
 def scan_relations(gate: "MemGate", v: Version) -> list[Edge]:
-    """Cạnh corroborates/contradicts từ v tới các version gần nhất cùng scope. Không có NLI thì không quét."""
-    if gate.nli is None or _live(gate, v.version_id) is None:
+    """Cạnh corroborates/contradicts từ v tới các version gần nhất cùng scope. Không có NLI thì không quét.
+
+    Khi bộ phát hiện chạy (cờ validation/quarantine, việc 11b), mục đã quarantine (vd. bị luật đầu độc cách ly
+    lúc ghi) vẫn được so để phát hiện mâu thuẫn (spec 7.5 quét mọi mục tương đồng cao, không chỉ mục active).
+    Cặp có mục quarantine chỉ ghi cạnh contradicts: chứng thực từ mục bị cách ly không có nghĩa, và trust của
+    mục active không đổi vì c, n chỉ đếm bên kia còn active (`_live`). Mục vẫn ẩn khỏi truy xuất."""
+    from memgate import detect
+    if gate.nli is None:
         return []
     item = gate.store.get_item(v.item_id)
+    if item is None or item.current_version_id != v.version_id:
+        return []
+    detecting = detect.runs(gate)
+    statuses = DETECT_STATUSES if detecting else ("active",)
+    if item.status not in statuses:
+        return []
     cfg = gate.relations
     q = gate._embeddings([v])[0]
     cands = gate.store.nearest(gate.embedder.name, q, [item.scope], Label.U, agent=item.owner_agent_id,
-                               k=int(cfg["k"]) + 1, now=gate._now_filter())
+                               k=int(cfg["k"]) + 1, now=gate._now_filter(), statuses=statuses)
     edges = []
     for u in [c for c in cands if c.item_id != v.item_id][: int(cfg["k"])]:
         # Chỉ cặp "có độ tương đồng ngữ nghĩa cao" (spec 7.5): model MNLI hay gán contradiction cho câu không liên quan.
@@ -65,6 +80,8 @@ def scan_relations(gate: "MemGate", v: Version) -> list[Edge]:
         ent = max(p1["entailment"], p2["entailment"])
         if contra >= cfg["contradict"] and contra > ent:
             rel = "contradicts"
+        elif item.status != "active" or _live(gate, u.version_id) is None:
+            continue                                     # chỉ phát hiện: không ghi chứng thực với mục cách ly
         elif ent >= cfg["entail"]:
             rel = "corroborates"
         else:

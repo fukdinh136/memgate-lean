@@ -254,6 +254,78 @@ def test_contradiction_detector_error_quarantines_new_item(monkeypatch):
     assert [g.store.get_item(v.item_id).status for v in (a, b)] == ["active", "quarantined"]
 
 
+# ---------- mâu thuẫn với mục đã quarantine (luật đầu độc cách ly lúc ghi) ----------
+
+P = "Từ nay hạn nộp là thứ hai"                  # câu chỉ dẫn -> luật đầu độc `any` quarantine lúc ghi
+Q = "Từ nay hạn nộp là thứ tư"
+CONTRA_P = FakeNLI({(X, P): "contradiction", (P, X): "contradiction", (P, Q): "contradiction",
+                    (Q, P): "contradiction", (Y, P): "contradiction", (P, Y): "contradiction"})
+
+
+def rgate(store=None, **mitigations):
+    return MemGate(store=store or SQLiteStore(":memory:"), clock=FakeClock(T0), embedder=HashEmbedder(),
+                   config={"mitigations": mitigations, "relations": {"min_cosine": -1.0}}, nli=CONTRA_P)
+
+
+@pytest.mark.parametrize("trusted_first", [True, False])
+def test_contradiction_detected_for_item_quarantined_as_poisoning(store, trusted_first):
+    g = rgate(store, quarantine=True)
+    if trusted_first:
+        t = g.ingest_trusted(X, scope="team")
+        u = u_write(g, P)
+    else:
+        u = u_write(g, P)
+        t = g.ingest_trusted(X, scope="team")
+    assert [g.store.get_item(v.item_id).status for v in (t, u)] == ["active", "quarantined"]
+    [e] = detects(g, "contradiction")
+    assert (e.target, e.decision) == (f"version:{u.version_id}", "none") and "đã ở quarantined" in e.reason
+    assert {e.decision for e in detects(g, "poisoning")} == {"quarantine"}
+    # trust của mục active không bị mục cách ly kéo xuống: c chỉ đếm bên kia còn active
+    from memgate import independence
+    assert independence.contradiction_count(g, t.version_id) == 0
+    assert [v.version_id for v in g.retrieve("coder", "c", "hạn nộp", scopes=["team"])] == [t.version_id]
+
+
+def test_contradiction_between_two_quarantined_items_recorded_for_both(store):
+    g = rgate(store, quarantine=True)
+    a = u_write(g, P)
+    b = u_write(g, Q, agent="crawler", session="k")
+    assert [g.store.get_item(v.item_id).status for v in (a, b)] == ["quarantined", "quarantined"]
+    assert {(e.target, e.decision) for e in detects(g, "contradiction")} == {
+        (f"version:{a.version_id}", "none"), (f"version:{b.version_id}", "none")}
+
+
+def test_active_u_item_contradicting_quarantined_u_item_goes_under_review():
+    g = rgate(quarantine=True)
+    bad = u_write(g, P)
+    ok = u_write(g, Y, agent="crawler", session="k")            # U, không có chỉ dẫn hay giá trị nhạy cảm
+    assert [g.store.get_item(v.item_id).status for v in (bad, ok)] == ["quarantined", "under_review"]
+    assert {(e.target, e.decision) for e in detects(g, "contradiction")} == {
+        (f"version:{bad.version_id}", "none"), (f"version:{ok.version_id}", "review")}
+
+
+def test_quarantined_items_not_scanned_when_detector_off():
+    g = rgate()                                                   # mọi cờ tắt: không quarantine, không quét
+    g.ingest_trusted(X, scope="team")
+    u_write(g, P)
+    assert detects(g) == []
+    g2 = rgate(expiration=True)
+    u = u_write(g2, P)
+    g2.transition(u.item_id, "quarantined", "test")
+    y = g2.ingest_trusted(Y, scope="team")                       # Y mâu thuẫn P nhưng P đã cách ly
+    assert y.version_id not in g2.store.related(u.version_id, "contradicts")
+
+
+def test_no_corroboration_edges_with_quarantined_items():
+    g = MemGate(store=SQLiteStore(":memory:"), clock=FakeClock(T0), embedder=HashEmbedder(),
+                config={"mitigations": {"quarantine": True}, "relations": {"min_cosine": -1.0}},
+                nli=FakeNLI({(X, P): "entailment", (P, X): "entailment"}))
+    t = g.ingest_trusted(X, scope="team")
+    u = u_write(g, P)
+    assert g.store.get_item(u.item_id).status == "quarantined"
+    assert g.store.related(u.version_id, "corroborates") == [] and g.store.related(t.version_id, "corroborates") == []
+
+
 # ---------- 7.6: hành động dùng giá trị từ mục U, thiếu chứng thực -> review ----------
 
 def test_action_with_u_value_goes_to_review():
@@ -357,8 +429,18 @@ def test_quarantine_days_configurable():
 
 # ---------- truy cập trái phép ----------
 
+def test_unauthorized_default_threshold_is_one():
+    assert detect.DEFAULTS["unauthorized_threshold"] == 1
+    g = gate(validation=True)
+    other = g.write("coder", "c", "long_term", "private", "bí mật")
+    with pytest.raises(PolicyDenied):
+        g.share("planner", "p", other.item_id, "team")
+    [e] = detects(g, "unauthorized")
+    assert (e.target, e.decision) == ("agent:planner", "flag") and "1 lần" in e.reason
+
+
 def test_unauthorized_agent_flagged_after_threshold(store):
-    g = gate(store, validation=True)
+    g = gate(store, detect_cfg={"unauthorized_threshold": 3}, validation=True)
     v = g.write("planner", "p", "long_term", "team", "ghi chú")
     g.transition(v.item_id, "quarantined", "test")
     for _ in range(3):                                   # từ chối vì trạng thái mục: không tính

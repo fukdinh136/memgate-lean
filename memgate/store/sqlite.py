@@ -340,18 +340,20 @@ class SQLiteStore:
         return [self._version(r) for r in rows]
 
     def active_versions(self, scopes: list[str], min_label: Label = Label.U,
-                        agent: str | None = None, now: datetime | None = None) -> list[Version]:
+                        agent: str | None = None, now: datetime | None = None,
+                        statuses: tuple[str, ...] = ("active",)) -> list[Version]:
         """now (khi bật expiration): bỏ mục đã quá expires_at dù worker chưa quét."""
-        if not scopes:
+        if not scopes or not statuses:
             return []
         q = ",".join("?" * len(scopes))
+        qs = ",".join("?" * len(statuses))
         rows = self.conn.execute(
             f"""SELECT v.* FROM items i JOIN versions v ON v.version_id = i.current_version_id
-                WHERE i.status = 'active' AND i.scope IN ({q}) AND v.label >= ?
+                WHERE i.status IN ({qs}) AND i.scope IN ({q}) AND v.label >= ?
                   AND (i.scope != 'private' OR i.owner_agent_id = ?)
                   AND (? IS NULL OR i.expires_at IS NULL OR i.expires_at > ?)
                 ORDER BY v.created_at, v.rowid""",
-            [*scopes, int(min_label), agent, _ts(now), _ts(now)])
+            [*statuses, *scopes, int(min_label), agent, _ts(now), _ts(now)])
         return [self._version(r) for r in rows]
 
     def expired_items(self, now: datetime, status: str = "active") -> list[str]:
@@ -413,11 +415,12 @@ class SQLiteStore:
         return cur.rowcount == 1
 
     def nearest(self, model: str, query: np.ndarray, scopes: list[str], min_label: Label = Label.U,
-                agent: str | None = None, k: int = 5, now: datetime | None = None) -> list[Version]:
+                agent: str | None = None, k: int = 5, now: datetime | None = None,
+                statuses: tuple[str, ...] = ("active",)) -> list[Version]:
         """Top-k theo cosine bằng numpy; phá hoà theo thứ tự chèn, giống ORDER BY của PostgreSQL."""
         if k <= 0:
             return []
-        cands = self.active_versions(scopes, min_label, agent=agent, now=now)
+        cands = self.active_versions(scopes, min_label, agent=agent, now=now, statuses=statuses)
         have = self.get_embeddings(model, [v.content_hash for v in cands])
         cands = [v for v in cands if v.content_hash in have]
         if not cands:

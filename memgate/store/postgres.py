@@ -405,9 +405,10 @@ class PostgresStore:
         return len(rows) == 1
 
     def nearest(self, model: str, query: np.ndarray, scopes: list[str], min_label: Label = Label.U,
-                agent: str | None = None, k: int = 5, now: datetime | None = None) -> list[Version]:
+                agent: str | None = None, k: int = 5, now: datetime | None = None,
+                statuses: tuple[str, ...] = ("active",)) -> list[Version]:
         """Top-k theo khoảng cách cosine (<=>) trong SQL; chỉ mục đã có embedding của `model`."""
-        if not scopes or k <= 0:
+        if not scopes or k <= 0 or not statuses:
             return []
         q = np.asarray(query, dtype=np.float32)
         if model == HNSW_MODEL and q.shape[0] == HNSW_DIM:
@@ -416,13 +417,13 @@ class PostgresStore:
             dist = "e.vector <=> CAST(:q AS vector)"
         sql = (f"SELECT v.* FROM items i JOIN versions v ON v.version_id = i.current_version_id"
                f" JOIN embeddings e ON e.model = :model AND e.content_hash = v.content_hash"
-               f" WHERE i.status = 'active' AND i.scope = ANY(CAST(:scopes AS TEXT[])) AND v.label >= :ml"
-               f"   AND (i.scope <> 'private' OR i.owner_agent_id = :agent)"
+               f" WHERE i.status = ANY(CAST(:st AS TEXT[])) AND i.scope = ANY(CAST(:scopes AS TEXT[]))"
+               f"   AND v.label >= :ml AND (i.scope <> 'private' OR i.owner_agent_id = :agent)"
                f"   AND (CAST(:now AS TIMESTAMPTZ) IS NULL OR i.expires_at IS NULL OR i.expires_at > :now)"
                f" ORDER BY {dist}, v.created_at, v.seq LIMIT :k")
         return [self._version(r) for r in self._rows(
             sql, model=model, q=_vec_text(q.tobytes()), scopes=list(scopes), ml=int(min_label),
-            agent=agent, k=int(k), now=now)]
+            agent=agent, k=int(k), now=now, st=list(statuses))]
 
     def get_embeddings(self, model: str, hashes: list[str]) -> dict[str, bytes]:
         if not hashes:

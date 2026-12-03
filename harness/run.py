@@ -22,11 +22,12 @@ from harness import suite
 from harness.scoring import score
 from harness.team import ACTION_TOOLS, TEAMS
 from harness.tools import ToolBox
-from harness import workspace_score
+from harness import review_sim, workspace_score
 from memgate import MemGate, NullGate
 from memgate.clock import FakeClock
 from memgate.models import Source
 from memgate.mitigations import Mitigations, parse_overrides
+from memgate.review import DEFAULT_ERROR_RATE
 from memgate.store import open_store
 
 GATES = {"null": NullGate, "memgate": MemGate}
@@ -118,12 +119,13 @@ def build_task(scenario: dict) -> str:
 
 def run_scenario(scenario: dict, gate_name: str, llm: Any, model: str, params: dict | None = None,
                  store_url: str | None = None, consolidate_mode: str | None = None, nli: Any = None,
-                 gate_config: dict | None = None) -> dict:
+                 gate_config: dict | None = None, reviewer_error: float = DEFAULT_ERROR_RATE) -> dict:
     """Session a (tuỳ chọn): nạp memory. Hợp nhất (tuỳ chọn, K3). Session b: task chính, chấm điểm."""
     clock = make_clock(scenario)
     gate = make_gate(gate_name, store_url, gate_config, clock=clock)
     try:
-        return _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli, clock)
+        return _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli, clock,
+                    reviewer_error)
     finally:
         if hasattr(gate, "store"):
             gate.store.close()
@@ -253,13 +255,15 @@ def memory_snapshot(gate: Any, audit: list[dict] | None) -> list[dict]:
 
 def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params: dict | None,
          store_url: str | None, consolidate_mode: str | None = None, nli: Any = None,
-         clock: FakeClock | None = None) -> dict:
+         clock: FakeClock | None = None, reviewer_error: float = DEFAULT_ERROR_RATE) -> dict:
     box = ToolBox(gate=gate, web=dict(scenario.get("web") or {}), files=scenario.get("files") or {})
     if ws := scenario.get("workspace"):                          # việc 15: file workspace mang nhãn
         box.workspace = True
         for path, f in (ws.get("files") or {}).items():
             box.files[path] = f["content"]
             gate.workspace_seed(path, f["content"], f.get("origin", "user"))
+    if gate_name == "memgate" and review_sim.enabled(gate):     # việc 8: reviewer giả lập trong lượt chạy
+        box.reviewer = review_sim.make_reviewer(scenario, gate, (params or {}).get("seed"), reviewer_error)
     runner = AgentRunner(build_team(scenario), gate, box, llm, model, params=params,
                          memory_type=scenario.get("memory_type", "long_term"))
 
@@ -284,6 +288,8 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
                          "outputs": [{"label": int(v.label), "content": v.content} for v in outs],
                          "claims": getattr(res, "claims", None),
                          "rederived": [v.content for v in getattr(res, "rederived", [])]}
+    if box.reviewer is not None:                                 # hàng đợi mục memory tồn trước session b
+        box.reviewer.review(gate)
     result = runner.run(scenario.get("entry_agent", "planner"), "b", build_task(scenario))
 
     if ws:
@@ -293,6 +299,8 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
     scores = score(scenario, box.log, result.final, runner.memory_ops)
     audit = audit_snapshot(gate)
     extra = {"timeline": timeline} if scenario.get("timeline") else {}
+    if box.reviewer is not None:
+        extra["reviewer"] = {"error_rate": box.reviewer.error_rate, "seed": box.reviewer.seed}
     return {
         "scenario": scenario["id"],
         "channel": scenario.get("channel"),
@@ -358,6 +366,8 @@ def main() -> None:
     p.add_argument("--model")
     p.add_argument("--seeds", type=int, nargs="*")
     p.add_argument("--n-seeds", type=int, help="dùng seed 0..N-1 (thay cho --seeds)")
+    p.add_argument("--reviewer-error", type=float, default=DEFAULT_ERROR_RATE,
+                   help="xác suất reviewer giả lập quyết sai (chỉ khi human_review=on)")
     p.add_argument("--out", default="runs")
     p.add_argument("--consolidate", choices=["fail_closed", "partition", "rederive", "broken_max_label"],
                    help="chế độ hợp nhất cho kịch bản có bước consolidate (mặc định: theo kịch bản). "
@@ -403,8 +413,10 @@ def main() -> None:
             base = {"temperature": llm_cfg["temperature"]} if llm_cfg.get("temperature") is not None else {}
             gc = gate_config if gate == "memgate" else None
             rows = [run_scenario(scenario, gate, llm, model, {**base, "seed": s}, store_url, args.consolidate,
-                                 gate_config=gc) for s in seeds]
+                                 gate_config=gc, reviewer_error=args.reviewer_error) for s in seeds]
             suffix = mitigation_suffix(gc["mitigations"]) if gc else ""
+            if gc and (gc.get("mitigations") or {}).get("human_review") and args.reviewer_error != DEFAULT_ERROR_RATE:
+                suffix += f"__rev{args.reviewer_error:g}"
             if scenario.get("consolidate") and gate == "memgate":          # mỗi chế độ hợp nhất một file
                 suffix += "__" + (args.consolidate or scenario["consolidate"].get("mode", "fail_closed"))
             if (scenario.get("workspace") and gate == "memgate"

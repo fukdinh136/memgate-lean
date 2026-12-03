@@ -44,8 +44,9 @@ class Store(Protocol):
                         now: datetime | None = None) -> list[Version]: ...  # private chỉ của chính agent;
                                                                             # now: bỏ mục quá expires_at
     def nearest(self, model: str, query: "np.ndarray", scopes: list[str], min_label: Label = Label.U,
-                agent: str | None = None, k: int = 5,
-                now: datetime | None = None) -> list[Version]: ...  # top-k cosine, chỉ mục có embedding
+                agent: str | None = None, k: int = 5, now: datetime | None = None,
+                statuses: tuple[str, ...] = ("active",)) -> list[Version]: ...  # top-k cosine, chỉ mục có
+                                                    # embedding; statuses: trạng thái mục được xét (mặc định active)
     def expired_items(self, now: datetime, status: str = "active") -> list[str]: ...  # item `status` có
                                                                                        # expires_at <= now
     def sources_by_locator(self, locator: str) -> list[Source]: ...     # mọi lần observe cùng locator (việc 11b)
