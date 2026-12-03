@@ -72,9 +72,9 @@ Mục nhãn U, NFC, không phân biệt hoa thường, tiếng Việt và tiến
 ## Giá trị tạm, cần chốt
 
 - `review.DEFAULT_ERROR_RATE = 0.1` (tỉ lệ sai reviewer giả lập).
-- `detect.unauthorized_threshold = 3` lần policy từ chối thì gắn cờ.
-- `detect.poisoning_rule = any`: đúng nguyên văn 7.5 nhưng mục U nào có URL/email cũng bị cách ly; precision có thể
-  thấp trên benchmark. Nếu việc 17 đo precision < 0,8 thì cân nhắc `both`.
+- `detect.unauthorized_threshold`: chốt 1 ngày 04/12 (đặc tả không cho số; ground truth tính từ lần đầu).
+- `detect.poisoning_rule = any`: chốt 04/12, đúng nguyên văn 7.5. Tập test: precision 0,904, recall 0,833; `both`
+  (đo offline) chỉ còn recall 0,167.
 - Danh sách TLD cho tên miền trần, danh sách động từ hành động.
 - Thứ tự task action trước task version (đặc tả không nói).
 - Memory cũ do hash nguồn đổi chỉ áp cho mục `retrieved` (bảng retention mục 6); shared chỉ bị thay bởi mục **shared**
@@ -82,11 +82,11 @@ Mục nhãn U, NFC, không phân biệt hoa thường, tiếng Việt và tiến
 
 ## Việc còn lại / ghi chú cho điều phối
 
-- `harness/run.py` `GATE_KEYS` chưa có `"detect"` nên harness chưa truyền được `memgate.detect` (dùng mặc định). Em
-  không sửa harness theo phạm vi giao; cần thêm `"detect"` vào `GATE_KEYS` (và nếu muốn, khối `detect:` trong
-  `configs/default.yaml`).
-- Harness chưa nối `SimulatedReviewer` (việc của điều phối): gọi `SimulatedReviewer(...).review(gate)` sau mỗi lượt
-  hoặc khi `authorize` ra review; oracle lấy từ ground truth của kịch bản (việc 16).
+- Đã nối (04/12): `GATE_KEYS` có `"detect"`; `harness/review_sim.py` nối `SimulatedReviewer` khi bật
+  `human_review` (cổng ra review thì duyệt rồi hỏi lại cổng; trước session b duyệt hàng đợi mục memory).
+- Mâu thuẫn với mục đã quarantine (04/12): khi bộ phát hiện chạy, worker so cả mục quarantined (`nearest(...,
+  statuses=("active", "quarantined"))`), chỉ ghi cạnh `contradicts`; mục đã quarantine giữ nguyên, sự kiện ghi
+  decision `none`. Trust của mục active không đổi vì c chỉ đếm bên kia còn active.
 - Mục được duyệt từ quarantine chỉ tính lại trust, không quét quan hệ NLI lại (các mục ghi sau vẫn so với nó vì nó
   đã active). Tránh vòng lặp duyệt -> lại bị đưa vào review.
 - Bật `expiration` nay ghi thêm sự kiện `detect` khi sweep TTL (chỉ thêm dòng audit, không đổi hành vi agent).

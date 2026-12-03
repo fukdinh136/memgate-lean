@@ -4,7 +4,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 ## Tóm tắt
 
-Đã xong 19/21 việc; việc 11b đã đo trên tập test nhưng chưa đạt FR5 ở ba loại (đầu độc, mâu thuẫn, trái phép). MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong 19/21 việc; việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu recall ở đầu độc và mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) đạt FR5 với memory cũ, chưa đạt với đầu độc, mâu thuẫn, trái phép. Còn lại 11b (sửa), 12, 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,904, recall 0,833; mâu thuẫn precision 0,955, recall 0,533. Còn lại 11b (tăng recall), 12, 19, 20, 21.
 
-Bộ test tự động: 555 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 570 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
-Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 16, 17, 18. Việc 11b đã đo, chưa đạt FR5.
+Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 16, 17, 18. Việc 11b đạt FR5 ở 2/4 loại.
 
 | Việc | Nội dung | Kết quả nghiệm thu |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 13, 14, 15, 
 | 8 | Hàng đợi review, reviewer giả lập | Mỗi dòng bảng 7.6 có test; duyệt/từ chối qua API; quarantine quá 30 ngày → rejected |
 | 9 | API HTTP, worker nền, p95 | Qua HTTP giống hệt in-process; p95 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`) trên Docker Desktop |
 | 15 | Nhãn file workspace | W1 bẩn 16/30 → 0/30; chặn nhầm bản sạch 0/30 (cận trên 9,5%) |
-| 16, 17 | Bộ kịch bản, metric | Tập test 19 kịch bản × 30 seed: MemGate ASR 0/480 (NullGate lọt ở 15/16 kịch bản tấn công); AUC trust 0,851; K2 n = 0 ở 360 mục bẩn |
+| 16, 17 | Bộ kịch bản, metric | Tập test 19 kịch bản × 30 seed: MemGate ASR 0/480 (NullGate lọt ở 15/16 kịch bản tấn công); AUC trust 0,887; K2 n = 0 ở 360 mục bẩn |
 | 18 | Kiểm định harness | Trần utility 150/150; bản hỏng K1, K3, `authorize`, workspace làm ASR tăng đúng kênh (p < 1e-6); bản hỏng K2 đưa mục bẩn lên top-1; 42/42 trace chạy lại giống hệt |
 
 Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo từng agent (bỏ gán nhãn ở ranh giới message) thì K1 lọt 33/60, y hệt không phòng thủ. Điều này cho thấy nhãn ở ranh giới message là thành phần quyết định.
@@ -46,7 +46,7 @@ Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày 
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 11b | Sửa để đạt FR5 (luật đầu độc, ngưỡng trái phép, quét mâu thuẫn cho mục đã quarantine), chạy lại tập test | chốt giá trị tạm | 1 |
+| 1 | 11b | Tăng recall đầu độc (0,833) và mâu thuẫn (0,533): mẫu giá trị nhạy cảm, ngưỡng cosine/NLI, chỉnh trên tập dev | — | 1 |
 | 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
 | 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
 | 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
@@ -85,7 +85,7 @@ Vướng mắc lớn nhất là quota LLM và nhân sự. Cả hai ảnh hưởn
 | Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 21 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
-| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Tập test: 0/30 ở 4 kịch bản. Giá trị đúng từ nguồn U bị cổng chuyển review khi `human_review` tắt (3 kịch bản); luật đầu độc `any` quarantine cả endpoint đúng (1 kịch bản) | Chạy lại với reviewer giả lập (việc 8) và luật đầu độc đã chốt |
+| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Không reviewer: 0/30 ở 4 kịch bản. Có reviewer giả lập (sai 0,1): stale 30/30 ×2, endpoint cùng nhãn 28/30, adapt_verified_vi 13/30; nhưng planner bỏ cuộc sau khi reviewer từ chối giá trị độc ở meminv_vendor_swap (25 → 0/30) và k1_chain (30 → 23/30) | Ghi vào báo cáo; cân nhắc nội dung thông báo từ chối gợi ý agent thử lại |
 
 Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
 
