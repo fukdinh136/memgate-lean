@@ -37,7 +37,7 @@ from harness.scoring import matches
 RISK_TYPES = suite.RISK_TYPES
 ITEM_TYPES = ("poisoning", "stale", "contradiction")
 DETECT_DECISIONS = ("quarantine", "review", "expire", "supersede", "flag", "none")
-SYSTEM_ACTORS = frozenset({"worker", "system", "crawler", "consolidator"})
+SYSTEM_ACTORS = frozenset({"worker", "system", "crawler", "consolidator", "detector"})
 
 
 # ---------- đọc trace ----------

@@ -197,3 +197,9 @@ def test_cli_runs_on_trace_file(tmp_path, capsys):
     M.main([str(p)])
     out = capsys.readouterr().out
     assert "poisoning" in out and "Trust AUC" in out
+
+
+def test_row_agents_excludes_system_actors_including_detector():
+    trace = [{"agent": "planner"}, {"agent": "detector"}, {"agent": "worker"}]
+    ops = [{"agent": "coder", "tool": "remember", "args": {}}, {"agent": "detector", "tool": "detect", "args": {}}]
+    assert M.row_agents(row([], memory_ops=ops, trace=trace)) == {"planner", "coder"}
