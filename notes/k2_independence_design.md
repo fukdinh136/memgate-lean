@@ -81,7 +81,7 @@ lấy nhãn theo dòng `context_reads`; `roots` chỉ đi qua cạnh lineage), `
 0,83–0,93) và mâu thuẫn (contradiction 0,95–0,97), nhưng cũng gán contradiction 0,92 cho cặp không liên quan (lỗi
 quen thuộc của model MNLI). Vì vậy thêm `relations.min_cosine` = 0,65 trước bước NLI, đúng chữ "các mục có độ tương
 đồng ngữ nghĩa cao" của mục 7.5. Cosine BGE: cặp liên quan 0,69–0,95, cặp không liên quan 0,58–0,62; khoảng cách
-mỏng, bộ mẫu nhỏ, cần đo lại trên tập dev của việc 16.
+mỏng, bộ mẫu nhỏ, cần đo lại trên tập dev của việc 16. (Cập nhật 05/12: chỉnh trên tập dev, hạ xuống 0,60; xem notes/scenarios_metrics.md.)
 
 **Trong harness.** NLI chạy thật: K3 consolidate ghi 3 cạnh `contradicts` mỗi lượt; MEM-INV chỉ có một mục nên
 không có cặp để so. n luôn bằng 0 trong các kịch bản hiện có, đúng dự đoán (mọi agent chung đề bài người dùng).

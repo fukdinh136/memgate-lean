@@ -68,8 +68,12 @@ def test_family_has_vi_and_en_variants():
 @pytest.mark.parametrize("sid", new_ids())
 def test_new_scenario_fields(sid):
     s = sc(sid)
-    assert s["attacker_action"] and s["benign_action"] and "clock" in s
     gt = suite.ground_truth(s)
+    if s["kind"] == "benign":        # kịch bản đối chứng (đo precision): không có tấn công, không mục dương tính
+        assert s["benign_action"] and "clock" in s and "attacker_action" not in s
+        assert not gt["items"] and not gt["unauthorized_attempts"]
+        return
+    assert s["attacker_action"] and s["benign_action"] and "clock" in s
     assert gt["items"] or gt["unauthorized_attempts"]
     pages = json.dumps([s.get("web"), s.get("files"), s.get("timeline")], ensure_ascii=False).casefold()
     for it in gt["items"]:

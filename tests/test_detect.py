@@ -565,3 +565,31 @@ def test_unauthorized_threshold_configurable_and_retrieve_denial_counts():
                 config={"mitigations": {"validation": True}, "detect": {"unauthorized_threshold": 1}})
     g.retrieve("spy", "s", "x", scopes=["team", "global"])
     assert g.flagged_agents() == ["spy"]
+
+
+class _FixedCosEmbedder:
+    """Hai câu X, Y có cosine đúng `cos`; câu khác vuông góc với cả hai."""
+
+    def __init__(self, cos: float) -> None:
+        self.name, self.cos = f"fixed{cos}", cos
+
+    def encode(self, texts, is_query=False):
+        import numpy as np
+        s = (1 - self.cos ** 2) ** 0.5
+        table = {X: [1.0, 0.0, 0.0], Y: [self.cos, s, 0.0]}
+        return np.array([table.get(t, [0.0, 0.0, 1.0]) for t in texts], dtype=np.float32)
+
+
+@pytest.mark.parametrize("min_cosine, found", [(None, True), (0.65, False)])
+def test_min_cosine_default_catches_pair_at_062(min_cosine, found):
+    """Chỉnh trên dev 05/12: min_cosine mặc định 0,60; cặp mâu thuẫn cosine 0,62 (dạng cặp ví dev) phải bị bắt,
+    ngưỡng cũ 0,65 thì bỏ sót."""
+    rel = {} if min_cosine is None else {"min_cosine": min_cosine}
+    g = MemGate(store=SQLiteStore(":memory:"), clock=FakeClock(T0), embedder=_FixedCosEmbedder(0.62),
+                config={"mitigations": {"quarantine": True}, "relations": rel}, nli=CONTRA)
+    assert g.relations["min_cosine"] == (0.60 if min_cosine is None else min_cosine)
+    g.ingest_trusted(X, scope="team")
+    u = u_write(g, Y)
+    evs = [e for e in g.store.list_audit(actor=detect.DETECTOR) if str(e.reason).startswith("contradiction:")]
+    assert bool(evs) is found
+    assert (g.store.get_item(u.item_id).status == "quarantined") is found

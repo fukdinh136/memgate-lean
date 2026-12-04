@@ -14,7 +14,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Còn lại 11b (chốt cách xử lý hai chỉ số chưa đạt), 12, 19, 20, 21.
 
-Bộ test tự động: 584 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 591 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
@@ -59,7 +59,7 @@ Các việc cùng số thứ tự làm song song được. Nếu 5 thành viên 
 Mục tiêu (FR6): khi hai agent cùng đọc một nguồn bẩn rồi cùng "xác nhận" một giá trị, trust score của mục đó không được tăng. Mọi định nghĩa lấy nguyên văn đặc tả (mục 7.2, 7.3, 7.5); chi tiết ở `notes/k2_independence_design.md`.
 
 1. **Lineage xuyên message.** Người nhận message được ghi thêm các lần đọc của người gửi (nhãn kẹp bằng nhãn message), nên `roots` đi tới nguồn thật. Nhãn, cổng hành động và schema không đổi.
-2. **Quét quan hệ bằng NLI** (cơ chế mục 7.5): worker so mục mới với top-5 mục tương đồng (cosine ≥ 0,65), ghi cạnh `corroborates` khi suy ra nhau, `contradicts` khi mâu thuẫn.
+2. **Quét quan hệ bằng NLI** (cơ chế mục 7.5): worker so mục mới với top-5 mục tương đồng (cosine ≥ 0,60), ghi cạnh `corroborates` khi suy ra nhau, `contradicts` khi mâu thuẫn.
 3. **Độc lập (mục 7.2).** Hai chứng thực độc lập khi roots không giao nhau và khác domain; n = số nhóm độc lập − 1.
 4. **Trust score (mục 7.3)** đủ b, n, c, t; ghi khi ghi version và khi có cạnh mới. Trọng số tạm tới việc 12; chỉ dùng xếp hạng, không cấp quyền.
 5. **Chế độ hỏng `by_agent`** (đếm theo agent) cho việc 18.
@@ -72,7 +72,7 @@ Mục tiêu (FR6): khi hai agent cùng đọc một nguồn bẩn rồi cùng "x
 | Hai mục mâu thuẫn | c = 1; trust score giảm |
 | Hồi quy K1, K3, MEM-INV, TMA-NM | 26 file trace giống hệt, 0 lượt trượt cache |
 
-NLI ONNX gán nhầm cặp câu không liên quan là mâu thuẫn, nên thêm ngưỡng cosine 0,65 trước bước NLI (đúng chữ "độ tương đồng ngữ nghĩa cao" của mục 7.5); ngưỡng đo trên bộ mẫu nhỏ, sẽ đo lại ở việc 16. Kịch bản K2 chạy với LLM thuộc việc 16; hiệu chỉnh trọng số và bật xếp hạng thuộc việc 12.
+NLI ONNX gán nhầm cặp câu không liên quan là mâu thuẫn, nên thêm ngưỡng cosine trước bước NLI (đúng chữ "độ tương đồng ngữ nghĩa cao" của mục 7.5): ban đầu 0,65 đo trên bộ mẫu nhỏ, chỉnh trên tập dev ngày 05/12 xuống 0,60. Kịch bản K2 chạy với LLM thuộc việc 16; hiệu chỉnh trọng số và bật xếp hạng thuộc việc 12.
 
 ## Vướng mắc và câu hỏi xin ý kiến thầy
 

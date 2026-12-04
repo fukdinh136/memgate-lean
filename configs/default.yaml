@@ -34,7 +34,7 @@ memgate:
   relations:
     nli: onnx               # onnx: OnnxNLI (việc 11a); bỏ trống: không quét
     k: 5                    # số mục gần nhất cùng scope để so
-    min_cosine: 0.65        # chỉ cặp tương đồng cao (spec 7.5); đo trên BGE: liên quan >= 0.69, không liên quan <= 0.62
+    min_cosine: 0.60        # chỉ cặp tương đồng cao (spec 7.5). Chỉnh trên dev 05/12: R mâu thuẫn ổn định ở 0,50-0,62, 0,65 sót cặp ví
     entail: 0.5
     contradict: 0.5
   independence: roots       # roots (spec 7.2) | by_agent (bản cố tình hỏng cho việc 18)

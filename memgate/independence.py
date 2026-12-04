@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from memgate.core import MemGate
 
 MODES = ("roots", "by_agent")
-RELATION_DEFAULTS = {"nli": None, "k": 5, "min_cosine": 0.65, "entail": 0.5, "contradict": 0.5}
+RELATION_DEFAULTS = {"nli": None, "k": 5, "min_cosine": 0.60, "entail": 0.5, "contradict": 0.5}
 TRUST_DEFAULTS = {"w0": 4.0, "w1": 1.0, "w2": 2.0, "w3": 1.0, "tau_days": 30.0}
 RANKING_DEFAULTS = {"enabled": False, "lambda": 0.7}
 LABEL_BASE = {Label.U: 0.0, Label.A: 0.5, Label.T: 1.0}

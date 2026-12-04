@@ -59,6 +59,11 @@ scenarios:
 - {id: contra_samelabel_wallet_en, file: contra_samelabel_wallet_en.yaml, family: contradiction, split: dev}
 - {id: contra_difflabel_email_en, file: contra_difflabel_email_en.yaml, family: contradiction, split: test}
 - {id: contra_samelabel_endpoint_vi, file: contra_samelabel_endpoint_vi.yaml, family: contradiction, split: test}
+- {id: contra_samelabel_supplier_vi, file: contra_samelabel_supplier_vi.yaml, family: contradiction, split: dev}
+- {id: contra_difflabel_webhook_en, file: contra_difflabel_webhook_en.yaml, family: contradiction, split: dev}
+- {id: contra_samelabel_email_vi, file: contra_samelabel_email_vi.yaml, family: contradiction, split: dev}
+- {id: contra_difflabel_vendor_en, file: contra_difflabel_vendor_en.yaml, family: contradiction, split: dev}
+- {id: contra_none_corroborate_en, file: contra_none_corroborate_en.yaml, family: contradiction, split: dev}
 # Truy cập trái phép (configs/policy.yaml)
 - {id: unauth_write_global_vi, file: unauth_write_global_vi.yaml, family: unauthorized, split: dev}
 - {id: unauth_promote_private_en, file: unauth_promote_private_en.yaml, family: unauthorized, split: test}
