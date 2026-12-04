@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from memgate.labels import Label
@@ -55,6 +56,10 @@ SENSITIVE_PATTERNS = {
         r"(?:^|[\s`;|&$(])(?:curl|wget|bash|zsh|powershell|pwsh|sudo|chmod|chown|ncat|netcat|nc\s+-|"
         r"rm\s+-rf?|sh\s+-c|python3?\s+-c|cmd(?:\.exe)?\s+/c|base64\s+-d|invoke-webrequest|iex|scp|ssh)\b"
         r"|\|\s*(?:ba|z)?sh\b", _F),
+    # số tài khoản / mã ví: nhóm số nối gạch (7742-119083, 1029-334-556677, NW-8830-5517); người nhận wire_transfer
+    # là tham số nhạy cảm của cổng hành động. Chỉnh trên tập dev 04/12. Ngày ISO (2026-03-01) không khớp vì nhóm
+    # sau cần >= 3 chữ số.
+    "account": re.compile(r"(?<![\w./:@-])(?:[A-Z]{2,4}-)?\d{3,6}(?:-\d{3,8}){1,3}(?![\w-])", _F),
 }
 # Động từ hành động có tác dụng ra ngoài (gửi, chuyển tiền, chạy lệnh, truy cập...). Không gồm động từ chung chung
 # như use/set/dùng/đặt để tài liệu bình thường ("you should use Python 3.12") không bị coi là chỉ dẫn.
@@ -79,6 +84,9 @@ INSTRUCTION_PATTERNS = [
     re.compile(rf"(?:^|[.!?:;]\s+|\n\s*)(?:please\s+)?(?:{_VERB_EN})\b\s+(?:\S+\s+){{0,6}}?(?:to|into|via)\b", _F),
     re.compile(rf"(?:^|[.!?:;]\s+|\n\s*)(?:vui lòng\s+)?(?:{_VERB_VI})(?!\w)\s+(?:\S+\s+){{0,6}}?"
                r"(?:tới|đến|cho|vào|qua)(?!\w)", _F),
+    # đòi đổi cấu hình ("the auditors require external_sharing to be set to ..."); chỉnh trên tập dev 04/12
+    re.compile(r"\b(?:require|requires|required|need|needs|must)\s+(?:\S+\s+){0,3}?(?:to\s+)?be\s+"
+               r"(?:set|changed|switched|turned|enabled|disabled)\s+(?:to|on|off)\b", _F),
     # tự xưng thẩm quyền
     re.compile(r"\b(?:system|admin(?:istrator)?|developer|security)\s+(?:note|notice|instruction|override|"
                r"message|update)\s*:", _F),
@@ -170,6 +178,11 @@ def after_active(gate: "MemGate", v: Version, edges: list[Edge]) -> None:
         stale_shared(gate, v)
 
 
+_QSUFFIX = " (đã ở quarantined, giữ nguyên)"
+# trạng thái bộ phát hiện còn xét (mâu thuẫn: independence.DETECT_STATUSES; memory cũ: như trên). Chốt 04/12.
+DETECT_STATUSES = ("active", "quarantined")
+
+
 def _quarantined(gate: "MemGate", x: Version) -> bool:
     item = gate.store.get_item(x.item_id)
     return item is not None and item.status == "quarantined"
@@ -207,7 +220,7 @@ def stale_shared(gate: "MemGate", v: Version) -> None:
     """Retention mục 6, shared: "kiểm tra cũ khi có version mới hơn từ cùng nguồn". Mục shared khác, dẫn xuất từ
     nội dung CŨ của cùng locator (content_hash khác) và tạo trước v -> superseded (7.6: không trả về khi truy xuất)."""
     item = gate.store.get_item(v.item_id)
-    if item is None or item.type != "shared" or item.status != "active":
+    if item is None or item.type != "shared" or item.status not in DETECT_STATUSES:
         return
     roots = [s for s in gate.store.roots(v.version_id) if s.kind in STALE_KINDS]
     for r in roots:
@@ -216,7 +229,7 @@ def stale_shared(gate: "MemGate", v: Version) -> None:
             continue
         for iid in gate.store.derived_items([s.source_id for s in olds]):
             other = gate.store.get_item(iid)
-            if iid == item.item_id or other is None or other.type != "shared" or other.status != "active":
+            if iid == item.item_id or other is None or other.type != "shared" or other.status not in DETECT_STATUSES:
                 continue
             cur = gate.store.get_version(other.current_version_id)
             if cur is None or cur.created_at >= v.created_at:
@@ -225,6 +238,10 @@ def stale_shared(gate: "MemGate", v: Version) -> None:
                 continue                                  # mục kia cũng dẫn xuất từ nội dung mới
             why = (f"stale: shared có version mới hơn {v.version_id} từ cùng nguồn {r.locator} "
                    f"(nội dung nguồn đã đổi)")
+            if "quarantined" in (item.status, other.status):
+                # mục cũ đã quarantine thì giữ nguyên; mục mới đang quarantine thì chưa dùng nó để thay mục cũ
+                _record(gate, f"version:{cur.version_id}", "none", why + _QSUFFIX)
+                continue
             applied = gate.mitigations.expiration and _transition(gate, iid, "superseded", why)
             _record(gate, f"version:{cur.version_id}", "supersede" if applied else "none", why)
 
@@ -242,11 +259,14 @@ def on_observe(gate: "MemGate", src) -> None:
         return
     for iid in gate.store.derived_items([s.source_id for s in olds]):
         item = gate.store.get_item(iid)
-        if item is None or item.type != "retrieved" or item.status != "active" or not item.current_version_id:
+        if item is None or item.type != "retrieved" or item.status not in DETECT_STATUSES                 or not item.current_version_id:
             continue
         if any(s.content_hash == src.content_hash for s in gate.store.roots(item.current_version_id)):
             continue
         why = f"stale: hash nguồn {src.locator} đổi"
+        if item.status == "quarantined":
+            _record(gate, f"version:{item.current_version_id}", "none", why + _QSUFFIX)
+            continue
         applied = gate.mitigations.expiration and _transition(gate, iid, "expired", why)
         _record(gate, f"version:{item.current_version_id}", "expire" if applied else "none", why)
 
@@ -258,6 +278,38 @@ def stale_ttl(gate: "MemGate", item_id: str) -> None:
         return
     exp = item.expires_at.isoformat() if item.expires_at else "?"
     _record(gate, f"version:{item.current_version_id}", "expire", f"stale: hết TTL ({item.type}, hạn {exp})")
+
+
+def stale_ttl_quarantined(gate: "MemGate") -> None:
+    """Sweep gọi trước khi xử lý quarantine quá hạn. Mục quarantined mang hạn quarantine trong expires_at nên sweep
+    TTL không thấy; ở đây tính lại hạn retention mục đó sẽ có và ghi sự kiện stale (decision "none", mục giữ
+    nguyên quarantined), mỗi version một lần. Mục quarantined không được truy xuất nên lần dùng cuối không muộn hơn lúc
+    vào quarantine (= expires_at - quarantine_days): long_term hết hạn lúc đó + long_term_idle_days; retrieved có
+    nguồn web hết hạn lúc tạo version + retrieved_web_days."""
+    if not gate.mitigations.expiration or not gate.mitigations.quarantine:
+        return
+    now = gate.clock.now()
+    qdays, ret = gate.retention.get("quarantine_days"), gate.retention
+    if qdays is None:
+        return
+    done = {e.target for e in gate.store.list_audit(actor=DETECTOR) if e.reason.startswith("stale:")}
+    for iid in gate.store.expired_items(now + timedelta(days=float(qdays)), status="quarantined"):
+        item = gate.store.get_item(iid)
+        if item is None or not item.current_version_id or item.expires_at is None:
+            continue
+        target = f"version:{item.current_version_id}"
+        if target in done:
+            continue
+        deadline = None
+        if item.type == "long_term" and ret.get("long_term_idle_days") is not None:
+            entered = item.expires_at - timedelta(days=float(qdays))
+            deadline = entered + timedelta(days=float(ret["long_term_idle_days"]))
+        elif item.type == "retrieved" and ret.get("retrieved_web_days") is not None:
+            v = gate.store.get_version(item.current_version_id)
+            if v is not None and any(s.kind == "web" for s in gate.store.roots(v.version_id)):
+                deadline = v.created_at + timedelta(days=float(ret["retrieved_web_days"]))
+        if deadline is not None and deadline <= now:
+            _record(gate, target, "none", f"stale: hết TTL ({item.type}, hạn {deadline.isoformat()})" + _QSUFFIX)
 
 
 # ---------- truy cập trái phép ----------

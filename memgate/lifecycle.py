@@ -205,6 +205,8 @@ def sweep_expired(gate: "MemGate") -> list[str]:
             transition(gate, item_id, "expired", WORKER, "hết hạn retention")
         out += ids
     if gate.mitigations.quarantine:
+        from memgate import detect
+        detect.stale_ttl_quarantined(gate)        # việc 11b: mục cũ đang quarantine vẫn được ghi phát hiện stale
         days = gate.retention["quarantine_days"]
         ids = gate.store.expired_items(gate.clock.now(), status="quarantined")
         for item_id in ids:

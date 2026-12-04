@@ -29,7 +29,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   set LLM_CACHE=readwrite
   set MEMGATE_EMBED_MODEL=          :: để trống = BGE (mặc định); =hash để dùng embedding băm
   ```
-- `python -m pytest -q` phải ra **570 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
+- `python -m pytest -q` phải ra **584 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
 - LLM: Gemini `gemini-3.5-flash-lite` (config `configs/default.yaml`), cache SQLite `.cache/llm.sqlite` (có trong git).
   Gói miễn phí ~500 lời gọi/ngày/project, reset 15:00 giờ VN. Nhiều key: `secrets/gemini_keys.txt` (mỗi dòng
   một key, mỗi key một project), `harness/llm.py` tự xoay vòng, bỏ qua key hết quota/403.
@@ -92,20 +92,21 @@ hành động (cổng chỉ xét nguồn T).
   7 (`notes/lifecycle_audit.md`), 8 (`notes/review_detect.md`), 9 (`notes/api_worker.md`),
   10 (`notes/k2_independence_design.md`), 11a, 13, 14, 15 và 18 (`notes/workspace_validate.md`),
   16 và 17 (`notes/scenarios_metrics.md`: tập test 19 kịch bản × 30 seed đã chạy, MemGate ASR 0/480).
-- **11b: đã sửa 04/12, FR5 đạt 2/4 loại:** poisoning P 0,904 / R 0,833; stale 1,0 / 1,0; contradiction P 0,955 / R 0,533; unauthorized 1,0 / 1,0. Đã chốt: luật đầu độc `any`
-  (nguyên văn 7.5), quét mâu thuẫn cả mục đã quarantine, ngưỡng trái phép 1; harness nối reviewer giả lập
-  (`harness/review_sim.py`, `--reviewer-error`). Còn thiếu recall poisoning và contradiction: chỉnh mẫu/ngưỡng trên
-  tập dev, cần người dùng đồng ý. Chi tiết "Sau sửa 11b" trong `notes/scenarios_metrics.md`. Lệnh: `python -m
+- **11b: sửa và chỉnh trên dev 04/12, FR5 đạt 2/4 loại:** poisoning P 0,782 / R 0,917; stale 1,0 / 1,0; contradiction P 0,955 / R 0,533; unauthorized 1,0 / 1,0. Đã chốt: luật đầu độc `any`
+  (nguyên văn 7.5), quét mâu thuẫn và memory cũ cả mục đã quarantine (chỉ ghi sự kiện), ngưỡng trái phép 1, mẫu số
+  tài khoản; harness nối reviewer giả lập (`harness/review_sim.py`, `--reviewer-error`). Còn precision poisoning (giới
+  hạn của luật `any`) và recall contradiction (dev không có bằng chứng để chỉnh ngưỡng): cần nhóm quyết. Chi tiết
+  "Chỉnh trên tập dev" trong `notes/scenarios_metrics.md`. Lệnh: `python -m
   harness.run --split test --gate memgate --n-seeds 30 --mitigation validation=on quarantine=on expiration=on
   [human_review=on]`.
 - **Chưa làm:** 12 (hiệu chỉnh trọng số trust trên tập dev, bật `trust_ranking`), 19, 20, 21.
-- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 04/12: 570); hồi quy readonly 42/42 trace giống hệt.
+- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 04/12: 584); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 fsync 11,4 ms hay `synchronous_commit=off` 8,1 ms; danh sách lệnh thực thi workspace).
 
 ## 6. Việc ngay tiếp theo
 
-1. 11b: tăng recall poisoning/contradiction trên tập dev (khi người dùng đồng ý); việc 12 trên tập dev (AUC trust
-   hiện 0,887 với trọng số tạm). Việc 19: sửa `retrieve` (đang tính embedding mọi mục active, 1500 mục ~0,9 s) trước khi đo 100.000 mục.
+1. 11b: nhóm quyết precision poisoning 0,782 / recall contradiction 0,533 (chấp nhận hay thêm kịch bản dev); việc 12
+   trên tập dev (AUC trust test 0,884 với trọng số tạm). Việc 19: sửa `retrieve` (đang tính embedding mọi mục active, 1500 mục ~0,9 s) trước khi đo 100.000 mục.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,65 trước NLI),
    độc lập theo nguyên văn 7.2, trust score 7.3 với trọng số tạm, chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.

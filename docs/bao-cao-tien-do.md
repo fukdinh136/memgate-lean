@@ -4,7 +4,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 
 ## Tóm tắt
 
-Đã xong 19/21 việc; việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu recall ở đầu độc và mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong 19/21 việc; việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu precision ở đầu độc và recall ở mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,9 +12,9 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,904, recall 0,833; mâu thuẫn precision 0,955, recall 0,533. Còn lại 11b (tăng recall), 12, 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Còn lại 11b (chốt cách xử lý hai chỉ số chưa đạt), 12, 19, 20, 21.
 
-Bộ test tự động: 570 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 584 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
@@ -46,7 +46,7 @@ Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày 
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 11b | Tăng recall đầu độc (0,833) và mâu thuẫn (0,533): mẫu giá trị nhạy cảm, ngưỡng cosine/NLI, chỉnh trên tập dev | — | 1 |
+| 1 | 11b | Precision đầu độc 0,782 (luật `any` gắn cờ cả giá trị đúng) và recall mâu thuẫn 0,533 (tập dev không có cặp để chỉnh ngưỡng NLI): chấp nhận hoặc thêm kịch bản dev | — | 1 |
 | 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
 | 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
 | 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |

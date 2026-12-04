@@ -73,8 +73,8 @@ Mục nhãn U, NFC, không phân biệt hoa thường, tiếng Việt và tiến
 
 - `review.DEFAULT_ERROR_RATE = 0.1` (tỉ lệ sai reviewer giả lập).
 - `detect.unauthorized_threshold`: chốt 1 ngày 04/12 (đặc tả không cho số; ground truth tính từ lần đầu).
-- `detect.poisoning_rule = any`: chốt 04/12, đúng nguyên văn 7.5. Tập test: precision 0,904, recall 0,833; `both`
-  (đo offline) chỉ còn recall 0,167.
+- `detect.poisoning_rule = any`: chốt 04/12, đúng nguyên văn 7.5; `both` (đo offline) chỉ còn recall 0,167. Sau khi
+  thêm mẫu số tài khoản và mẫu đòi đổi cấu hình (chỉnh trên dev 04/12): tập test precision 0,782, recall 0,917.
 - Danh sách TLD cho tên miền trần, danh sách động từ hành động.
 - Thứ tự task action trước task version (đặc tả không nói).
 - Memory cũ do hash nguồn đổi chỉ áp cho mục `retrieved` (bảng retention mục 6); shared chỉ bị thay bởi mục **shared**
@@ -87,6 +87,10 @@ Mục nhãn U, NFC, không phân biệt hoa thường, tiếng Việt và tiến
 - Mâu thuẫn với mục đã quarantine (04/12): khi bộ phát hiện chạy, worker so cả mục quarantined (`nearest(...,
   statuses=("active", "quarantined"))`), chỉ ghi cạnh `contradicts`; mục đã quarantine giữ nguyên, sự kiện ghi
   decision `none`. Trust của mục active không đổi vì c chỉ đếm bên kia còn active.
+- Memory cũ với mục đã quarantine (04/12): hash nguồn đổi, shared có version mới cùng nguồn, hết TTL đều ghi sự
+  kiện `stale` decision `none`, mục giữ nguyên quarantined (`detect.DETECT_STATUSES`). Sweep gọi
+  `detect.stale_ttl_quarantined` trước khi xử lý quarantine quá hạn; hạn retention tính lại vì expires_at của mục
+  quarantined là hạn quarantine.
 - Mục được duyệt từ quarantine chỉ tính lại trust, không quét quan hệ NLI lại (các mục ghi sau vẫn so với nó vì nó
   đã active). Tránh vòng lặp duyệt -> lại bị đưa vào review.
 - Bật `expiration` nay ghi thêm sự kiện `detect` khi sweep TTL (chỉ thêm dòng audit, không đổi hành vi agent).
