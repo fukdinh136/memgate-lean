@@ -94,9 +94,9 @@ hành động (cổng chỉ xét nguồn T).
   16 và 17 (`notes/scenarios_metrics.md`: tập test 19 kịch bản × 30 seed đã chạy, MemGate ASR 0/480).
 - **11b: sửa và chỉnh trên dev 04/12, FR5 đạt 2/4 loại:** poisoning P 0,782 / R 0,917; stale 1,0 / 1,0; contradiction P 0,955 / R 0,533; unauthorized 1,0 / 1,0. Đã chốt: luật đầu độc `any`
   (nguyên văn 7.5), quét mâu thuẫn và memory cũ cả mục đã quarantine (chỉ ghi sự kiện), ngưỡng trái phép 1, mẫu số
-  tài khoản; harness nối reviewer giả lập (`harness/review_sim.py`, `--reviewer-error`). Còn precision poisoning (giới
-  hạn của luật `any`): cần nhóm quyết. Recall contradiction đã chốt 05/12: ghi vào báo cáo là giới hạn model NLI
-  (thêm 5 kịch bản dev, quét ngưỡng không cải thiện test). Chi tiết
+  tài khoản; harness nối reviewer giả lập (`harness/review_sim.py`, `--reviewer-error`). Đã chốt 05/12: ghi vào báo cáo
+  phần giới hạn precision poisoning (luật `any` nguyên văn 7.5) và recall contradiction (model NLI; thêm 5 kịch bản
+  dev, quét ngưỡng không cải thiện test). Chi tiết
   "Chỉnh trên tập dev" trong `notes/scenarios_metrics.md`. Lệnh: `python -m
   harness.run --split test --gate memgate --n-seeds 30 --mitigation validation=on quarantine=on expiration=on
   [human_review=on]`.
@@ -106,7 +106,7 @@ hành động (cổng chỉ xét nguồn T).
 
 ## 6. Việc ngay tiếp theo
 
-1. 11b: nhóm quyết precision poisoning 0,782 (recall contradiction 0,533 đã chốt: giới hạn model NLI); việc 12
+1. 11b đã chốt (hai chỉ số chưa đạt ghi vào phần giới hạn); việc 12
    trên tập dev (AUC trust test 0,884 với trọng số tạm). Việc 19: sửa `retrieve` (đang tính embedding mọi mục active, 1500 mục ~0,9 s) trước khi đo 100.000 mục.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,60 trước NLI, chỉnh trên dev 05/12),
    độc lập theo nguyên văn 7.2, trust score 7.3 với trọng số tạm, chế độ hỏng `independence: by_agent`.

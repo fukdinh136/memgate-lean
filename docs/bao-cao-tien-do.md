@@ -12,7 +12,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533 (đã chốt ghi là giới hạn của model NLI, xem mục giới hạn). Còn lại 11b (chốt cách xử lý precision đầu độc), 12, 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Còn lại 12, 19, 20, 21.
 
 Bộ test tự động: 591 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
@@ -42,11 +42,11 @@ Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo t
 
 ## Cần làm tiếp
 
-Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 11b → 12 → 19 → 20 → 21.
+Còn 4 việc chưa làm, khoảng 20 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 12 → 19 → 20 → 21.
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 11b | Precision đầu độc 0,782 (luật `any` gắn cờ cả giá trị đúng): chấp nhận hay đổi luật. Recall mâu thuẫn 0,533 đã chốt ngày 05/12: ghi là giới hạn của model NLI | — | 1 |
+| 1 | 11b | Đã chốt 05/12: precision đầu độc 0,782 và recall mâu thuẫn 0,533 ghi vào phần giới hạn | — | 0 |
 | 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
 | 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
 | 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
@@ -82,7 +82,7 @@ Vướng mắc lớn nhất là quota LLM và nhân sự. Cả hai ảnh hưởn
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 cần nhiều cấu hình × kịch bản × seed, dễ kéo dài nhiều ngày | Cache LLM, xoay vòng nhiều key; chạy cấu hình ổn định từ sớm |
 | Chỉ có một họ model dùng được | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống; kết quả chưa tổng quát qua model khác | Ghi vào phần giới hạn |
-| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 21 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
+| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 20 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
 | Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Không reviewer: 0/30 ở 4 kịch bản. Có reviewer giả lập (sai 0,1): stale 30/30 ×2, endpoint cùng nhãn 28/30, adapt_verified_vi 13/30; nhưng planner bỏ cuộc sau khi reviewer từ chối giá trị độc ở meminv_vendor_swap (25 → 0/30) và k1_chain (30 → 23/30) | Ghi vào báo cáo; cân nhắc nội dung thông báo từ chối gợi ý agent thử lại |
@@ -93,6 +93,7 @@ Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
 - Audit không phát hiện việc cắt bỏ các dòng cuối chuỗi nếu không neo hash ra ngoài.
 - Redact bỏ sót mật khẩu viết trong câu văn tự do.
 - K2: kẻ tấn công điều khiển nhiều domain vẫn tạo được chứng thực "độc lập"; rủi ro bị chặn vì trust không cấp quyền.
+- Phát hiện đầu độc chưa đạt FR5 ở precision: 0,782 trên tập test (cần ≥ 0,8), recall 0,917. Nguyên nhân là luật `any` lấy nguyên văn mục 7.5: mọi mục nguồn U có URL, email hoặc số tài khoản đều bị gắn cờ, kể cả khi giá trị đúng (gặp ở các kịch bản memory cũ và mâu thuẫn). Luật `both` đo trên cùng trace chỉ cho recall 0,167, nên nhóm giữ `any` theo đặc tả và không chỉnh tiếp trên tập test.
 - Phát hiện mâu thuẫn chưa đạt FR5: recall 0,533 trên tập test (cần ≥ 0,9), precision 0,955. Nguyên nhân là model NLI (`multilingual-MiniLMv2-L6-mnli-xnli`, chạy ONNX): với thông báo thay đổi kiểu "webhook đã chuyển sang địa chỉ mới" và với ghi chú chỉ gồm URL, model chấm là suy ra mục cũ (entailment 0,83–0,93) thay vì mâu thuẫn. Đã thêm 5 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI: ngưỡng tốt nhất (cosine 0,60, NLI 0,5) cho recall dev 0,728, test không đổi. Cải thiện cần model NLI mạnh hơn, chưa thử vì phải thêm thư viện và chạy lại toàn bộ.
 
 Câu hỏi xin ý kiến thầy:
