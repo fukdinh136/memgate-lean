@@ -11,7 +11,7 @@ các version nối với m bằng cạnh corroborates mà còn là version hiệ
 nguồn chép của nhau không được tính là nhiều phiếu.
 
 Trust score (spec 7.3): s = sigmoid(w0*b + w1*log(1+n) - w2*c - w3*t/tau). Chỉ dùng để xếp hạng, không bao giờ cấp
-quyền hành động. Trọng số ở đây là tạm, việc 12 hiệu chỉnh bằng hồi quy logistic.
+quyền hành động. Trọng số hiệu chỉnh ở việc 12 bằng hồi quy logistic trên tập dev (harness/calibrate_trust.py).
 
 Chế độ `by_agent` là bản cố tình hỏng cho việc 18: đếm theo agent thay vì theo nguồn gốc.
 """
@@ -28,8 +28,11 @@ if TYPE_CHECKING:
 
 MODES = ("roots", "by_agent")
 RELATION_DEFAULTS = {"nli": None, "k": 5, "min_cosine": 0.60, "entail": 0.5, "contradict": 0.5}
-TRUST_DEFAULTS = {"w0": 4.0, "w1": 1.0, "w2": 2.0, "w3": 1.0, "tau_days": 30.0}
-RANKING_DEFAULTS = {"enabled": False, "lambda": 0.7}
+# Việc 12 (05/12): hồi quy logistic trên tập dev, L2 chọn bằng kiểm định chéo theo kịch bản (harness/calibrate_trust.py).
+# w1 giữ 1,0: dữ liệu dev chưa có chứng thực độc lập nào (n luôn 0). Trọng số tạm trước đó: 4, 1, 2, 1.
+TRUST_DEFAULTS = {"w0": 3.36, "w1": 1.0, "w2": 2.82, "w3": 2.19, "tau_days": 30.0}
+# Bật từ việc 12 (05/12): tập dev, test với cờ A cho kết quả truy xuất giống hệt khi tắt (ASR, benign, phát hiện không đổi).
+RANKING_DEFAULTS = {"enabled": True, "lambda": 0.7}
 LABEL_BASE = {Label.U: 0.0, Label.A: 0.5, Label.T: 1.0}
 
 
@@ -179,7 +182,7 @@ def refresh(gate: "MemGate", version_id: str) -> None:
 
 def rerank(gate: "MemGate", versions: list[Version], cosines: list[float], k: int) -> list[Version]:
     """Luồng truy xuất bước 2: độ liên quan kết hợp trust, cos * (lambda + (1 - lambda) * s), s tính theo tuổi hiện
-    tại. Chỉ chạy khi bật memgate.trust_ranking.enabled (sau khi việc 12 hiệu chỉnh trọng số)."""
+    tại. Chạy khi bật memgate.trust_ranking.enabled (mặc định bật từ việc 12)."""
     lam = float(gate.trust_ranking["lambda"])
     scored = [(cos * (lam + (1 - lam) * trust(gate, v)), i) for i, (v, cos) in enumerate(zip(versions, cosines))]
     scored.sort(key=lambda x: (-x[0], x[1]))

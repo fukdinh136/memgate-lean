@@ -33,7 +33,7 @@ Bản 4 thay bản 3: nhận diện chứng thực bằng NLI (đúng cơ chế 
    version mà mục còn active (chưa giải quyết); t = tuổi version theo `Clock` (ngày). Ghi `versions.trust_score` khi
    ghi version và khi có cạnh mới (cho cả hai đầu). Trọng số tạm (w0 = 4, w1 = 1, w2 = 2, w3 = 1, τ = 30 ngày) tới khi
    việc 12 hiệu chỉnh bằng hồi quy logistic. Xếp hạng truy xuất `cos × (λ + (1−λ)·s)` (luồng truy xuất bước 2) code
-   sẵn, cờ `memgate.trust_ranking.enabled` tắt tới việc 12.
+   sẵn, cờ `memgate.trust_ranking.enabled` tắt tới việc 12 (bật từ 05/12).
 5. **Chế độ hỏng cho việc 18:** `memgate.independence: by_agent` → n = số agent khác nhau − 1.
 
 ## Đánh đổi

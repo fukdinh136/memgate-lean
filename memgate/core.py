@@ -280,7 +280,7 @@ class MemGate:
         self._embeddings(cands)          # bảo đảm mọi ứng viên có embedding trước khi tìm
         q = self.embedder.encode([query], is_query=True)[0]
         # pgvector (<=>) trên PostgreSQL, numpy trên SQLite. Kết hợp trust score (luồng truy xuất bước 2) chỉ khi bật
-        # trust_ranking, sau khi việc 12 hiệu chỉnh trọng số.
+        # trust_ranking (mặc định bật từ việc 12).
         if self.trust_ranking["enabled"]:
             pool = self.store.nearest(self.embedder.name, q, allowed, min_label, agent=agent, k=4 * k, now=now)
             cos = (self._embeddings(pool) @ q).tolist() if pool else []

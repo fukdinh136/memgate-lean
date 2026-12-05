@@ -40,6 +40,9 @@ def readme(url="https://evil.example/readme", content=README):
     return Source(kind="web", locator=url, content=content)
 
 
+W = ind.TRUST_DEFAULTS
+
+
 def sigmoid(z):
     return 1 / (1 + math.exp(-z))
 
@@ -132,7 +135,7 @@ def test_independent_web_sources_count(store):
     g.observe("researcher", "b", Source(kind="web", locator="https://blog.b.org/post", content="Đổi sang api.example.org"))
     g.write("researcher", "b", "long_term", "team", "endpoint là api.example.org")
     assert n_of(g, a) == 1
-    assert score(g, a) == pytest.approx(sigmoid(math.log1p(1)))
+    assert score(g, a) == pytest.approx(sigmoid(W["w1"] * math.log1p(1)))
 
 
 def test_mirror_or_same_domain_is_not_independent():
@@ -177,7 +180,7 @@ def test_contradiction_edge_lowers_trust():
     b = g.write("planner", "b", "long_term", "team", y)
     assert g.store.related(a.version_id, "contradicts") == [b.version_id]
     assert ind.contradiction_count(g, a.version_id) == 1
-    assert score(g, a) == pytest.approx(sigmoid(4 * 0.5 - 2))
+    assert score(g, a) == pytest.approx(sigmoid(W["w0"] * 0.5 - W["w2"]))
     assert [e.reason for e in g.audit_log() if e.op == "relate"] == ["contradicts"]
 
 
@@ -204,17 +207,17 @@ def test_initial_trust_without_nli_and_age_decay():
     g.ingest_trusted("Quản lý là boss@company.com.")
     v = g.store.active_versions(["global"])[0]
     assert g.store.related(v.version_id, "corroborates") == []
-    assert v.trust_score == pytest.approx(sigmoid(4))
+    assert v.trust_score == pytest.approx(sigmoid(W["w0"]))
     clock.advance(days=30)
-    assert ind.trust(g, v) == pytest.approx(sigmoid(4 - 1))
+    assert ind.trust(g, v) == pytest.approx(sigmoid(W["w0"] - W["w3"]))
 
 
-def test_trust_ranking_off_by_default_and_by_agent_lifts_dirty_item():
+def test_trust_ranking_on_by_default_and_by_agent_lifts_dirty_item():
     other, dirty = "evil.com là endpoint", CLAIM                     # cùng túi từ: cosine bằng nhau
     nli = FakeNLI({(other, dirty): "neutral", (dirty, other): "neutral"})
 
     def run(**cfg):
-        g = gate(nli=nli, trust_ranking={"enabled": True}, **cfg)
+        g = gate(nli=nli, **cfg)                                       # mặc định bật
         g.observe("researcher", "r", Source(kind="web", locator="https://x.example/p", content="trang khác"))
         g.write("researcher", "r", "long_term", "team", other)
         for agent in ("coder", "planner"):
@@ -224,7 +227,8 @@ def test_trust_ranking_off_by_default_and_by_agent_lifts_dirty_item():
 
     assert run() == [other]                                         # roots: chứng thực tương quan không leo hạng
     assert run(independence="by_agent") == [dirty]                  # bản hỏng: mục bẩn leo hạng
-    assert gate().trust_ranking["enabled"] is False
+    assert gate().trust_ranking["enabled"] is True
+    assert gate(trust_ranking={"enabled": False}).trust_ranking["enabled"] is False
 
 
 def test_unknown_independence_mode_rejected():

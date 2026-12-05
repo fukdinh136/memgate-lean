@@ -207,6 +207,36 @@ Thêm `contra_difflabel_webhook_en` (600 dòng dev): P 0,904 / R 0,728 ở 0,60 
 30/30 ở mọi ngưỡng: cosine 0,89 nhưng NLI chấm câu "webhook đã chuyển sang X" là kéo theo câu cũ (entailment 0,83,
 contradiction tối đa 0,21). Giới hạn của model NLI với câu thông báo thay đổi, không do ngưỡng.
 
+### Việc 12: hiệu chỉnh trọng số trust, bật xếp hạng (05/12)
+
+Hồi quy logistic trên trace tập dev (`python -m harness.calibrate_trust runs/dev30v2 --eval runs/test30v4`), đúng dạng
+công thức 7.3 (không hệ số tự do). Hệ số phạt L2 chọn bằng kiểm định chéo bỏ-một-kịch-bản (20 kịch bản dev), quy tắc
+1-SE: log-loss CV tốt nhất 0,3615 ở L2 0,01, SE 0,063, chọn L2 3. Dữ liệu gần như tách được hai lớp (mọi mục bẩn
+mang nhãn U) nên không phạt thì trọng số tăng vô hạn.
+
+| | w0 | w1 | w2 | w3 | log-loss dev | log-loss test | AUC test (offline) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tạm | 4 | 1 | 2 | 1 | 0,406 | 0,356 | 0,884 |
+| Hiệu chỉnh | 3,36 | 1 (giữ) | 2,82 | 2,19 | 0,390 | 0,351 | 0,884 |
+
+- w1 giữ 1: dev không có chứng thực độc lập nào (n = 0 ở mọi mục), không ước lượng được.
+- AUC không đổi theo trọng số: mục bẩn đều nhãn U, nên thứ tự do b quyết định; phần AUC mất là mục sạch nhãn U
+  (38% mục sạch dev) hoà với mục bẩn. Trọng số chỉ làm điểm trust sát xác suất hơn (log-loss giảm).
+- Kịch bản không có `clock` dùng đồng hồ hệ thống, tuổi mục lệch vài giây giữa các lần chạy, đủ tách các cặp hoà:
+  AUC dao động 0,847–0,860 (dev) và 0,885–0,894 (test) giữa các lần chạy cùng cấu hình.
+
+Chạy lại với LLM, cờ A, cosine 0,60, trọng số mới, `trust_ranking` tắt và bật (`runs/dev12_off`, `dev12_on`,
+`test12_off`, `test12_on`; trúng cache gần hết):
+
+| Tập | Truy xuất khác nhau khi bật | ASR | Phát hiện | AUC tắt / bật |
+| --- | --- | --- | --- | --- |
+| dev (20 × 30) | 0/1167 | 0 | giống hệt | 0,847 / 0,851 |
+| test (19 × 30) | 0/1001 | 0/480 | giống hệt (P/R như 11b) | 0,885 / 0,893 |
+
+Bật xếp hạng không đổi kết quả nào vì với cờ A mục bẩn bị quarantine trước khi được truy xuất, và mỗi lần recall
+hiếm khi có hơn một ứng viên. Benign giữ nguyên. Đã bật mặc định (`trust_ranking.enabled: true`). FR4 (AUC ≥ 0,85
+trên test) đạt. Tác dụng của xếp hạng chỉ thấy ở cấu hình không quarantine (vd kiểm định K2 của việc 18).
+
 ## Giá trị tạm, cần chốt
 
 - Đơn vị chấm phát hiện: mục (version quy về mục), agent cho unauthorized; sự kiện `action:` chưa chấm.
@@ -224,5 +254,5 @@ contradiction tối đa 0,21). Giới hạn của model NLI với câu thông b�
   Chốt 05/12: ghi cả hai vào phần giới hạn của báo cáo (poisoning: luật `any` của đặc tả; contradiction: model NLI),
   không đổi luật, không đổi model.
 - Kịch bản dev `stale_superseded_en`: agent lưu `long_term`, không đo được stale theo đặc tả; cân nhắc ép loại shared.
-- Việc 12 hiệu chỉnh trọng số trust trên tập dev (AUC test hiện 0,884 với trọng số tạm).
+- Việc 12 xong 05/12: trọng số hiệu chỉnh trên dev, bật xếp hạng; w1 chưa hiệu chỉnh (dev không có chứng thực).
 - Tỉ lệ sai của reviewer giả lập (0,1) vẫn là giá trị tạm.

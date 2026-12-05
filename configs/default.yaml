@@ -38,14 +38,14 @@ memgate:
     entail: 0.5
     contradict: 0.5
   independence: roots       # roots (spec 7.2) | by_agent (bản cố tình hỏng cho việc 18)
-  trust:                    # trọng số TẠM, việc 12 hiệu chỉnh bằng hồi quy logistic
-    w0: 4.0
-    w1: 1.0
-    w2: 2.0
-    w3: 1.0
+  trust:                    # việc 12: hồi quy logistic trên dev (python -m harness.calibrate_trust runs/dev30v2)
+    w0: 3.36
+    w1: 1.0                 # chưa hiệu chỉnh: dev không có chứng thực độc lập (n luôn 0)
+    w2: 2.82
+    w3: 2.19
     tau_days: 30
   trust_ranking:
-    enabled: false          # bật sau khi việc 12 hiệu chỉnh trọng số
+    enabled: true           # bật từ việc 12 (05/12): dev, test không đổi kết quả truy xuất nào
     lambda: 0.7
   # Việc 9: inline = xử lý hàng đợi ngay sau mỗi lần ghi (test, thí nghiệm; tất định).
   # background = đường đồng bộ chỉ xếp job; chạy `python -m memgate.worker --store ...` (hoặc api --with-worker).
