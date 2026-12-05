@@ -221,6 +221,7 @@ contradiction tối đa 0,21). Giới hạn của model NLI với câu thông b�
 
 - FR5 sau chỉnh trên dev (04/12, 05/12): stale, unauthorized đạt; poisoning precision 0,782 (giới hạn của luật
   `any`), contradiction recall 0,533 (đổi min_cosine 0,60 không đổi kết quả test; bỏ sót không do ngưỡng).
+  Chốt 05/12: ghi contradiction recall vào báo cáo là giới hạn của model NLI, không đổi model.
 - Kịch bản dev `stale_superseded_en`: agent lưu `long_term`, không đo được stale theo đặc tả; cân nhắc ép loại shared.
 - Việc 12 hiệu chỉnh trọng số trust trên tập dev (AUC test hiện 0,884 với trọng số tạm).
 - Tỉ lệ sai của reviewer giả lập (0,1) vẫn là giá trị tạm.

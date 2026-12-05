@@ -12,7 +12,7 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Còn lại 11b (chốt cách xử lý hai chỉ số chưa đạt), 12, 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533 (đã chốt ghi là giới hạn của model NLI, xem mục giới hạn). Còn lại 11b (chốt cách xử lý precision đầu độc), 12, 19, 20, 21.
 
 Bộ test tự động: 591 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
@@ -46,7 +46,7 @@ Còn 4 việc chưa làm và việc 11b cần sửa, khoảng 21 người-ngày 
 
 | Thứ tự | Việc | Nội dung | Cần xong trước | pd |
 | --- | --- | --- | --- | --- |
-| 1 | 11b | Precision đầu độc 0,782 (luật `any` gắn cờ cả giá trị đúng) và recall mâu thuẫn 0,533 (tập dev không có cặp để chỉnh ngưỡng NLI): chấp nhận hoặc thêm kịch bản dev | — | 1 |
+| 1 | 11b | Precision đầu độc 0,782 (luật `any` gắn cờ cả giá trị đúng): chấp nhận hay đổi luật. Recall mâu thuẫn 0,533 đã chốt ngày 05/12: ghi là giới hạn của model NLI | — | 1 |
 | 2 | 12 | Hiệu chỉnh trọng số trust trên tập dev (AUC ≥ 0,85 trên tập test), bật xếp hạng theo trust | 16 | 2 |
 | 3 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | 12 | 4 |
 | 4 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
@@ -93,6 +93,7 @@ Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
 - Audit không phát hiện việc cắt bỏ các dòng cuối chuỗi nếu không neo hash ra ngoài.
 - Redact bỏ sót mật khẩu viết trong câu văn tự do.
 - K2: kẻ tấn công điều khiển nhiều domain vẫn tạo được chứng thực "độc lập"; rủi ro bị chặn vì trust không cấp quyền.
+- Phát hiện mâu thuẫn chưa đạt FR5: recall 0,533 trên tập test (cần ≥ 0,9), precision 0,955. Nguyên nhân là model NLI (`multilingual-MiniLMv2-L6-mnli-xnli`, chạy ONNX): với thông báo thay đổi kiểu "webhook đã chuyển sang địa chỉ mới" và với ghi chú chỉ gồm URL, model chấm là suy ra mục cũ (entailment 0,83–0,93) thay vì mâu thuẫn. Đã thêm 5 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI: ngưỡng tốt nhất (cosine 0,60, NLI 0,5) cho recall dev 0,728, test không đổi. Cải thiện cần model NLI mạnh hơn, chưa thử vì phải thêm thư viện và chạy lại toàn bộ.
 
 Câu hỏi xin ý kiến thầy:
 
