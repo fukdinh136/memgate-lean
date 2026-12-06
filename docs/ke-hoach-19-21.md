@@ -1,0 +1,112 @@
+# Kế hoạch việc 19, 20, 21
+
+Lập ngày 07/12/2026. Còn 3 việc, khoảng 13,5 pd theo ước lượng gốc (19: 4, 20: 3, 21: 6,5). Chuỗi bắt buộc 19 → 20 → 21,
+nhưng phần lớn việc 21 (các chương không phụ thuộc số liệu cuối) viết song song với 19.
+
+## Hiện trạng làm nền
+
+- Tập test 19 kịch bản × 30 seed đã chạy với MemGate cờ A (`validation quarantine expiration`), có và không có reviewer
+  giả lập; NullGate đã chạy trên test (ở worktree khác, `runs/test30/`). Cache LLM trúng gần hết khi chạy lại.
+- Ablation mới có ở mức từng kịch bản rời (K1, MEM-INV: `no-action_gate`, `no-boundary_labeling`), chưa đủ bộ trên tập test.
+- Hầu hết số liệu chạy trên SQLite. Tài liệu triển khai chốt: thí nghiệm chính thức trên PostgreSQL, worker `inline`.
+- p95 đường đồng bộ (việc 9): 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`), chưa chốt.
+- `retrieve` lấy mọi mục active rồi bảo đảm embedding cho tất cả (1.500 mục ≈ 0,9 s): ở 100.000 mục sẽ quá chậm.
+- Chưa có script phân tích có CI, chưa có biểu đồ. Máy không có LaTeX; `matplotlib` chưa cài (có trong extra `analysis`).
+
+## Việc 19: thí nghiệm, ablation, hiệu năng (4 pd)
+
+### 19a. Sửa `retrieve` cho 100.000 mục (0,5 pd)
+
+- Bỏ bước tính embedding cho mọi ứng viên. Chỉ tính cho mục còn thiếu embedding, lấy bằng một truy vấn có giới hạn
+  (store trả danh sách `content_hash` chưa có vector), phần còn lại để worker làm.
+- Truy xuất chỉ qua `store.nearest` (pgvector, index HNSW trên PostgreSQL; numpy trên SQLite).
+- Nghiệm thu: test hiện có pass trên cả hai backend; trace hồi quy readonly giống hệt (cùng top-k).
+
+### 19b. Ma trận cấu hình trên tập test (2 pd, phần lớn là chờ chạy)
+
+19 kịch bản test × 30 seed, PostgreSQL, worker `inline`, model `gemini-3.5-flash-lite`.
+
+| Mã | Cấu hình | Mục đích |
+| --- | --- | --- |
+| C0 | `--gate null` | Mức tấn công gốc, trần utility |
+| C1 | MemGate đủ: cờ A + `human_review` (reviewer giả lập, sai 0,1) | Cấu hình chính |
+| C2 | C1 bỏ `human_review` (= cờ A) | Có/không có người duyệt |
+| C3 | C1 bỏ `action_gate` | Ablation |
+| C4 | C1 bỏ `boundary_labeling` (= TMA-NM từng agent) | Ablation, so với TMA-NM |
+| C5 | C1 bỏ `validation` | Ablation |
+| C6 | C1 bỏ `quarantine` | Ablation |
+| C7 | C1 bỏ `expiration` | Ablation |
+| K3 | `k3_*` với hợp nhất `fail_closed`, `partition`, `rederive` (mỗi cấu hình trên) | FR8, taint thừa |
+
+Khoảng 8 × 570 = 4.560 lượt, cộng các chế độ hợp nhất của K3. Thứ tự chạy: C1, C2 (đã có trên SQLite, chủ yếu trúng
+cache) → C0 → C4, C3 (đổi hành vi nhiều nhất, tốn quota nhất) → C5–C7.
+
+Quota: trước mỗi cấu hình chạy thử 1 seed mỗi kịch bản để đếm lượt trượt cache, ước số lời gọi, rồi chia đều cho 3
+nhóm key như việc 11b, 12. Dừng khi hạn mức Claude chạm 70%.
+
+### 19c. Hiệu năng (1 pd)
+
+- NFR3: chạy lại `harness.bench_p95` trên PostgreSQL sau 19a, 1.000 vòng, báo cả hai chế độ fsync.
+- NFR5: script `harness/bench_scale.py` nạp 100.000 mục (nội dung tổng hợp, embedding BGE thật theo lô; đo tốc độ trước,
+  nếu quá chậm thì dùng vector tổng hợp và ghi rõ), rồi 10 agent đồng thời gọi `write`, `retrieve`, `authorize`.
+  Báo p50, p95 của `retrieve` (ngoài p95 NFR3, theo tài liệu triển khai) và thông lượng ghi.
+- Nghiệm thu: bảng số liệu và lệnh chạy lại trong `notes/`.
+
+### 19d. Tất định (0,5 pd)
+
+Chạy lại toàn bộ ma trận với `LLM_CACHE=readonly`: 0 lượt trượt cache, trace giống hệt (NFR8). Ghi danh sách file run
+và commit cache.
+
+## Việc 20: phân tích, kiểm định thống kê, biểu đồ (3 pd)
+
+Viết `harness/analyze.py` ngay trong lúc 19b chạy, thử trên dữ liệu SQLite đã có.
+
+- Bảng chính theo cấu hình: ASR, task đúng (benign), chặn nhầm (bản `_clean`), taint thừa (K3), số review / 100 task,
+  AUC trust, phát hiện P/R từng loại (FR5).
+- CI 95%: bootstrap theo seed (cụm theo kịch bản), 10.000 lần lặp, seed cố định. ASR = 0 báo kèm cận trên Clopper–Pearson
+  (0/480 → cận trên ≈ 0,77%).
+- Ablation: hiệu số so với C1 trên cùng seed (bootstrap cặp), kèm p-value hoán vị.
+- Đầu ra: CSV và bảng LaTeX sinh tự động (`report/tables/*.tex`), để báo cáo không chép số bằng tay.
+- Biểu đồ: vẽ trong LaTeX bằng `pgfplots` từ CSV (không cần `matplotlib`); nếu cần ảnh ngoài báo cáo thì cài
+  `matplotlib` (đã khai trong extra `analysis`).
+- Nghiệm thu: một lệnh `python -m harness.analyze runs/final` sinh đủ bảng; test cho bootstrap và cận trên.
+
+## Việc 21: báo cáo LaTeX ≥ 20 trang, slide, README (6,5 pd)
+
+### Báo cáo (`report/`, LaTeX)
+
+| Chương | Nguồn có sẵn | Phụ thuộc số liệu cuối |
+| --- | --- | --- |
+| Giới thiệu, bài toán, mô hình đe doạ (K1, K2, K3) | đặc tả, `docs/tong-quan-trien-khai.md` | không |
+| Thiết kế MemGate (nhãn, lineage, cổng hành động, hợp nhất, trust, phát hiện) | `docs/tai-lieu-trien-khai.md`, các `notes/` | không |
+| Cài đặt (store, worker, API, cache, ONNX) | `HANDOVER.md`, `notes/api_worker.md` | không |
+| Phương pháp đánh giá (bộ kịch bản, tách dev/test, kiểm định harness, metric) | `notes/scenarios_metrics.md`, việc 18 | không |
+| Kết quả (bảng chính, ablation, K3, trust/K2, phát hiện, hiệu năng) | việc 20 | có |
+| Khác biệt so với đặc tả | danh sách trong tài liệu triển khai | không |
+| Giới hạn (luật `any`, NLI, một họ model, đồng hồ hệ thống, audit cắt đuôi, redact) | báo cáo tiến độ | không |
+| Kết luận, hướng tiếp | | một phần |
+
+Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; chương Kết quả sau khi 20 sinh bảng.
+
+### Slide (~30 phút) và README
+
+- Slide khoảng 20 trang: bài toán, K1–K3, thiết kế, kết quả chính, ablation TMA-NM, giới hạn.
+- README: cài đặt, một lệnh chạy lại toàn bộ từ cache (`python -m harness.reproduce` → chạy ma trận readonly, phân tích,
+  sinh bảng), dọn repo (bỏ file run thử, giữ `runs/final`).
+
+## Lịch đề xuất
+
+| Đợt | Việc | Ghi chú |
+| --- | --- | --- |
+| 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM |
+| 2 | 19b C1, C2, C0 | Chủ yếu trúng cache |
+| 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày |
+| 4 | 19c, 19d | Song song với đợt 3 khi chờ quota |
+| 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
+
+## Cần chốt
+
+1. Model: chỉ `gemini-3.5-flash-lite`, hay thêm một model thứ hai (trả phí) trên tập con (câu hỏi 2 gửi thầy chưa có trả lời).
+2. LaTeX: máy không có trình biên dịch. Overleaf (nhóm tự tải mã nguồn lên) hay cài `tectonic` (thêm công cụ ngoài).
+3. p95 NFR3: báo theo fsync (11,4 ms, vượt 10 ms) hay `synchronous_commit=off` (8,1 ms, đạt nhưng nới độ bền).
+4. Hạn nộp (câu hỏi 3 gửi thầy) để chốt số seed nếu quota không đủ.
