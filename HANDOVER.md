@@ -29,7 +29,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   set LLM_CACHE=readwrite
   set MEMGATE_EMBED_MODEL=          :: để trống = BGE (mặc định); =hash để dùng embedding băm
   ```
-- `python -m pytest -q` phải ra **596 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
+- `python -m pytest -q` phải ra **613 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
 - LLM: Gemini `gemini-3.5-flash-lite` (config `configs/default.yaml`), cache SQLite `.cache/llm.sqlite` (có trong git).
   Gói miễn phí ~500 lời gọi/ngày/project, reset 15:00 giờ VN. Nhiều key: `secrets/gemini_keys.txt` (mỗi dòng
   một key, mỗi key một project), `harness/llm.py` tự xoay vòng, bỏ qua key hết quota/403.
@@ -104,13 +104,15 @@ hành động (cổng chỉ xét nguồn T).
   L2 chọn bằng kiểm định chéo theo kịch bản): w0 3,36, w1 1 (chưa hiệu chỉnh, dev không có chứng thực), w2 2,82, w3 2,19.
   `trust_ranking` bật mặc định: dev, test không đổi lần truy xuất nào; test AUC 0,893, ASR 0/480. Chi tiết mục
   "Việc 12" trong `notes/scenarios_metrics.md`.
-- **Chưa làm:** 19, 20, 21.
-- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596); hồi quy readonly 42/42 trace giống hệt.
+- **19–21, đợt 1 xong 07/12** (kế hoạch và trạng thái: `docs/ke-hoach-19-21.md`): 19a `retrieve` chỉ embed mục
+  thiếu vector, hồi quy readonly test 570/570 dòng giống; 20 khung `harness/analyze.py`; 21 khung `report/`, chương
+  Thiết kế, Cài đặt. **Còn:** đợt 2–5 (ma trận cấu hình 19b, hiệu năng 19c, tất định 19d, bảng và biểu đồ, các chương còn lại).
+- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 fsync 11,4 ms hay `synchronous_commit=off` 8,1 ms; danh sách lệnh thực thi workspace).
 
 ## 6. Việc ngay tiếp theo
 
-1. 11b đã chốt (hai chỉ số chưa đạt ghi vào phần giới hạn); việc 12 xong (trọng số hiệu chỉnh, xếp hạng bật). Việc 19: sửa `retrieve` (đang tính embedding mọi mục active, 1500 mục ~0,9 s) trước khi đo 100.000 mục.
+1. Đợt 2 của `docs/ke-hoach-19-21.md`: 19b C1, C2, C0 trên PostgreSQL (chủ yếu trúng cache). Trước đó cần chốt 4 điểm ở mục "Cần chốt" của kế hoạch.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,60 trước NLI, chỉnh trên dev 05/12),
    độc lập theo nguyên văn 7.2, trust score 7.3 (trọng số hiệu chỉnh ở việc 12), chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.

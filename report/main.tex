@@ -1,0 +1,46 @@
+% Báo cáo MemGate (Nhóm 12), việc 21. Biên dịch bằng pdfLaTeX (Overleaf mặc định) hoặc tectonic:
+%   pdflatex main && pdflatex main
+% Bảng số liệu trong tables/ do harness/analyze.py sinh (python -m harness.analyze runs/final --out report/tables);
+% không sửa tay.
+\documentclass[12pt,a4paper]{report}
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+% listings với pdfLaTeX không nhận ký tự UTF-8 nhiều byte: chỉ đặt mã ASCII trong lstlisting.
+\lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible, frame=single}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\U}{\mathsf{U}}
+\newcommand{\A}{\mathsf{A}}
+\newcommand{\T}{\mathsf{T}}
+
+\title{MemGate: kiểm soát nguồn gốc cho memory dùng chung của hệ nhiều agent LLM\\[1ex]
+       \large Báo cáo đồ án, Nhóm 12}
+\author{Nhóm 12}
+\date{12/2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\input{chapters/gioi-thieu}
+\input{chapters/thiet-ke}
+\input{chapters/cai-dat}
+\input{chapters/danh-gia}
+\input{chapters/ket-qua}
+\input{chapters/khac-biet}
+\input{chapters/gioi-han}
+\input{chapters/ket-luan}
+
+\end{document}

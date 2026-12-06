@@ -172,6 +172,19 @@ def test_nearest_ranks_by_cosine_and_respects_filters(store):
     assert store.nearest("khác", q, ["team"]) == []
 
 
+def test_unembedded_versions_lists_only_missing_vectors_with_same_filters(store):
+    _, a = item_with_version(store, "có vector", Label.A)
+    _, b = item_with_version(store, "thiếu vector", Label.A)
+    _, u = item_with_version(store, "thiếu, nhãn U", Label.U)
+    with store.transaction():
+        store.put_embeddings("m", {a.content_hash: unit(1, 0).tobytes()})
+    assert [v.content for v in store.unembedded_versions("m", ["team"])] == ["thiếu vector", "thiếu, nhãn U"]
+    assert [v.content for v in store.unembedded_versions("m", ["team"], Label.A)] == ["thiếu vector"]
+    assert len(store.unembedded_versions("khác", ["team"])) == 3          # vector theo từng model
+    assert store.unembedded_versions("m", ["private"], agent="a") == []
+    assert store.unembedded_versions("m", []) == []
+
+
 def test_embedding_roundtrip_is_exact_float32(store):
     vec = unit(0.123456789, -2.5, 1e-7, 3.0)
     with store.transaction():

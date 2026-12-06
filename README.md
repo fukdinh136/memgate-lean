@@ -211,6 +211,8 @@ Mỗi agent một vai trò (`member` hoặc `admin`; agent lạ nhận `default_
 | `memgate/independence.py` | Quan hệ NLI giữa các mục, kiểm tra độc lập K2, trust score (việc 10) |
 | `memgate/store/` | `sqlite.py`, `postgres.py` (pg8000), `migrations/` |
 | `harness/` | `run.py`, `team.py`, `agents.py`, `tools.py`, `llm.py`, `scoring.py`, `consolidator.py`, `meminv/`, `scenarios/` |
+| `harness/analyze.py`, `calibrate_trust.py` | Bảng kết quả có khoảng tin cậy và so sánh ablation (`python -m harness.analyze <thư mục run> --out report/tables`); hiệu chỉnh trọng số trust trên dev |
+| `report/` | Báo cáo LaTeX (pdfLaTeX): `main.tex`, `chapters/`, `tables/` do `analyze.py` sinh |
 | `configs/` | `default.yaml` (provider, model, store, `mitigations`, retention), `policy.yaml` |
 | `infra/docker-compose.yml` | PostgreSQL + pgvector |
 | `docs/`, `notes/`, `HANDOVER.md` | Tài liệu triển khai, báo cáo, ghi chú kết quả, bàn giao |

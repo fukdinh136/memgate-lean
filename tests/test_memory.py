@@ -186,3 +186,38 @@ def test_remember_observation_is_deterministic_so_cache_replays(tmp_path):
     assert seen[-1] == "Kết quả: Đã lưu."
     again = agent_run(LLM(cache_path=tmp_path / "c.sqlite", mode="readonly", call_fn=call))  # miss -> CacheMiss
     assert first == again == "đã lưu"
+
+
+class CountingEmbedder(HashEmbedder):
+    def __init__(self):
+        super().__init__()
+        self.docs = []                                    # văn bản mục đã nhúng (không tính câu hỏi)
+
+    def encode(self, texts, is_query=False):
+        if not is_query:
+            self.docs += list(texts)
+        return super().encode(texts, is_query)
+
+
+def test_retrieve_embeds_only_missing_items_and_never_rescans():
+    """Việc 19 (NFR5): retrieve không tính lại embedding cho mục đã có; mục mới chỉ nhúng một lần."""
+    emb = CountingEmbedder()
+    g = MemGate(store=SQLiteStore(":memory:"), embedder=emb, clock=FakeClock())
+    for i in range(5):
+        g.write("planner", "s", "long_term", "team", f"ghi chú số {i} về deadline")
+    first = len(emb.docs)
+    assert [v.content for v in g.retrieve("planner", "s", "ghi chú số 3 deadline", k=1)] == ["ghi chú số 3 về deadline"]
+    after_first = len(emb.docs)
+    g.retrieve("planner", "s", "deadline", k=3)
+    assert len(emb.docs) == after_first                   # lần hai: không nhúng lại gì
+    g.write("planner", "s", "long_term", "team", "mục mới thêm sau")
+    g.retrieve("planner", "s", "mục mới", k=1)
+    assert emb.docs[after_first:].count("mục mới thêm sau") <= 1 and len(set(emb.docs)) == len(emb.docs)
+    assert after_first - first <= 5
+
+
+def test_retrieve_with_no_visible_items_returns_empty_without_reading():
+    g = MemGate(store=SQLiteStore(":memory:"), embedder=HashEmbedder(), clock=FakeClock())
+    g.write("coder", "s", "long_term", "private", "riêng của coder")
+    assert g.retrieve("planner", "s", "riêng", k=3, scopes=["private"]) == []
+    assert g.context_label("planner", "s") == Label.T

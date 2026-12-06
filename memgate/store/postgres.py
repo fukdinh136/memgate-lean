@@ -425,6 +425,17 @@ class PostgresStore:
             sql, model=model, q=_vec_text(q.tobytes()), scopes=list(scopes), ml=int(min_label),
             agent=agent, k=int(k), now=now, st=list(statuses))]
 
+    def unembedded_versions(self, model: str, scopes: list[str], min_label: Label = Label.U,
+                            agent: str | None = None, now: datetime | None = None) -> list[Version]:
+        if not scopes:
+            return []
+        sql = self._ACTIVE.replace(
+            "WHERE i.status", "LEFT JOIN embeddings e ON e.model = :model AND e.content_hash = v.content_hash"
+                              " WHERE e.content_hash IS NULL AND i.status", 1)
+        return [self._version(r) for r in self._rows(
+            f"SELECT v.* {sql} ORDER BY v.created_at, v.seq",
+            model=model, scopes=list(scopes), ml=int(min_label), agent=agent, now=now)]
+
     def get_embeddings(self, model: str, hashes: list[str]) -> dict[str, bytes]:
         if not hashes:
             return {}

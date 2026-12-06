@@ -98,11 +98,21 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 
 | Đợt | Việc | Ghi chú |
 | --- | --- | --- |
-| 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM |
+| 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM. **Xong 07/12** |
 | 2 | 19b C1, C2, C0 | Chủ yếu trúng cache |
 | 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày |
 | 4 | 19c, 19d | Song song với đợt 3 khi chờ quota |
 | 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
+
+## Trạng thái
+
+- **Đợt 1 xong 07/12.** 19a: `retrieve` chỉ embed mục còn thiếu vector (`store.unembedded_versions`, cùng bộ lọc với
+  `nearest`), không còn quét mọi mục active; hồi quy readonly tập test (19 kịch bản × 30 seed, cờ A, xếp hạng trust bật)
+  570/570 dòng giống `runs/test12_on` sau khi bỏ id ngẫu nhiên, thứ tự `roots` và trust phụ thuộc đồng hồ hệ thống;
+  không miss cache. 20: `harness/analyze.py` (Clopper–Pearson, bootstrap phân tầng theo kịch bản, AUC Mann–Whitney,
+  so sánh cặp có p hoán vị đổi dấu, xuất `main.csv`, `main.tex`, `ablation.csv`); chưa có biểu đồ. 21: khung
+  `report/` (pdfLaTeX), chương Thiết kế và Cài đặt viết xong, các chương còn lại là khung có ghi chú nội dung.
+- Lưu ý cho đợt 2: dòng kết quả không ghi cấu hình trust, nên mỗi thư mục kết quả cuối chỉ chạy một cấu hình.
 
 ## Cần chốt
 

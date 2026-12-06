@@ -274,10 +274,12 @@ class MemGate:
             detect.on_policy_deny(self, agent)
         # Mục private của agent khác do store lọc (owner), policy không ghi đè được.
         now = self._now_filter()
-        cands = self.store.active_versions(allowed, min_label, agent=agent, now=now)
-        if not cands or k <= 0:
+        if k <= 0:
             return []
-        self._embeddings(cands)          # bảo đảm mọi ứng viên có embedding trước khi tìm
+        # Việc 19: không quét mọi mục active (100.000 mục, NFR5). Chỉ tính embedding cho ứng viên còn thiếu
+        # (worker background thường đã tính trước), rồi tìm top-k trong store.
+        if missing := self.store.unembedded_versions(self.embedder.name, allowed, min_label, agent=agent, now=now):
+            self._embeddings(missing)
         q = self.embedder.encode([query], is_query=True)[0]
         # pgvector (<=>) trên PostgreSQL, numpy trên SQLite. Kết hợp trust score (luồng truy xuất bước 2) chỉ khi bật
         # trust_ranking (mặc định bật từ việc 12).
@@ -287,6 +289,8 @@ class MemGate:
             hits = independence.rerank(self, pool, cos, k)
         else:
             hits = self.store.nearest(self.embedder.name, q, allowed, min_label, agent=agent, k=k, now=now)
+        if not hits:
+            return []
         ctx = self.context(agent, session)
         with self.store.transaction():
             for v in hits:

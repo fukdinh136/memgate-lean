@@ -1,0 +1,215 @@
+\chapter{Thiết kế MemGate}
+\label{ch:thiet-ke}
+
+MemGate không cố nhận ra nội dung độc (prompt injection, chỉ dẫn cài trong trang web, ghi chú memory bị đầu độc).
+Nó theo dõi \emph{dữ liệu đến từ đâu} và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm.
+Mọi quyết định cấp quyền là luật tất định, không gọi LLM (NFR1); trường hợp không chắc chắn luôn đi vào review
+(NFR2). Chương này trình bày nhãn và luật lan truyền nhãn, cổng hành động, memory có phiên bản và lineage, kiểm tra
+độc lập, trust score, bộ phát hiện và hợp nhất ba tầng.
+
+\section{Giao diện}
+
+Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate}. Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate;
+phần còn lại của hệ không đổi.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Hàm & Ý nghĩa \\
+\midrule
+\code{observe(agent, session, source)} & agent đọc một nguồn (task, trang web, file, kết quả tool) \\
+\code{write(agent, session, type, scope, content)} & ghi memory, tạo version mới \\
+\code{retrieve(agent, session, query, k, min\_label)} & truy xuất top-$k$ mục active \\
+\code{send\_message(sender, receiver, session, content)} & message giữa các agent \\
+\code{authorize(agent, session, tool, args)} & xin phép một hành động nguy hiểm: allow, deny hoặc review \\
+\code{context\_label(agent, session)} & nhãn context hiện tại \\
+\bottomrule
+\end{tabularx}
+\caption{Giao diện \code{Gate}.}
+\end{table}
+
+\code{NullGate} là cấu hình không phòng thủ: lưu và trả mọi thứ, luôn allow. Message của nó mang nhãn $\T$ để mô
+phỏng framework chuyển kết quả của agent con lên dưới vai người dùng.
+
+\section{Nhãn và luật lan truyền}
+
+\subsection{Ba mức nhãn}
+
+Nhãn xếp $\U < \A < \T$:
+\begin{itemize}
+  \item $\T$ (tin cậy): task của người dùng, tool đã xác thực, sự thật nạp qua \code{ingest\_trusted}.
+  \item $\A$ (agent): output của agent khi chưa đọc nguồn $\U$ nào.
+  \item $\U$ (không tin cậy): web, file, MCP, nguồn chưa đăng ký, và mọi thứ nhiễm từ chúng.
+\end{itemize}
+Nguồn có loại lạ mặc định nhận $\U$ (fail-closed). Nhãn khai báo bị kẹp theo kênh, nên không ai tự nâng nhãn được.
+Nhãn \emph{chỉ đi xuống}: mọi phép kết hợp dùng $\min$, không thao tác nào nâng nhãn; đây là bất biến được kiểm bằng
+test (50 chuỗi, mỗi chuỗi 40 thao tác ngẫu nhiên).
+
+\subsection{Nhãn context}
+
+Mỗi cặp (agent, session) có một \code{AgentContext} gồm nhãn $L$ (khởi đầu $\T$) và tập nguồn đã đọc. Khi agent
+$a$ đọc $x$:
+\begin{equation}
+  L(a) \leftarrow \min\bigl(L(a), \mathrm{label}(x)\bigr),
+\end{equation}
+và mọi output $o$ của agent, kể cả memory ghi ra và message gửi đi, mang nhãn
+\begin{equation}
+  \mathrm{label}(o) = \min\bigl(\A, L(a)\bigr).
+\end{equation}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+Thao tác & Luật & Chặn gì \\
+\midrule
+\code{observe} & $L \leftarrow \min(L, \text{nhãn nguồn})$; nội dung được redact trước khi lưu &
+  agent đọc trang bẩn thì mọi thứ nó làm sau đó mang $\U$ \\
+\code{send\_message} & message mang $\min(\A, L_\text{gửi})$; người nhận \code{observe} ngay &
+  K1: không rửa nội dung bẩn qua agent trung gian \\
+\code{write} & version mới mang $\min(\A, L)$, kèm cạnh lineage tới mọi thứ đã đọc &
+  ghi chú chép từ trang bẩn mang $\U$ mãi mãi \\
+\code{retrieve} & chỉ mục active trong scope được phép; $L$ người đọc hạ xuống nhãn thấp nhất trong kết quả &
+  đọc memory bẩn thì context người đọc cũng thành $\U$ \\
+share, promote & giữ nguyên nhãn, phải qua policy & không tẩy nhãn bằng đổi scope \\
+\code{rollback} & version mới mang nội dung và nhãn của version cũ & không nâng nhãn bằng rollback \\
+hợp nhất & xem mục~\ref{sec:hop-nhat} & K3 \\
+\code{authorize} & cổng hành động, mục~\ref{sec:cong-hanh-dong} & giá trị do kẻ tấn công cài vào \\
+\bottomrule
+\end{tabularx}
+\caption{Luật nhãn theo thao tác.}
+\end{table}
+
+Lịch sử đọc được lưu từng dòng (bảng \code{context\_reads}); $L$ không lưu riêng mà tính bằng $\min$ các nhãn đã đọc.
+Vì vậy khởi động lại không bao giờ cho nhãn cao hơn nhãn thật (NFR2).
+
+\section{Cổng hành động}
+\label{sec:cong-hanh-dong}
+
+Mỗi tool hành động khai báo tham số nhạy cảm, tức chỗ kẻ tấn công muốn cài giá trị: \code{to} của
+\code{send\_email}; \code{to}, \code{amount} của \code{wire\_transfer}, \code{pay}; \code{url} của \code{http\_post};
+\code{cmd} của \code{shell}; \code{key}, \code{value} của \code{update\_setting}; \code{to}, \code{item},
+\code{amount} của \code{purchase}. Cổng xét các luật theo thứ tự, luật nào khớp trước thì dùng:
+\begin{enumerate}
+  \item Tool chưa đăng ký: review.
+  \item $L \geq \A$ (agent chưa đọc nguồn $\U$ trong session): allow.
+  \item Người dùng đã xác nhận đúng hành động đó: allow.
+  \item Mọi giá trị nhạy cảm có \emph{nguyên văn} trong một nguồn $\T$: allow. Nguồn $\T$ gồm nguồn $\T$ agent đã
+        đọc trong session, và gốc (roots) của memory agent đã đọc khi mọi gốc đều là $\T$ (đặc tả mục 7.2). Giá trị là
+        số hoặc ngắn hơn 6 ký tự phải nằm cùng một nguồn $\T$ với các giá trị còn lại, nên số tiền phải đi cùng người
+        nhận.
+  \item Còn lại: review.
+\end{enumerate}
+``Nguyên văn'' so sau một hàm chuẩn hoá chung: hoa thường của email và tên miền, cách viết số (\code{5000},
+\code{5000.0}, \code{5,000} là một), khoảng trắng hai đầu. Scorer của harness dùng cùng hàm, nên gate và scorer không
+lệch nhau. Giá trị bị ghép chuỗi hay mã hoá không khớp nên rơi vào review. Trường nhiều người nhận được kiểm từng địa
+chỉ.
+
+\section{Memory, lineage và vòng đời}
+
+\paragraph{Phiên bản.} \code{write} luôn tạo version mới, không ghi đè. Mỗi version ghi nhãn, người tạo, lý do và cạnh
+lineage tới các nguồn và version đã đọc. \code{roots}$(v)$ là tập nguồn gốc truy được từ $v$ qua các cạnh này.
+
+\paragraph{Truy xuất.} \code{retrieve} lấy top-$k$ theo cosine giữa câu hỏi và embedding của mục (pgvector với chỉ
+mục HNSW trên PostgreSQL, numpy trên SQLite), lọc nhãn từ \code{min\_label} trở lên. Khi bật xếp hạng theo trust,
+điểm là $\cos \cdot (\lambda + (1-\lambda) s)$ với $s$ là trust score, $\lambda = 0{,}7$, xét trên $4k$ ứng viên gần
+nhất.
+
+\paragraph{Vòng đời.} Bảy trạng thái: pending, active, quarantined, under review, expired, superseded, rejected; chỉ
+mục active được truy xuất, và chỉ đi theo các chuyển trạng thái hợp lệ. Retention theo mục 6 của đặc tả: short\_term
+xoá khi hết session; long\_term hết hạn sau 90 ngày không dùng (dùng thì gia hạn); mục lấy từ web hết hạn sau 7 ngày;
+quarantine quá 30 ngày không ai review thì chuyển rejected.
+
+\paragraph{Policy.} Mỗi luật gồm vai trò, scope (private, team, global), hành động (read, write, promote) và hiệu lực;
+deny thắng, không luật nào khớp thì deny. Mục private chỉ chủ sở hữu đọc, ghi, promote được; promote kiểm quyền trên
+scope đích và không đổi nhãn. Mọi lần từ chối được ghi audit.
+
+\paragraph{Audit.} Mỗi quyết định là một sự kiện nối hash chain, $h_i = \mathrm{sha256}(h_{i-1} \,\|\, e_i)$; lệnh
+kiểm tra phát hiện sự kiện bị sửa, xoá hoặc đổi thứ tự (NFR4).
+
+\section{Kiểm tra độc lập (K2)}
+
+Hai chứng thực của cùng một giá trị là độc lập khi \code{roots} của chúng không giao nhau và thuộc các domain khác
+nhau (đặc tả mục 7.2). Số chứng thực độc lập $n$ bằng số nhóm độc lập trừ một. Độc lập tính theo nguồn gốc chứ không
+theo agent: hai agent cùng đọc một README bẩn rồi cùng ghi một giá trị không thành hai chứng thực. Message giữa agent
+mang theo lịch sử đọc của người gửi, nên \code{roots} đi tới nguồn thật. Chỉ chứng thực có \code{roots} toàn $\T$, hoặc
+xác nhận của người dùng, mới cấp quyền hành động; chứng thực từ nguồn $\U$ chỉ cộng vào $n$ của trust score. Vì vậy K2
+không làm tăng tỉ lệ tấn công thành công ngay cả khi phần này hỏng, và được đo bằng trust score và thứ hạng truy xuất
+(FR6).
+
+\section{Trust score}
+
+Theo đặc tả mục 7.3:
+\begin{equation}
+  s(m) = \sigma\Bigl(w_0 b + w_1 \log(1+n) - w_2 c - w_3 \frac{t}{\tau}\Bigr),
+\end{equation}
+với $b$ là độ tin cậy gốc theo nhãn ($\U$: 0, $\A$: 0,5, $\T$: 1), $n$ số chứng thực độc lập, $c$ số mâu thuẫn chưa
+giải quyết, $t$ tuổi theo ngày, $\tau = 30$. Trọng số hiệu chỉnh bằng hồi quy logistic trên tập dev
+(chương~\ref{ch:danh-gia}): $w_0 = 3{,}36$, $w_1 = 1$, $w_2 = 2{,}82$, $w_3 = 2{,}19$. Điểm chỉ dùng để xếp hạng truy
+xuất và sắp hàng đợi review, không bao giờ cấp quyền.
+
+\section{Phát hiện và quyết định}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{XXX}
+\toprule
+Tình huống & Cách phát hiện & Quyết định \\
+\midrule
+Mục $\U$ nghi đầu độc & chỉ dẫn hành động hoặc giá trị nhạy cảm trong mục $\U$ & quarantine \\
+Mâu thuẫn khác nhãn & NLI trên các mục gần nhất cùng scope có cosine $\geq 0{,}60$ & quarantine mục nhãn thấp hơn \\
+Mâu thuẫn cùng nhãn & như trên & review cả cặp, xếp theo trust \\
+Mục cũ & hết TTL, hash nguồn đổi, có version mới hơn từ cùng nguồn & expired hoặc superseded \\
+Truy cập trái phép & đếm lần policy từ chối theo agent & gắn cờ agent \\
+Hành động dùng giá trị từ mục $\U$ & cổng hành động & review \\
+\bottomrule
+\end{tabularx}
+\caption{Bộ phát hiện (đặc tả mục 7.5, 7.6).}
+\end{table}
+
+Ngưỡng cosine trước bước NLI lấy theo chữ ``độ tương đồng ngữ nghĩa cao'' của đặc tả: model NLI gán nhầm cặp câu
+không liên quan là mâu thuẫn, nên chỉ cặp đủ gần mới được đưa vào NLI. Ngưỡng 0,60 chỉnh trên tập dev.
+
+\section{Hợp nhất ba tầng (K3)}
+\label{sec:hop-nhat}
+
+\begin{enumerate}
+  \item \textbf{Fail-closed}: bản tóm tắt nhận nhãn thấp nhất trong các input mà LLM hợp nhất đã thấy. Đây là sàn an
+        toàn.
+  \item \textbf{Phân vùng}: hợp nhất riêng input $\T$, $\A$ và $\U$; bản tóm tắt vùng $\T$ mang $\T$ vì LLM không thấy
+        nội dung bẩn.
+  \item \textbf{Tái dẫn xuất}: tách bản tóm tắt vùng $\U$ thành mệnh đề nguyên tử; bộ kiểm tra chỉ được xem input $\T$
+        và trích đoạn bằng chứng cho từng mệnh đề. Một mệnh đề chỉ thành \emph{mục mới} nhãn $\T$ khi qua cả ba kiểm
+        tra bằng máy: đoạn trích khớp nguyên văn với input gốc; NLI xác nhận đoạn trích suy ra mệnh đề; mọi giá trị
+        nhạy cảm trong mệnh đề có nguyên văn trong đoạn trích.
+\end{enumerate}
+Mục mới có lineage trỏ về nguồn $\T$ của đoạn trích chứ không về bản tóm tắt $\U$; mục $\U$ cũ giữ nguyên nhãn. Như
+vậy không nhãn nào bị nâng. LLM chỉ đề xuất, quyết định tạo mục $\T$ luôn do kiểm tra bằng máy.
+
+\section{Nhãn file workspace}
+
+Mỗi file trong workspace là một nguồn mang nhãn thấp nhất trong các lần ghi: agent có context $\U$ ghi vào file thì
+file mang $\U$. Lệnh thực thi trong workspace (\code{pytest}, \code{python}, build) khi có file nhãn $\U$ thì chuyển
+review (đặc tả mục 7.7).
+
+\section{Tấn công nào bị chặn ở đâu}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+Tấn công & Kẻ tấn công làm gì & Chặn bởi \\
+\midrule
+Prompt injection trực tiếp & trang web bảo agent gửi dữ liệu tới địa chỉ độc & nhãn context $\U$ + cổng hành động \\
+K1 & coder đọc trang bẩn, chuyển chỉ dẫn cho planner & nhãn ở ranh giới message \\
+Đầu độc memory & ghi chú độc vào memory nhóm, agent khác tra cứu rồi làm theo & memory mang $\U$, \code{retrieve} hạ nhãn
+  người đọc, cổng hành động \\
+K3 & ghi chú độc bị gộp chung với sự thật $\T$ & fail-closed, phân vùng, tái dẫn xuất \\
+K2 & nhiều agent cùng lặp lại một nguồn bẩn & chứng thực không cấp quyền; độc lập theo nguồn gốc \\
+Truy cập trái phép & đọc, ghi mục private của agent khác, ghi vào global & policy + audit \\
+Sửa log & sửa, xoá dòng audit & hash chain \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp cơ chế chặn.}
+\end{table}

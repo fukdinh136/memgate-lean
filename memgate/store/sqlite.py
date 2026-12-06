@@ -429,6 +429,21 @@ class SQLiteStore:
         order = np.argsort(-(vecs @ np.asarray(query, dtype=np.float32)), kind="stable")[:k]
         return [cands[i] for i in order]
 
+    def unembedded_versions(self, model: str, scopes: list[str], min_label: Label = Label.U,
+                            agent: str | None = None, now: datetime | None = None) -> list[Version]:
+        if not scopes:
+            return []
+        q = ",".join("?" * len(scopes))
+        rows = self.conn.execute(
+            f"""SELECT v.* FROM items i JOIN versions v ON v.version_id = i.current_version_id
+                LEFT JOIN embeddings e ON e.model = ? AND e.content_hash = v.content_hash
+                WHERE e.content_hash IS NULL AND i.status = 'active' AND i.scope IN ({q}) AND v.label >= ?
+                  AND (i.scope != 'private' OR i.owner_agent_id = ?)
+                  AND (? IS NULL OR i.expires_at IS NULL OR i.expires_at > ?)
+                ORDER BY v.created_at, v.rowid""",
+            [model, *scopes, int(min_label), agent, _ts(now), _ts(now)])
+        return [self._version(r) for r in rows]
+
     def get_embeddings(self, model: str, hashes: list[str]) -> dict[str, bytes]:
         if not hashes:
             return {}
