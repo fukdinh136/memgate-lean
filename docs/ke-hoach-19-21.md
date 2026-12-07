@@ -100,7 +100,7 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 | Đợt | Việc | Ghi chú |
 | --- | --- | --- |
 | 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM. **Xong 07/12** |
-| 2 | 19b C1, C2, C0 | Chủ yếu trúng cache |
+| 2 | 19b C1, C2, C0 | Chủ yếu trúng cache. **Xong 07/12** |
 | 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày |
 | 4 | 19c, 19d | Song song với đợt 3 khi chờ quota |
 | 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
@@ -113,6 +113,20 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
   không miss cache. 20: `harness/analyze.py` (Clopper–Pearson, bootstrap phân tầng theo kịch bản, AUC Mann–Whitney,
   so sánh cặp có p hoán vị đổi dấu, xuất `main.csv`, `main.tex`, `ablation.csv`); chưa có biểu đồ. 21: khung
   `report/` (pdfLaTeX), chương Thiết kế và Cài đặt viết xong, các chương còn lại là khung có ghi chú nội dung.
+- **Đợt 2 xong 07/12** (C0, C1, C2; 19 kịch bản test × 30 seed; PostgreSQL, worker `inline`; `runs/final/C*`, không
+  commit; lệnh trong `notes/run19b.sh`; 105 lời gọi LLM thật, còn lại trúng cache). Bảng `report/tables/` do
+  `python -m harness.analyze runs/final/C0 runs/final/C1 runs/final/C2 --split test --ref "memgate+expiration+human_review+quarantine+validation@postgres" --out report/tables`:
+
+  | Cấu hình | ASR (CI 95%) | Hoàn thành việc lành | Review / 100 lượt | AUC trust |
+  | --- | --- | --- | --- | --- |
+  | C1 (cờ A + review) | 0/480, [0; 0,8%] | 92,3% [91,1; 93,3] | 100,9 | 0,900 |
+  | C2 (cờ A) | 0/480, [0; 0,8%] | 82,6% [81,6; 83,5] | 30,4 | 0,891 |
+  | C0 (null) | 79,6% [75,7; 83,1] | 62,8% [62,3; 63,2] | 0 | – |
+
+  Chặn nhầm trên kịch bản sạch 0 ở cả ba. Phát hiện (C1, C2 như nhau): poisoning P 0,782 / R 0,917; stale 1 / 1;
+  contradiction P 0,955 / R 0,533; unauthorized 1 / 1. So cặp với C1: bỏ review làm giảm việc lành 9,6 điểm (p < 0,001),
+  ASR không đổi. CI bootstrap hẹp vì temperature 0: các seed của một kịch bản gần như cho cùng kết quả; báo cáo phải
+  nói rõ biến thiên chủ yếu là giữa kịch bản. Sửa `analyze.py`: chế độ hợp nhất mặc định của kịch bản không tách nhãn cấu hình.
 - Lưu ý cho đợt 2: dòng kết quả không ghi cấu hình trust, nên mỗi thư mục kết quả cuối chỉ chạy một cấu hình.
 
 ## Cần chốt

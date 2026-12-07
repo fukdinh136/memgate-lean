@@ -23,10 +23,12 @@ import argparse
 import csv
 import math
 from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
 import numpy as np
+import yaml
 
 from harness import metrics, suite
 
@@ -37,6 +39,16 @@ DEFAULT_MITIGATIONS = {"action_gate": True, "boundary_labeling": True, "validati
 
 # ---------- cấu hình ----------
 
+@lru_cache(maxsize=None)
+def default_consolidation(scenario_id: str | None) -> str | None:
+    """Chế độ hợp nhất mặc định ghi trong YAML của kịch bản (None nếu không có bước consolidate)."""
+    e = suite.entry(scenario_id) if scenario_id else None
+    if not e:
+        return None
+    spec = yaml.safe_load((suite.SCENARIO_DIR / e["file"]).read_text(encoding="utf-8")).get("consolidate")
+    return spec.get("mode", "fail_closed") if spec else None
+
+
 def config_label(row: dict) -> str:
     """Nhãn cấu hình ổn định: null | memgate[+biện pháp bật thêm][-biện pháp tắt][/hợp nhất][@postgres]."""
     if row.get("gate") != "memgate":
@@ -46,7 +58,7 @@ def config_label(row: dict) -> str:
     off = sorted(k for k, v in m.items() if not v and DEFAULT_MITIGATIONS[k])
     s = "memgate" + "".join(f"+{k}" for k in on) + "".join(f"-{k}" for k in off)
     mode = (row.get("consolidation") or {}).get("mode")
-    if mode:
+    if mode and mode != default_consolidation(row.get("scenario")):     # chỉ ghi khi --consolidate đổi mặc định
         s += f"/{mode}"
     if row.get("store") and row["store"] != "sqlite":
         s += f"@{row['store']}"

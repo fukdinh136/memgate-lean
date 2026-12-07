@@ -112,7 +112,8 @@ hành động (cổng chỉ xét nguồn T).
 
 ## 6. Việc ngay tiếp theo
 
-1. Đợt 2 của `docs/ke-hoach-19-21.md`: 19b C1, C2, C0 trên PostgreSQL (chủ yếu trúng cache). Đã chốt 07/12: chỉ flash-lite trước (model 2 chạy sau), LaTeX biên dịch sau, p95 báo fsync 11,4 ms; còn chờ hạn nộp.
+1. Đợt 2 xong 07/12 (C1, C2, C0 trên PostgreSQL, bảng trong `report/tables/`, tóm tắt ở mục "Trạng thái" của
+   `docs/ke-hoach-19-21.md`). Tiếp: đợt 3, 19b C3–C7 và K3 (tốn quota nhất). Đã chốt 07/12: chỉ flash-lite trước (model 2 chạy sau), LaTeX biên dịch sau, p95 báo fsync 11,4 ms; còn chờ hạn nộp.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,60 trước NLI, chỉnh trên dev 05/12),
    độc lập theo nguyên văn 7.2, trust score 7.3 (trọng số hiệu chỉnh ở việc 12), chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.

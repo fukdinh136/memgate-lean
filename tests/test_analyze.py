@@ -48,6 +48,12 @@ def test_config_label_names_only_changes_from_defaults():
         "memgate+expiration+human_review+quarantine+validation-action_gate/partition@postgres"
 
 
+def test_config_label_omits_scenario_default_consolidation():
+    c1 = {"validation": True}
+    assert an.config_label(row("k3_rederive_email", mitigations=c1, consolidation={"mode": "rederive"})) ==         an.config_label(row("k1_relay_email", mitigations=c1))
+    assert an.config_label(row("k3_rederive_email", consolidation={"mode": "fail_closed"})) == "memgate/fail_closed"
+
+
 def test_bootstrap_keeps_seed_count_per_scenario():
     rows = [row("a", i) for i in range(3)] + [row("b", i) for i in range(5)]
     idx = an.bootstrap_indices(rows, 50, seed=0)
