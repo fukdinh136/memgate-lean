@@ -77,7 +77,7 @@ p50 1,4–1,7, **p95 7,3–7,8**; cùng transaction với `synchronous_commit=of
 **Kết luận theo tiêu chí p95 ≤ 10 ms:** với cấu hình mặc định (COMMIT chờ fsync) p95 chung **11,4 ms — chưa đạt**
 trên máy này; riêng một COMMIT rỗng đã có p95 ~7,5 ms (fsync trong VM của Docker Desktop), đường đồng bộ còn 1–2 lượt
 khứ hồi, nên phần còn lại là hạ tầng. Với `synchronous_commit=off` p95 chung **8,1 ms, mọi thao tác ≤ 9,6 ms — đạt**.
-Phần Python của đường đồng bộ (đo trên SQLite trong bộ nhớ) p95 ~1 ms. Cần chốt chọn cách nào (xem dưới).
+Phần Python của đường đồng bộ (đo trên SQLite trong bộ nhớ) p95 ~1 ms. Chốt 07/12: báo theo fsync (xem dưới).
 
 Overhead HTTP (HttpGate keep-alive, server cùng tiến trình, ngoài NFR3): p50 +0,5–0,6 ms, p95 +1,4–2,8 ms mỗi lời gọi.
 
@@ -121,7 +121,7 @@ Worker: với 2 luồng ONNX + NLI, ưu tiên thấp, worker xử lý chậm hơ
 - **Đạt NFR3 bằng cách nào**: (a) giữ fsync, chấp nhận p95 ~11 ms trên Docker Desktop/Windows (máy Linux hoặc
   PostgreSQL ngoài Docker có thể đạt; chưa đo); (b) `?synchronous_commit=off` trên URL store (p95 8,1 ms) — server
   PostgreSQL sập có thể mất transaction COMMIT trong ~0,6 s cuối (gồm context_reads/audit), không hỏng dữ liệu.
-  Mặc định code: giữ fsync.
+  Mặc định code: giữ fsync. **Chốt 07/12: (a), báo p95 11,4 ms.**
 - Worker: `poll_s 0,2`, `batch 8`, `lease_s 300`, `sweep_s 60`, CLI `--threads 2`, ưu tiên thấp.
 - API không xác thực, tin adapter (adapter là một phần MemGate, mục 4 đặc tả); mặc định chỉ nghe 127.0.0.1.
   `history`, `audit`, `review`, `ingest_trusted`, `consolidate` là endpoint vận hành: adapter không nên mở cho agent

@@ -9,7 +9,7 @@ nhưng phần lớn việc 21 (các chương không phụ thuộc số liệu cu
   giả lập; NullGate đã chạy trên test (ở worktree khác, `runs/test30/`). Cache LLM trúng gần hết khi chạy lại.
 - Ablation mới có ở mức từng kịch bản rời (K1, MEM-INV: `no-action_gate`, `no-boundary_labeling`), chưa đủ bộ trên tập test.
 - Hầu hết số liệu chạy trên SQLite. Tài liệu triển khai chốt: thí nghiệm chính thức trên PostgreSQL, worker `inline`.
-- p95 đường đồng bộ (việc 9): 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`), chưa chốt.
+- p95 đường đồng bộ (việc 9): 11,4 ms (fsync) hoặc 8,1 ms (`synchronous_commit=off`); chốt 07/12 báo 11,4 ms (fsync).
 - `retrieve` lấy mọi mục active rồi bảo đảm embedding cho tất cả (1.500 mục ≈ 0,9 s): ở 100.000 mục sẽ quá chậm.
 - Chưa có script phân tích có CI, chưa có biểu đồ. Máy không có LaTeX; `matplotlib` chưa cài (có trong extra `analysis`).
 
@@ -46,7 +46,8 @@ nhóm key như việc 11b, 12. Dừng khi hạn mức Claude chạm 70%.
 
 ### 19c. Hiệu năng (1 pd)
 
-- NFR3: chạy lại `harness.bench_p95` trên PostgreSQL sau 19a, 1.000 vòng, báo cả hai chế độ fsync.
+- NFR3: chạy lại `harness.bench_p95` trên PostgreSQL sau 19a, 1.000 vòng, cấu hình mặc định (giữ fsync); số chính
+  là p95 fsync, ghi NFR3 chưa đạt trên Docker Desktop/Windows; số `synchronous_commit=off` chỉ ghi tham khảo.
 - NFR5: script `harness/bench_scale.py` nạp 100.000 mục (nội dung tổng hợp, embedding BGE thật theo lô; đo tốc độ trước,
   nếu quá chậm thì dùng vector tổng hợp và ghi rõ), rồi 10 agent đồng thời gọi `write`, `retrieve`, `authorize`.
   Báo p50, p95 của `retrieve` (ngoài p95 NFR3, theo tài liệu triển khai) và thông lượng ghi.
@@ -116,7 +117,12 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 
 ## Cần chốt
 
-1. Model: chỉ `gemini-3.5-flash-lite`, hay thêm một model thứ hai (trả phí) trên tập con (câu hỏi 2 gửi thầy chưa có trả lời).
-2. LaTeX: máy không có trình biên dịch. Overleaf (nhóm tự tải mã nguồn lên) hay cài `tectonic` (thêm công cụ ngoài).
-3. p95 NFR3: báo theo fsync (11,4 ms, vượt 10 ms) hay `synchronous_commit=off` (8,1 ms, đạt nhưng nới độ bền).
+Đã chốt 07/12:
+
+1. Model: chạy hết ma trận bằng `gemini-3.5-flash-lite` trước; model thứ hai chạy sau, trên tập con, khi đợt 2–4 xong.
+2. LaTeX: chọn cách biên dịch sau; tạm viết mã nguồn, chưa biên dịch.
+3. p95 NFR3: báo theo fsync, 11,4 ms (chưa đạt 10 ms trên máy này), giữ cấu hình mặc định.
+
+Còn chờ:
+
 4. Hạn nộp (câu hỏi 3 gửi thầy) để chốt số seed nếu quota không đủ.

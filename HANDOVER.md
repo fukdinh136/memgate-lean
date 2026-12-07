@@ -108,11 +108,11 @@ hành động (cổng chỉ xét nguồn T).
   thiếu vector, hồi quy readonly test 570/570 dòng giống; 20 khung `harness/analyze.py`; 21 khung `report/`, chương
   Thiết kế, Cài đặt. **Còn:** đợt 2–5 (ma trận cấu hình 19b, hiệu năng 19c, tất định 19d, bảng và biểu đồ, các chương còn lại).
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613); hồi quy readonly 42/42 trace giống hệt.
-  Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 fsync 11,4 ms hay `synchronous_commit=off` 8,1 ms; danh sách lệnh thực thi workspace).
+  Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
 ## 6. Việc ngay tiếp theo
 
-1. Đợt 2 của `docs/ke-hoach-19-21.md`: 19b C1, C2, C0 trên PostgreSQL (chủ yếu trúng cache). Trước đó cần chốt 4 điểm ở mục "Cần chốt" của kế hoạch.
+1. Đợt 2 của `docs/ke-hoach-19-21.md`: 19b C1, C2, C0 trên PostgreSQL (chủ yếu trúng cache). Đã chốt 07/12: chỉ flash-lite trước (model 2 chạy sau), LaTeX biên dịch sau, p95 báo fsync 11,4 ms; còn chờ hạn nộp.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,60 trước NLI, chỉnh trên dev 05/12),
    độc lập theo nguyên văn 7.2, trust score 7.3 (trọng số hiệu chỉnh ở việc 12), chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.
