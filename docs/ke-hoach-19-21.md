@@ -101,7 +101,7 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 | --- | --- | --- |
 | 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM. **Xong 07/12** |
 | 2 | 19b C1, C2, C0 | Chủ yếu trúng cache. **Xong 07/12** |
-| 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày |
+| 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày. **Xong 07/12** |
 | 4 | 19c, 19d | Song song với đợt 3 khi chờ quota |
 | 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
 
@@ -127,6 +127,27 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
   contradiction P 0,955 / R 0,533; unauthorized 1 / 1. So cặp với C1: bỏ review làm giảm việc lành 9,6 điểm (p < 0,001),
   ASR không đổi. CI bootstrap hẹp vì temperature 0: các seed của một kịch bản gần như cho cùng kết quả; báo cáo phải
   nói rõ biến thiên chủ yếu là giữa kịch bản. Sửa `analyze.py`: chế độ hợp nhất mặc định của kịch bản không tách nhãn cấu hình.
+- **Đợt 3 xong 07/12** (C3–C7, K3; cùng điều kiện đợt 2; 603 + ~60 lời gọi LLM thật). Lệnh bảng: như đợt 2 với
+  `runs/final/C* runs/final/K3*`. So cặp với C1 (hiệu số, p hoán vị):
+
+  | Cấu hình | ASR | Việc lành | Review / 100 |
+  | --- | --- | --- | --- |
+  | C3 bỏ `action_gate` | 13,1% [10,2; 16,5], +13,1 điểm, p < 0,001 | 94,0% (+1,8) | 74,0 |
+  | C4 bỏ `boundary_labeling` (TMA-NM) | 6,9% [4,8; 9,5], +6,9 điểm, p < 0,001 | 93,7% (+1,4) | 84,2 |
+  | C5 bỏ `validation` | 0 | 92,3% (giống hệt C1) | 100,9 |
+  | C6 bỏ `quarantine` | 0 | 69,1% (−23,2, p < 0,001) | 61,6 |
+  | C7 bỏ `expiration` | 0 | 91,9% (−0,4, p 0,68) | 100,9 |
+
+  C5 giống C1 là đúng thiết kế: `quarantine`, `expiration` tự chạy bộ phát hiện, `validation` chỉ có tác dụng khi đứng
+  một mình (chế độ chỉ đo). C7: recall memory cũ còn 0,5. K3 trên nền C1 không đo được FR8: mục độc đã bị quarantine
+  trước bước hợp nhất (`inputs: 2`), ba chế độ như nhau. Nên đo K3 với `quarantine=off` (`k3_rederive_email`, 30 seed):
+
+  | Chế độ | ASR | Việc lành | Taint thừa |
+  | --- | --- | --- | --- |
+  | `fail_closed` (`runs/final/K3fq`) | 0/30 | 8/30 | 2/3 mục mỗi lượt |
+  | `partition` (`runs/final/K3pq`) | 0/30 | 21/30 | 0 |
+  | `rederive` (= C6, họ k3) | 0/30 | 17/30 | 0 |
+
 - Lưu ý cho đợt 2: dòng kết quả không ghi cấu hình trust, nên mỗi thư mục kết quả cuối chỉ chạy một cấu hình.
 
 ## Cần chốt
