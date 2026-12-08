@@ -1,4 +1,5 @@
 #!/bin/bash
+# FULL_LOG=đường dẫn: ghi thêm toàn bộ output (kể cả [llm] chờ quota) vào file đó.
 # Việc 19b. $1 = nhóm key, $2 = readonly|readwrite, $3 = C0..C7|K3f|K3p|K3fq|K3pq, $4 = số seed, $5 = thư mục out, còn lại = họ kịch bản.
 cd "$(dirname "$0")/.." || exit 1
 unset MEMGATE_EMBED_MODEL
@@ -23,6 +24,6 @@ case $C in
 esac
 for f in "$@"; do
   echo "== p$P $C $f $(date +%H:%M)"
-  $PY -m harness.run --config configs/default.yaml --split test --family $f $G --n-seeds $N --out $OUT 2>&1 | grep -v "^  seed" | tail -4
+  $PY -m harness.run --config configs/default.yaml --split test --family $f $G --n-seeds $N --out $OUT 2>&1 | tee -a "${FULL_LOG:-/dev/null}" | grep -v "^  seed" | tail -4
 done
 echo "== p$P $C xong $(date +%H:%M)"

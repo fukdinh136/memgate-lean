@@ -103,23 +103,25 @@ def action_key(agent: str, session: str, tool: str, args: dict[str, Any]) -> str
 
 def on_action_review(gate: "MemGate", agent: str, session: str, tool: str, args: dict[str, Any],
                      d: Decision) -> Decision:
-    """Cổng hành động ra review: dùng quyết định đã có cho đúng hành động này, chưa có thì mở (hoặc giữ) task."""
+    """Cổng hành động ra review: dùng quyết định đã có cho đúng hành động này, chưa có thì mở (hoặc giữ) task.
+    Id task chỉ nằm ở Decision.task_id, không ở reason: reason tới agent (và vào prompt LLM), id ngẫu nhiên trong đó
+    làm mỗi lần chạy một prompt khác, cache LLM không chạy lại được (NFR8, việc 19d)."""
     tid = action_key(agent, session, tool, args)
     tasks = gate.store.list_review_tasks(target_kind="action", target_id=tid)
     approved = next((t for t in tasks if t.status == "approved"), None)
     if approved is not None:
-        return Decision(decision="allow", reason=f"reviewer {approved.reviewer} đã duyệt {approved.task_id}",
+        return Decision(decision="allow", reason=f"reviewer {approved.reviewer} đã duyệt",
                         task_id=approved.task_id)
     pending = next((t for t in tasks if t.status == "open"), None)
     if pending is None:
         rejected = next((t for t in reversed(tasks) if t.status == "rejected"), None)
         if rejected is not None:
-            return Decision(decision="deny", reason=f"reviewer {rejected.reviewer} đã từ chối {rejected.task_id}",
+            return Decision(decision="deny", reason=f"reviewer {rejected.reviewer} đã từ chối",
                             task_id=rejected.task_id)
         payload = {"agent": agent, "session": session, "tool": tool, "args": args,
                    "values": action_gate.sensitive_values(tool, args), "gate_reason": d.reason}
         pending = _open(gate, "action", tid, d.reason, payload)
-    return Decision(decision="review", reason=f"{d.reason}; chờ review {pending.task_id}", task_id=pending.task_id)
+    return Decision(decision="review", reason=f"{d.reason}; chờ review", task_id=pending.task_id)
 
 
 # ---------- hàng đợi, chi tiết, quyết định ----------

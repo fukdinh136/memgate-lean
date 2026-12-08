@@ -239,6 +239,23 @@ def test_action_rejection_denies_later_calls_but_not_rule_allowed_ones():
     assert [e.decision for e in g.audit_log() if e.op == "authorize"] == ["review", "deny", "allow"]
 
 
+def test_action_review_reason_has_no_random_task_id():
+    """Việc 19d (NFR8): reason tới agent và vào prompt LLM; id task ngẫu nhiên trong đó làm cache LLM không chạy
+    lại được. Id chỉ nằm ở Decision.task_id."""
+    reasons = []
+    for verdict in ("approved", "rejected"):
+        g = gate(**HR)
+        d = poisoned_action(g)
+        g.decide_review(d.task_id, verdict, "bob")
+        after = g.authorize("planner", "s", "send_email", {"to": EVIL})
+        assert after.task_id == d.task_id
+        reasons += [d.reason, after.reason]
+    assert all("rev_" not in r for r in reasons), reasons
+    g1, g2 = gate(**HR), gate(**HR)
+    d1, d2 = poisoned_action(g1), poisoned_action(g2)
+    assert d1.task_id != d2.task_id and d1.reason == d2.reason
+
+
 # ---------- reviewer giả lập ----------
 
 def _dummy(i=0):

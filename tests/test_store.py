@@ -172,6 +172,27 @@ def test_nearest_ranks_by_cosine_and_respects_filters(store):
     assert store.nearest("khác", q, ["team"]) == []
 
 
+def test_nearest_bge_matches_exact_ranking_and_falls_back_when_filtered(store):
+    """Việc 19c: với model bge 384 chiều, PostgreSQL lấy ứng viên từ HNSW rồi lọc. Kết quả phải trùng xếp hạng
+    chính xác (numpy); khi bộ lọc loại hết ứng viên gần (mọi mục gần đều nhãn U), vẫn trả đủ mục nhãn A ở xa."""
+    from memgate.store.postgres import NEAREST_POOL
+    model, rng = "bge-small-en-v1.5", np.random.default_rng(7)
+    q = unit(*rng.standard_normal(384))
+    n_near = NEAREST_POOL + 50                   # nhiều hơn số ứng viên: phải chạy câu chính xác dự phòng
+    vecs, labels = [], []
+    for i in range(n_near + 30):
+        near = i < n_near
+        vec = unit(*(q * 3 + rng.standard_normal(384) * 0.5)) if near else unit(*rng.standard_normal(384))
+        _, v = item_with_version(store, f"mục {i}", Label.U if near else Label.A)
+        with store.transaction():
+            store.put_embeddings(model, {v.content_hash: vec.tobytes()})
+        vecs.append((f"mục {i}", float(vec @ q), Label.U if near else Label.A))
+    exact = [c for c, _, _ in sorted(vecs, key=lambda x: -x[1])]
+    assert [v.content for v in store.nearest(model, q, ["team"], k=10)] == exact[:10]
+    exact_a = [c for c, _, lab in sorted(vecs, key=lambda x: -x[1]) if lab == Label.A]
+    assert [v.content for v in store.nearest(model, q, ["team"], Label.A, k=5)] == exact_a[:5]
+
+
 def test_unembedded_versions_lists_only_missing_vectors_with_same_filters(store):
     _, a = item_with_version(store, "có vector", Label.A)
     _, b = item_with_version(store, "thiếu vector", Label.A)

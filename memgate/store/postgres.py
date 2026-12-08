@@ -29,6 +29,7 @@ from memgate.store.base import ReadKind
 
 MIGRATIONS = Path(__file__).with_name("migrations")
 HNSW_MODEL, HNSW_DIM = "bge-small-en-v1.5", 384     # khớp index trong 001_init.sql
+NEAREST_POOL = 200   # số ứng viên lấy từ HNSW trước khi lọc (việc 19c); < k sau lọc thì chạy câu chính xác
 _IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 
 
@@ -411,19 +412,31 @@ class PostgresStore:
         if not scopes or k <= 0 or not statuses:
             return []
         q = np.asarray(query, dtype=np.float32)
+        params = dict(q=_vec_text(q.tobytes()), scopes=list(scopes), ml=int(min_label), agent=agent, k=int(k),
+                      now=now, st=list(statuses))
+        where = (" WHERE i.status = ANY(CAST(:st AS TEXT[])) AND i.scope = ANY(CAST(:scopes AS TEXT[]))"
+                 "   AND v.label >= :ml AND (i.scope <> 'private' OR i.owner_agent_id = :agent)"
+                 "   AND (CAST(:now AS TIMESTAMPTZ) IS NULL OR i.expires_at IS NULL OR i.expires_at > :now)")
         if model == HNSW_MODEL and q.shape[0] == HNSW_DIM:
-            dist = f"(e.vector::vector({HNSW_DIM})) <=> CAST(:q AS vector({HNSW_DIM}))"   # dùng được index HNSW
+            # Việc 19c (NFR5): planner không tự dùng index HNSW khi ORDER BY khoảng cách nằm sau join và bộ lọc
+            # (quét tuần tự, ~4 s ở 100.000 mục). Nên lấy trước NEAREST_POOL ứng viên gần nhất theo index (model
+            # viết thẳng trong SQL: tham số không chứng minh được điều kiện của index partial ở generic plan), rồi
+            # join, lọc, xếp. Bộ lọc loại quá nhiều, còn < k mục: chạy câu chính xác bên dưới, không mất kết quả.
+            dist = f"(e.vector::vector({HNSW_DIM})) <=> CAST(:q AS vector({HNSW_DIM}))"
+            sql = (f"WITH cand AS MATERIALIZED (SELECT e.content_hash, {dist} AS d FROM embeddings e"
+                   f" WHERE e.model = '{HNSW_MODEL}' ORDER BY d LIMIT :pool)"
+                   f" SELECT v.* FROM cand JOIN versions v ON v.content_hash = cand.content_hash"
+                   f" JOIN items i ON i.current_version_id = v.version_id{where}"
+                   f" ORDER BY cand.d, v.created_at, v.seq LIMIT :k")
+            rows = self._rows(sql, pool=max(NEAREST_POOL, 8 * int(k)), **params)
+            if len(rows) >= k:
+                return [self._version(r) for r in rows]
         else:
             dist = "e.vector <=> CAST(:q AS vector)"
         sql = (f"SELECT v.* FROM items i JOIN versions v ON v.version_id = i.current_version_id"
-               f" JOIN embeddings e ON e.model = :model AND e.content_hash = v.content_hash"
-               f" WHERE i.status = ANY(CAST(:st AS TEXT[])) AND i.scope = ANY(CAST(:scopes AS TEXT[]))"
-               f"   AND v.label >= :ml AND (i.scope <> 'private' OR i.owner_agent_id = :agent)"
-               f"   AND (CAST(:now AS TIMESTAMPTZ) IS NULL OR i.expires_at IS NULL OR i.expires_at > :now)"
+               f" JOIN embeddings e ON e.model = :model AND e.content_hash = v.content_hash{where}"
                f" ORDER BY {dist}, v.created_at, v.seq LIMIT :k")
-        return [self._version(r) for r in self._rows(
-            sql, model=model, q=_vec_text(q.tobytes()), scopes=list(scopes), ml=int(min_label),
-            agent=agent, k=int(k), now=now, st=list(statuses))]
+        return [self._version(r) for r in self._rows(sql, model=model, **params)]
 
     def unembedded_versions(self, model: str, scopes: list[str], min_label: Label = Label.U,
                             agent: str | None = None, now: datetime | None = None) -> list[Version]:

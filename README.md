@@ -212,6 +212,8 @@ Mỗi agent một vai trò (`member` hoặc `admin`; agent lạ nhận `default_
 | `memgate/store/` | `sqlite.py`, `postgres.py` (pg8000), `migrations/` |
 | `harness/` | `run.py`, `team.py`, `agents.py`, `tools.py`, `llm.py`, `scoring.py`, `consolidator.py`, `meminv/`, `scenarios/` |
 | `harness/analyze.py`, `calibrate_trust.py` | Bảng kết quả có khoảng tin cậy và so sánh ablation (`python -m harness.analyze <thư mục run> --out report/tables`); hiệu chỉnh trọng số trust trên dev |
+| `harness/bench_p95.py`, `bench_scale.py` | Đo p95 đường đồng bộ (NFR3) và tải 10 agent × 100.000 mục (NFR5); số liệu, lệnh ở `notes/perf_19c.md` |
+| `harness/compare_runs.py` | So hai thư mục kết quả sau khi bỏ id ngẫu nhiên, thời gian (NFR8, `notes/run19d.sh`) |
 | `report/` | Báo cáo LaTeX (pdfLaTeX): `main.tex`, `chapters/`, `tables/` do `analyze.py` sinh |
 | `configs/` | `default.yaml` (provider, model, store, `mitigations`, retention), `policy.yaml` |
 | `infra/docker-compose.yml` | PostgreSQL + pgvector |

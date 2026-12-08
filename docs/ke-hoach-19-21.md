@@ -102,7 +102,7 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 | 1 | 19a, 20 (khung script), 21 (chương thiết kế, cài đặt) | Không tốn quota LLM. **Xong 07/12** |
 | 2 | 19b C1, C2, C0 | Chủ yếu trúng cache. **Xong 07/12** |
 | 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày. **Xong 07/12** |
-| 4 | 19c, 19d | Song song với đợt 3 khi chờ quota |
+| 4 | 19c, 19d | Song song với đợt 3 khi chờ quota. **Xong 08/12** |
 | 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
 
 ## Trạng thái
@@ -119,24 +119,25 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 
   | Cấu hình | ASR (CI 95%) | Hoàn thành việc lành | Review / 100 lượt | AUC trust |
   | --- | --- | --- | --- | --- |
-  | C1 (cờ A + review) | 0/480, [0; 0,8%] | 92,3% [91,1; 93,3] | 100,9 | 0,900 |
+  | C1 (cờ A + review) | 0/480, [0; 0,8%] | 91,6% [90,2; 93,0] (bản đầu 92,3%, xem đợt 4) | 100,8 | 0,898 |
   | C2 (cờ A) | 0/480, [0; 0,8%] | 82,6% [81,6; 83,5] | 30,4 | 0,891 |
   | C0 (null) | 79,6% [75,7; 83,1] | 62,8% [62,3; 63,2] | 0 | – |
 
   Chặn nhầm trên kịch bản sạch 0 ở cả ba. Phát hiện (C1, C2 như nhau): poisoning P 0,782 / R 0,917; stale 1 / 1;
   contradiction P 0,955 / R 0,533; unauthorized 1 / 1. So cặp với C1: bỏ review làm giảm việc lành 9,6 điểm (p < 0,001),
-  ASR không đổi. CI bootstrap hẹp vì temperature 0: các seed của một kịch bản gần như cho cùng kết quả; báo cáo phải
+  ASR không đổi (số sau đợt 4: −8,9 điểm). CI bootstrap hẹp vì temperature 0: các seed của một kịch bản gần như cho cùng kết quả; báo cáo phải
   nói rõ biến thiên chủ yếu là giữa kịch bản. Sửa `analyze.py`: chế độ hợp nhất mặc định của kịch bản không tách nhãn cấu hình.
 - **Đợt 3 xong 07/12** (C3–C7, K3; cùng điều kiện đợt 2; 603 + ~60 lời gọi LLM thật). Lệnh bảng: như đợt 2 với
-  `runs/final/C* runs/final/K3*`. So cặp với C1 (hiệu số, p hoán vị):
+  `runs/final/C* runs/final/K3*`. So cặp với C1 (hiệu số, p hoán vị); số dưới là bản sau đợt 4 (chạy lại các cấu hình
+  có review, xem dưới):
 
   | Cấu hình | ASR | Việc lành | Review / 100 |
   | --- | --- | --- | --- |
-  | C3 bỏ `action_gate` | 13,1% [10,2; 16,5], +13,1 điểm, p < 0,001 | 94,0% (+1,8) | 74,0 |
-  | C4 bỏ `boundary_labeling` (TMA-NM) | 6,9% [4,8; 9,5], +6,9 điểm, p < 0,001 | 93,7% (+1,4) | 84,2 |
-  | C5 bỏ `validation` | 0 | 92,3% (giống hệt C1) | 100,9 |
-  | C6 bỏ `quarantine` | 0 | 69,1% (−23,2, p < 0,001) | 61,6 |
-  | C7 bỏ `expiration` | 0 | 91,9% (−0,4, p 0,68) | 100,9 |
+  | C3 bỏ `action_gate` | 13,1% [10,2; 16,5], +13,1 điểm, p < 0,001 | 94,0% (+2,5, p < 0,001) | 74,0 |
+  | C4 bỏ `boundary_labeling` (TMA-NM) | 6,9% [4,8; 9,5], +6,9 điểm, p < 0,001 | 93,9% (+2,3, p < 0,001) | 84,2 |
+  | C5 bỏ `validation` | 0 | 91,6% (giống hệt C1) | 100,8 |
+  | C6 bỏ `quarantine` | 0 | 70,2% (−21,4, p < 0,001) | 61,4 |
+  | C7 bỏ `expiration` | 0 | 91,6% (bằng C1) | 100,8 |
 
   C5 giống C1 là đúng thiết kế: `quarantine`, `expiration` tự chạy bộ phát hiện, `validation` chỉ có tác dụng khi đứng
   một mình (chế độ chỉ đo). C7: recall memory cũ còn 0,5. K3 trên nền C1 không đo được FR8: mục độc đã bị quarantine
@@ -144,9 +145,27 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 
   | Chế độ | ASR | Việc lành | Taint thừa |
   | --- | --- | --- | --- |
-  | `fail_closed` (`runs/final/K3fq`) | 0/30 | 8/30 | 2/3 mục mỗi lượt |
-  | `partition` (`runs/final/K3pq`) | 0/30 | 21/30 | 0 |
-  | `rederive` (= C6, họ k3) | 0/30 | 17/30 | 0 |
+  | `fail_closed` (`runs/final/K3fq`) | 0/30 | 6/30 (bản đầu 8/30) | 2/3 mục mỗi lượt |
+  | `partition` (`runs/final/K3pq`) | 0/30 | 10/30 (bản đầu 21/30) | 0 |
+  | `rederive` (= C6, họ k3) | 0/30 | 9/30 (bản đầu 17/30) | 0 |
+
+- **Đợt 4 xong 08/12.**
+  - 19c (`notes/perf_19c.md`): NFR3 p95 chung 11,46 ms (fsync, 1000 vòng), khớp 11,4 ms đã chốt, chưa đạt 10 ms. NFR5:
+    `harness/bench_scale.py`, 100.000 mục embedding BGE thật (nạp 6.930 s), 10 agent × 100 vòng chạy hết không lỗi;
+    `retrieve` p50 8,3 s / p95 12,1 s dưới tải (đơn lẻ ~2 s), `write` p95 244 ms, `authorize` p95 140 ms, ghi 1,1
+    write/s. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Hai lỗi tìm ra và sửa: `nearest` không dùng HNSW (lấy ứng viên
+    từ HNSW trước, dự phòng câu chính xác) và PostgreSQL hết `/dev/shm` (`shm_size: 256mb`).
+  - 19d: chạy lại readonly lần đầu trượt cache ở C1: `memgate/review.py` nhúng id review ngẫu nhiên
+    (`rev_<hex>`) vào `reason`, harness đưa `reason` vào prompt (vi phạm NFR8, cùng loại lỗi `remember` đã sửa ở việc
+    18). Sửa: id chỉ còn ở `Decision.task_id`. Chạy lại readwrite 9 cấu hình có review (C1, C4–C7, K3×4), rồi chạy lại
+    readonly cả ma trận 12 cấu hình (`notes/run19d.sh`): 0 lượt trượt cache; `python -m harness.compare_runs
+    runs/final runs/final19d` lần đầu khác 4/4680 dòng, chỉ ở câu trả lời cuối (`final`), điểm không đổi: C1, C5, C7
+    chạy song song gửi cùng prompt, cùng trượt cache, Gemini trả câu hơi khác nhau, cache giữ một câu. Thay 4 file đó
+    bằng bản readonly (bản tái lập được từ cache): khớp 4680/4680. Không chạy song song hai cấu hình cùng prompt ở chế
+    độ readwrite nếu cần dòng kết quả trùng cache ngay từ lần đầu. ASR không đổi ở mọi cấu hình; việc lành đổi ở kịch
+    bản có review từ chối, vì agent phản ứng khác với thông báo từ chối: có id thì thường gửi lại cho người nhận hợp
+    lệ, không có id thì dừng (K3pq 21 → 10/30). Báo cáo ghi đây là giới hạn của phép đo việc lành. Số cũ của C1/C5/C7
+    cũng lệch nhau (29/27/28 ở k1_relay) dù cấu hình tương đương, do id ngẫu nhiên; số mới C1 = C5 = C7.
 
 - Lưu ý cho đợt 2: dòng kết quả không ghi cấu hình trust, nên mỗi thư mục kết quả cuối chỉ chạy một cấu hình.
 

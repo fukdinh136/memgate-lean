@@ -29,7 +29,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   set LLM_CACHE=readwrite
   set MEMGATE_EMBED_MODEL=          :: để trống = BGE (mặc định); =hash để dùng embedding băm
   ```
-- `python -m pytest -q` phải ra **613 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
+- `python -m pytest -q` phải ra **625 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
 - LLM: Gemini `gemini-3.5-flash-lite` (config `configs/default.yaml`), cache SQLite `.cache/llm.sqlite` (có trong git).
   Gói miễn phí ~500 lời gọi/ngày/project, reset 15:00 giờ VN. Nhiều key: `secrets/gemini_keys.txt` (mỗi dòng
   một key, mỗi key một project), `harness/llm.py` tự xoay vòng, bỏ qua key hết quota/403.
@@ -106,15 +106,19 @@ hành động (cổng chỉ xét nguồn T).
   "Việc 12" trong `notes/scenarios_metrics.md`.
 - **19–21, đợt 1 xong 07/12** (kế hoạch và trạng thái: `docs/ke-hoach-19-21.md`): 19a `retrieve` chỉ embed mục
   thiếu vector, hồi quy readonly test 570/570 dòng giống; 20 khung `harness/analyze.py`; 21 khung `report/`, chương
-  Thiết kế, Cài đặt. **Còn:** đợt 2–5 (ma trận cấu hình 19b, hiệu năng 19c, tất định 19d, bảng và biểu đồ, các chương còn lại).
-- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613); hồi quy readonly 42/42 trace giống hệt.
+  Thiết kế, Cài đặt. Đợt 2–4 xong 07–08/12. **Còn:** đợt 5 (biểu đồ, các chương còn lại).
+- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 625); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
 ## 6. Việc ngay tiếp theo
 
 1. Đợt 2 xong 07/12 (C1, C2, C0 trên PostgreSQL, bảng trong `report/tables/`, tóm tắt ở mục "Trạng thái" của
    `docs/ke-hoach-19-21.md`). Đợt 3 (C3–C7, K3 với `quarantine=off`) xong 07/12, cùng chỗ.
-   Tiếp: đợt 4, 19c hiệu năng (p95 sau 19a, 100.000 mục) và 19d tất định (chạy lại readonly cả ma trận). Đã chốt 07/12: chỉ flash-lite trước (model 2 chạy sau), LaTeX biên dịch sau, p95 báo fsync 11,4 ms; còn chờ hạn nộp.
+   Đợt 4 xong 08/12: 19c (`notes/perf_19c.md`: p95 11,46 ms; 100.000 mục, 10 agent không lỗi, `retrieve` p50 8,3 s
+   dưới tải), 19d (sửa id review ngẫu nhiên trong prompt, chạy lại các cấu hình có review, readonly cả ma trận 0 trượt
+   cache). Số việc lành của C1, C5–C7, K3 đổi so với đợt 2–3, xem `docs/ke-hoach-19-21.md`. PostgreSQL cần
+   `shm_size: 256mb` (đã có trong `infra/docker-compose.yml`; tạo lại container nếu dựng từ bản cũ).
+   Tiếp: đợt 5 (biểu đồ, chương Kết quả, slide, README). Đã chốt 07/12: chỉ flash-lite trước (model 2 chạy sau), LaTeX biên dịch sau, p95 báo fsync 11,4 ms; còn chờ hạn nộp.
    Việc 10 đã xong: lineage xuyên message, NLI ghi cạnh corroborates/contradicts (ngưỡng cosine 0,60 trước NLI, chỉnh trên dev 05/12),
    độc lập theo nguyên văn 7.2, trust score 7.3 (trọng số hiệu chỉnh ở việc 12), chế độ hỏng `independence: by_agent`.
    Báo cáo tiến độ cho thầy (25/11): `docs/bao-cao-tien-do.md`, có 3 câu hỏi chờ thầy trả lời.

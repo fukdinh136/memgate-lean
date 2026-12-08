@@ -4,6 +4,9 @@
 services:
   postgres:
     image: pgvector/pgvector:pg17
+    # /dev/shm mặc định của Docker là 64 MB; 10 agent đồng thời ở 100.000 mục (NFR5, việc 19c) làm query song song
+    # hết shared memory ("could not resize shared memory segment").
+    shm_size: 256mb
     environment:
       POSTGRES_USER: memgate
       POSTGRES_PASSWORD: memgate
