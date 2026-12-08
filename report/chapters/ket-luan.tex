@@ -1,4 +1,38 @@
 \chapter{Kết luận}
 \label{ch:ket-luan}
 
-% Việc 21: chưa viết. Nội dung dự kiến: tóm tắt, hướng tiếp.
+\section{Tóm tắt}
+
+Báo cáo trình bày MemGate, một lớp quản trị memory dùng chung cho hệ nhiều agent LLM. Thay vì cố nhận ra nội dung độc,
+MemGate theo dõi nguồn gốc của dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message
+giữa các agent, và một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi
+quyết định cấp quyền là luật tất định, không gọi LLM.
+
+Trên tập test 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công thành công 0/480 (cận trên
+95\% là 0,8\%), so với 79,6\% khi không phòng thủ, và hoàn thành 91,6\% việc lành so với 62,8\%. Không lượt nào của bản
+sạch bị chặn nhầm. Ablation cho thấy:
+\begin{itemize}
+  \item gán nhãn ở ranh giới message là thành phần quyết định cho K1: chỉ gán nhãn theo từng agent thì K1 lọt 33/60,
+        y hệt không phòng thủ;
+  \item cổng hành động là lớp chặn cuối, bỏ đi thì ASR tăng 13,1 điểm;
+  \item hợp nhất theo phân vùng và tái dẫn xuất chặn K3 mà không hạ nhãn oan mục sạch nào, trong khi fail-closed hạ
+        oan 2/3 mục mỗi lượt;
+  \item kiểm tra độc lập theo nguồn gốc giữ số chứng thực độc lập bằng 0 ở cả 360 mục bẩn (K2).
+\end{itemize}
+Mọi kết quả chạy lại từ cache cho trace giống hệt, và harness được kiểm định bằng các bản MemGate cố tình hỏng.
+
+Các yêu cầu chưa đạt được báo trung thực: precision phát hiện đầu độc 0,78 (giới hạn của luật đặc tả), recall phát hiện
+mâu thuẫn 0,53 (giới hạn của model NLI), và p95 đường đồng bộ 11,46 ms (do fsync của môi trường thử).
+
+\section{Hướng tiếp}
+
+\begin{itemize}
+  \item \textbf{Model thứ hai.} Chạy lại một tập con thí nghiệm với một model khác để kiểm tra tính tổng quát của tỉ lệ
+        việc lành.
+  \item \textbf{Model NLI mạnh hơn} cho phát hiện mâu thuẫn, nhất là với câu thông báo thay đổi.
+  \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
+        cấp quyền hành động, giảm số lần phải đưa giá trị vào task.
+  \item \textbf{Neo hash audit ra ngoài} để phát hiện việc cắt bỏ đuôi log.
+  \item \textbf{Hiệu năng truy xuất}: tính trust theo lô, giảm độ trễ \code{retrieve} ở quy mô 100.000 mục.
+  \item \textbf{Bỏ mảnh tiêu đề} khỏi bước tách mệnh đề của tái dẫn xuất (dương tính giả vô hại của NLI).
+\end{itemize}

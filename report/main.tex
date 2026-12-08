@@ -3,10 +3,15 @@
 % Bảng số liệu trong tables/ do harness/analyze.py sinh (python -m harness.analyze runs/final --out report/tables);
 % không sửa tay.
 \documentclass[12pt,a4paper]{report}
-\usepackage[T5]{fontenc}
-\usepackage[utf8]{inputenc}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else                       % XeLaTeX, LuaLaTeX, tectonic: font Unicode có đủ dấu tiếng Việt
+  \usepackage{fontspec}
+\fi
 \usepackage[vietnamese]{babel}
-\usepackage{lmodern}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,longtable}

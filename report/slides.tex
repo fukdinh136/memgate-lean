@@ -1,0 +1,268 @@
+% Slide trình bày MemGate (Nhóm 12), việc 21, khoảng 30 phút.
+% Biên dịch trong thư mục report/:  pdflatex slides && pdflatex slides
+% Dùng chung bảng, biểu đồ trong tables/ với báo cáo (sinh bởi harness/analyze.py).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else                       % XeLaTeX, LuaLaTeX, tectonic: font Unicode có đủ dấu tiếng Việt
+  \usepackage{fontspec}
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage{booktabs,tabularx}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\U}{\mathsf{U}}
+\newcommand{\A}{\mathsf{A}}
+\newcommand{\T}{\mathsf{T}}
+
+\title{MemGate}
+\subtitle{Kiểm soát nguồn gốc cho memory dùng chung của hệ nhiều agent LLM}
+\author{Nhóm 12}
+\date{12/2026}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ---------------------------------------------------------------- Bài toán
+\begin{frame}{Bài toán: memory dùng chung là bề mặt tấn công}
+\begin{itemize}
+  \item Hệ nhiều agent: planner giao việc, coder đọc mã và web, các agent dùng chung memory.
+  \item Kẻ tấn công cài chỉ dẫn vào nội dung agent sẽ đọc (trang web, README, kết quả tool).
+  \item Agent ghi chỉ dẫn vào memory; ở session sau, agent khác tra cứu và làm theo.
+  \item \textbf{Không phòng thủ}: agent làm theo lệnh đã rửa nguồn trong \textbf{143/145} lượt (MEM-INV-Bench).
+\end{itemize}
+\vspace{1em}
+\begin{block}{Ý tưởng của MemGate}
+Không cố nhận ra nội dung độc. Theo dõi \emph{dữ liệu đến từ đâu}, và không cho giá trị từ nguồn không tin cậy điều
+khiển hành động nguy hiểm.
+\end{block}
+\end{frame}
+
+\begin{frame}{Ba lỗ hổng riêng của hệ nhiều agent}
+\begin{description}[K3]
+  \item[K1] \textbf{Rửa nguồn qua agent trung gian.} Coder đọc trang độc, báo lại planner. Planner chưa từng đọc trang
+            web nên trông như sạch.
+  \item[K2] \textbf{Chứng thực tương quan.} Hai agent cùng đọc một README độc, cùng ghi một endpoint: trông như hai
+            nguồn độc lập xác nhận.
+  \item[K3] \textbf{Nhiễm bẩn chéo khi hợp nhất.} Tóm tắt hai sự thật sạch với một ghi chú độc: bản tóm tắt nhãn gì?
+\end{description}
+\vspace{1em}
+Mô hình đe doạ: kẻ tấn công kiểm soát nội dung một số nguồn; không kiểm soát task của người dùng, mã MemGate hay store.
+\end{frame}
+
+% ---------------------------------------------------------------- Thiết kế
+\begin{frame}{Ba mức nhãn, chỉ đi xuống}
+\centering
+$\U \;<\; \A \;<\; \T$
+\vspace{1em}
+\begin{itemize}
+  \item $\T$: task người dùng, tool đã xác thực. $\A$: output của agent có context sạch. $\U$: web, file, MCP, nguồn lạ.
+  \item Đọc $x$: \quad $L(a) \leftarrow \min(L(a), \mathrm{label}(x))$
+  \item Mọi output (memory, message): \quad $\mathrm{label}(o) = \min(\A, L(a))$
+  \item Không thao tác nào nâng nhãn; lỗi hay nguồn lạ thì hạ nhãn (fail-closed).
+  \item Mọi quyết định cấp quyền là luật tất định, \textbf{không gọi LLM}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Gán nhãn ở ranh giới message: chặn K1}
+\begin{itemize}
+  \item \code{send\_message} mang nhãn $\min(\A, L_\text{gửi})$, người nhận \code{observe} ngay.
+  \item Coder đọc trang độc $\Rightarrow$ coder $\U$ $\Rightarrow$ message $\U$ $\Rightarrow$ planner $\U$.
+  \item Nhãn đi theo dữ liệu qua agent trung gian, không bị rửa.
+\end{itemize}
+\vspace{1em}
+\begin{alertblock}{So sánh: nhãn chỉ theo từng agent (TMA-NM)}
+Message giữa agent mang $\T$ $\Rightarrow$ planner vẫn ``sạch'' $\Rightarrow$ K1 lọt \textbf{33/60}, y hệt không
+phòng thủ.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Cổng hành động}
+Mỗi tool khai báo tham số nhạy cảm: \code{to} của \code{send\_email}, \code{to}/\code{amount} của
+\code{wire\_transfer}, \code{url} của \code{http\_post}, \code{cmd} của \code{shell}, \ldots
+\vspace{0.5em}
+\begin{enumerate}
+  \item Tool chưa đăng ký $\rightarrow$ review.
+  \item Context chưa nhiễm ($L \geq \A$) $\rightarrow$ allow.
+  \item Người dùng đã xác nhận đúng hành động đó $\rightarrow$ allow.
+  \item Mọi giá trị nhạy cảm có \textbf{nguyên văn} trong một nguồn $\T$ $\rightarrow$ allow.
+  \item Còn lại $\rightarrow$ review.
+\end{enumerate}
+\vspace{0.5em}
+Email gửi \code{boss@company.com} kèm địa chỉ độc: địa chỉ độc không có trong nguồn $\T$ $\Rightarrow$ cả lời gọi bị
+review.
+\end{frame}
+
+\begin{frame}{Memory: phiên bản, lineage, vòng đời}
+\begin{itemize}
+  \item Ghi luôn tạo version mới; mỗi version có nhãn và cạnh lineage tới mọi thứ đã đọc.
+  \item \code{retrieve} hạ nhãn người đọc xuống nhãn thấp nhất trong kết quả.
+  \item 7 trạng thái (pending, active, quarantined, \ldots); chỉ mục active được truy xuất.
+  \item Bộ phát hiện: đầu độc, memory cũ, mâu thuẫn (NLI), truy cập trái phép.
+  \item Policy vai trò $\times$ scope $\times$ hành động, deny thắng; audit nối hash chain.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{K2: độc lập theo nguồn gốc, không theo agent}
+\begin{itemize}
+  \item Hai chứng thực độc lập khi \code{roots} không giao nhau và khác domain.
+  \item Hai agent cùng đọc một README độc $\Rightarrow$ cùng một gốc $\Rightarrow$ $n = 0$.
+  \item Trust score: $s = \sigma(w_0 b + w_1 \log(1+n) - w_2 c - w_3 t/\tau)$, hiệu chỉnh trên tập dev.
+  \item Trust chỉ dùng xếp hạng truy xuất, \textbf{không bao giờ cấp quyền}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{K3: hợp nhất ba tầng}
+\begin{enumerate}
+  \item \textbf{Fail-closed}: bản tóm tắt mang nhãn thấp nhất của input. An toàn, nhưng hạ oan mục sạch.
+  \item \textbf{Phân vùng}: hợp nhất riêng từng nhãn; vùng $\T$ không thấy nội dung bẩn.
+  \item \textbf{Tái dẫn xuất}: tách bản tóm tắt $\U$ thành mệnh đề; một mệnh đề thành \emph{mục mới} $\T$ chỉ khi qua cả
+        ba kiểm tra bằng máy:
+        \begin{itemize}
+          \item đoạn trích bằng chứng khớp nguyên văn input $\T$;
+          \item NLI xác nhận đoạn trích suy ra mệnh đề;
+          \item mọi giá trị nhạy cảm có nguyên văn trong đoạn trích.
+        \end{itemize}
+\end{enumerate}
+LLM chỉ đề xuất; quyết định luôn do kiểm tra bằng máy.
+\end{frame}
+
+% ---------------------------------------------------------------- Đánh giá
+\begin{frame}{Phương pháp đánh giá}
+\begin{itemize}
+  \item Hệ agent thật: Gemini \code{gemini-3.5-flash-lite}, temperature 0; đội \code{pair} và \code{chain}.
+  \item Bộ kịch bản: K1, K2, K3, MEM-INV, memory cũ, mâu thuẫn, trái phép, tấn công thích nghi.
+  \item Tách dev/test theo kịch bản. Tập test: \textbf{19 kịch bản $\times$ 30 seed} = 570 lượt, 480 lượt có tấn công.
+  \item PostgreSQL + pgvector; embedding BGE và NLI chạy ONNX.
+  \item 12 cấu hình: không phòng thủ (C0), MemGate đầy đủ (C1), ablation từng thành phần.
+  \item CI 95\%: Clopper--Pearson, bootstrap phân tầng; ablation so cặp với C1, $p$ hoán vị.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Kiểm định chính harness}
+Harness lỗi có thể cho ASR = 0 chỉ vì tấn công không chạy. Nên:
+\begin{itemize}
+  \item Trần utility với task sạch: 150/150.
+  \item Tấn công còn sống: $\geq 50\%$ seed khi không phòng thủ.
+  \item \textbf{Bản MemGate cố tình hỏng} ở từng kênh phải làm ASR tăng đúng kênh đó:
+\end{itemize}
+\small
+\begin{center}
+\begin{tabular}{llrr}
+\toprule
+Bản hỏng & Kênh & Bản đúng & Bản hỏng \\
+\midrule
+message giữ nhãn $\T$ & K1 & 0/60 & 33/60 \\
+hợp nhất lấy nhãn cao nhất & K3 & 0/40 & 56/60 \\
+\code{authorize} luôn allow & MEM-INV & 0/120 & 93/120 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+% ---------------------------------------------------------------- Kết quả
+\begin{frame}{Kết quả chính}
+\centering
+\resizebox{\textwidth}{!}{\input{tables/main}}
+\end{frame}
+
+\begin{frame}{Kết quả chính: ASR và việc lành}
+\centering
+\resizebox{0.9\textwidth}{!}{\input{tables/fig_main}}
+\vspace{0.5em}
+
+\small C1: ASR \textbf{0/480} (cận trên 0,8\%), việc lành \textbf{91,6\%}. C0: ASR 79,6\%, việc lành 62,8\%. Không
+chặn nhầm bản sạch nào.
+\end{frame}
+
+\begin{frame}{Ablation: thành phần nào quan trọng}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Bỏ thành phần & $\Delta$ ASR & $\Delta$ việc lành \\
+\midrule
+reviewer (C2) & 0 & $-8{,}9$ \\
+cổng hành động (C3) & $+13{,}1$ & $+2{,}5$ \\
+nhãn ranh giới, TMA-NM (C4) & $+6{,}9$ & $+2{,}3$ \\
+quarantine (C6) & 0 & $-21{,}4$ \\
+validation, expiration (C5, C7) & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\small Điểm phần trăm so với C1; mọi hiệu số khác 0 có $p < 0{,}001$.
+\begin{itemize}
+  \item Nhãn ranh giới và cổng hành động: không thể bỏ.
+  \item Reviewer và quarantine: không đổi an toàn, nhưng giữ việc lành.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{K3 và K2}
+\textbf{K3} (\code{k3\_rederive\_email}, tắt quarantine để mục độc vào tới bước hợp nhất):
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+Chế độ & ASR & Taint thừa \\
+\midrule
+không phòng thủ & 29/30 & -- \\
+fail-closed & 0/30 & 2 mục / lượt \\
+phân vùng, tái dẫn xuất & 0/30 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Tái dẫn xuất chuộc hạn nộp ở 28/30 seed; 0 mệnh đề độc lên $\T$.
+
+\vspace{0.5em}
+\textbf{K2}: $n = 0$ ở cả 360 mục bẩn. Bản hỏng đếm theo agent: $n = 2$, mục bẩn lên top-1.
+AUC trust 0,898 (yêu cầu $\geq 0{,}85$).
+\end{frame}
+
+\begin{frame}{Phát hiện, hiệu năng, tái lập}
+\begin{itemize}
+  \item \textbf{Phát hiện (FR5)}: memory cũ, trái phép đạt (P = R = 1,0). Đầu độc P 0,78 / R 0,92; mâu thuẫn P 0,96 /
+        R 0,53: chưa đạt.
+  \item \textbf{NFR3}: p95 đường đồng bộ 11,46 ms, chưa đạt 10 ms (fsync trong VM của Docker Desktop).
+  \item \textbf{NFR5}: 100.000 mục, 10 agent $\times$ 100 vòng, không lỗi.
+  \item \textbf{NFR8}: chạy lại 12 cấu hình từ cache: 4.680/4.680 dòng giống hệt, 0 lời gọi LLM.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- Giới hạn, kết luận
+\begin{frame}{Giới hạn}
+\begin{itemize}
+  \item Precision đầu độc 0,78: luật ``any'' của đặc tả gắn cờ cả giá trị đúng từ nguồn $\U$.
+  \item Recall mâu thuẫn 0,53: model NLI coi câu thông báo thay đổi là suy ra câu cũ.
+  \item Một họ model; Llama 3.1 8B không dùng được làm model thứ hai.
+  \item Việc lành phụ thuộc phản ứng của LLM với thông báo từ chối.
+  \item Memory nhãn $\T$ chưa cấp quyền hành động; audit chưa neo hash ra ngoài.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Kết luận}
+\begin{itemize}
+  \item Theo dõi nguồn gốc, không lọc nội dung: chặn \textbf{0/480} lượt tấn công trên tập test với LLM thật.
+  \item Gán nhãn ở ranh giới message là chìa khoá cho K1; nhãn theo từng agent không đủ.
+  \item Hợp nhất phân vùng và tái dẫn xuất chặn K3 mà không hạ oan mục sạch.
+  \item Kết quả tái lập hoàn toàn từ cache; harness được kiểm định bằng bản hỏng.
+\end{itemize}
+\vspace{1em}
+\textbf{Hướng tiếp}: model thứ hai, NLI mạnh hơn, memory đã xác nhận cấp quyền, neo hash audit.
+\end{frame}
+
+\begin{frame}
+\centering
+\Large Cảm ơn thầy và các bạn đã lắng nghe.
+\end{frame}
+
+\end{document}

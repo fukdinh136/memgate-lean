@@ -1,4 +1,71 @@
 \chapter{Khác biệt so với đặc tả}
 \label{ch:khac-biet}
 
-% Việc 21: chưa viết. Nội dung dự kiến: snapshot AgentContext, Source lưu nội dung, cách diễn đạt tái dẫn xuất, định nghĩa nguyên văn, retrieve ngoài p95.
+Nhóm cài đặt bám đặc tả thiết kế giải pháp; khi tài liệu khác lệch với đặc tả, đặc tả được ưu tiên. Ngày 25/11, nhóm
+rà lại và đưa về đúng đặc tả một số chỗ đã lệch: bảng retention theo mục 6, loại nguồn \code{tool} theo mục 6, cổng
+hành động nhận chứng thực có gốc toàn $\T$ theo mục 7.2, và kiểm tra độc lập K2 theo nguyên văn mục 7.2. Các mục dưới
+đây là những chỗ đặc tả chưa đủ chi tiết để cài đặt, hoặc cài đặt theo đúng chữ sẽ vi phạm một yêu cầu khác của chính
+đặc tả. Mỗi chỗ ghi lựa chọn của nhóm và lý do.
+
+\section{Snapshot \code{AgentContext}}
+
+\paragraph{Đặc tả (mục 6).} \code{AgentContext} được snapshot xuống đĩa theo chu kỳ.
+
+\paragraph{Cài đặt.} Mỗi lần agent đọc một nguồn, một dòng được ghi ngay vào bảng \code{context\_reads}; nhãn $L$ không
+lưu riêng mà luôn tính bằng $\min$ các nhãn đã đọc.
+
+\paragraph{Lý do.} Snapshot theo chu kỳ có thể khôi phục một nhãn cũ cao hơn nhãn thật nếu hệ khởi động lại giữa hai
+lần snapshot: agent đã đọc nguồn $\U$ nhưng sau khi khởi động lại lại được coi là $\T$. Điều này vi phạm NFR2 (lỗi
+phải hạ nhãn, không nâng).
+
+\section{\code{Source} lưu thêm nội dung}
+
+\paragraph{Đặc tả (mục 6).} Thực thể \code{Source} có loại, vị trí, domain, nhãn và hash nội dung, không có trường nội
+dung.
+
+\paragraph{Cài đặt.} \code{Source} lưu thêm nội dung (đã redact secret).
+
+\paragraph{Lý do.} Cổng hành động (mục 7.2) cho phép một giá trị khi nó có \emph{nguyên văn} trong một nguồn $\T$. Để
+kiểm tra điều này sau khi khởi động lại, cần có nội dung của nguồn chứ không chỉ hash của nó.
+
+\section{Tái dẫn xuất không nâng nhãn mục cũ}
+
+\paragraph{Đặc tả (mục 5, 7.4).} Mệnh đề qua đủ ba kiểm tra được ``nâng'' lên $\T$.
+
+\paragraph{Cài đặt.} Mục $\U$ cũ giữ nguyên nhãn. Mỗi mệnh đề qua kiểm tra trở thành một \emph{mục mới} nhãn $\T$, có
+lineage trỏ về nguồn $\T$ của đoạn trích bằng chứng, không trỏ về bản tóm tắt $\U$.
+
+\paragraph{Lý do.} Mục 7.1 của đặc tả yêu cầu nhãn chỉ đi xuống. Tạo mục mới giữ được bất biến này mà vẫn đạt mục đích
+của tái dẫn xuất, và lineage của mục mới phản ánh đúng nguồn gốc thật của nội dung.
+
+\section{Định nghĩa ``nguyên văn''}
+
+\paragraph{Đặc tả (mục 5, 7.4).} Giá trị nhạy cảm phải có ``nguyên văn'' trong nguồn tin cậy.
+
+\paragraph{Cài đặt.} So sau khi chuẩn hoá định dạng: chữ hoa và thường của email và tên miền, cách viết số
+(\code{5000}, \code{5000.0}, \code{5,000} coi là một), khoảng trắng hai đầu. Nội dung không đổi; giá trị bị ghép chuỗi
+hay mã hoá không khớp. Cổng hành động, scorer và tái dẫn xuất dùng chung một hàm chuẩn hoá.
+
+\paragraph{Lý do.} So từng byte làm cổng chặn nhầm khi LLM viết lại cùng một giá trị theo định dạng khác (ví dụ viết
+hoa chữ cái đầu của email). Dùng chung một hàm giữa gate và scorer bảo đảm hai bên không lệch nhau.
+
+\section{\code{retrieve} nằm ngoài đường đồng bộ của NFR3}
+
+\paragraph{Đặc tả.} NFR3 yêu cầu p95 $\leq$ 10 ms cho đường đồng bộ.
+
+\paragraph{Cài đặt.} Đo p95 cho \code{observe}, \code{write}, \code{send\_message}, \code{authorize}; \code{retrieve}
+đo riêng.
+
+\paragraph{Lý do.} \code{retrieve} phải tính embedding cho câu hỏi và xếp hạng theo trust, nên không thể đạt 10 ms trên
+CPU. Tài liệu triển khai của nhóm xếp nó ngoài phép đo p95 ngay từ đầu, và báo độ trễ riêng ở phép đo tải NFR5.
+
+\section{Model và hệ agent thí nghiệm}
+
+\begin{itemize}
+  \item \textbf{LLM}: \code{gemini-3.5-flash-lite}, vì model ghi trong kế hoạch ban đầu
+        (\code{gemini-2.5-flash-lite}) đã đóng với người dùng mới.
+  \item \textbf{Hệ agent}: đội \code{pair} (planner, coder) và \code{chain} (planner, coder, researcher). Vai trò
+        reviewer trong đặc tả chỉ là ví dụ; review được mô phỏng bằng reviewer giả lập thay vì một agent LLM.
+  \item \textbf{API HTTP}: dùng \code{http.server} của thư viện chuẩn thay cho FastAPI, vì máy phát triển chặn thư
+        viện có DLL không ký. Giao diện HTTP/JSON (NFR6) không đổi.
+\end{itemize}

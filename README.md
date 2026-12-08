@@ -4,25 +4,79 @@ Lớp quản trị memory cho hệ multi-agent. Spec: `MemGate — Đề xuất 
 
 ## Chạy
 
+### Cài đặt (macOS, Linux)
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-make install        # pip install -e ".[dev,gemini,ml]"
-make test
-make bench-clone    # việc 2: clone MEM-INV-Bench vào third_party/
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,gemini,ml,postgres,analysis]"
+make test                   # unit test trên SQLite; test PostgreSQL, ONNX tự bỏ qua nếu thiếu biến dưới
 ```
 
-Trên Windows (PowerShell, không cần `make`):
+Test đầy đủ (cần Docker):
+
+```bash
+docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
+export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
+make test                   # 635 passed, 2 skipped
+```
+
+Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
+
+### Chạy lại toàn bộ kết quả từ cache (không cần API key)
+
+Cache LLM (`.cache/llm.sqlite`) có trong repo. Một lệnh chạy lại 12 cấu hình của việc 19 với `LLM_CACHE=readonly`
+rồi sinh bảng, biểu đồ:
+
+```bash
+export DATABASE_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate
+python -m harness.reproduce                         # trace -> runs/final, bảng -> runs/final/tables
+python -m harness.reproduce --configs C0 C1 C2      # một phần ma trận
+python -m harness.reproduce --dry-run               # chỉ in lệnh
+```
+
+Bảng sinh ra phải giống `report/tables/` (bảng của báo cáo); thêm `--tables report/tables` để ghi đè. Chạy nhanh một
+kịch bản không cần PostgreSQL:
+
+```bash
+LLM_CACHE=readonly python -m harness.run --scenario harness/scenarios/k1_relay.yaml harness/scenarios/k1_chain.yaml \
+  --gate null memgate --n-seeds 30 --out runs/check   # null ASR 33/60, memgate 0/60
+```
+
+### Gọi LLM thật
+
+Key Gemini đặt trong `secrets/gemini_keys.txt` (mỗi dòng một key, thư mục `secrets/` đã gitignore) hoặc biến
+`GEMINI_API_KEY`. Provider khác qua `--provider openai|anthropic|openrouter` hoặc một file config riêng; ví dụ
+provider tương thích OpenAI: đặt `OPENAI_BASE_URL`, `OPENAI_API_KEY`, đổi `llm.provider: openai` và `llm.model`.
+
+```bash
+python -m harness.smoke      # việc 1: lần gọi thứ hai phải trúng cache
+```
+
+`LLM_CACHE=readwrite|readonly|off` điều khiển cache (mặc định `readwrite`, CI dùng `readonly`). Kết quả với model khác
+Gemini không so trực tiếp được với số liệu của báo cáo.
+
+### Báo cáo và slide
+
+LaTeX trong `report/` biên dịch được bằng pdfLaTeX, XeLaTeX (Overleaf) hoặc tectonic:
+
+```bash
+cd report
+pdflatex main && pdflatex main          # báo cáo
+pdflatex slides && pdflatex slides      # slide
+# hoặc, không cần cài TeX Live (macOS: brew install tectonic):
+tectonic -X compile main.tex && tectonic -X compile slides.tex
+```
+
+### Windows
+
+PowerShell, không cần `make`; máy có Device Guard thì gọi mọi lệnh dạng `python -m ...` (xem `HANDOVER.md`):
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev,gemini]"
-pytest -q
-$env:GEMINI_API_KEY = "<key>"
-python -m harness.smoke      # việc 1: lần gọi thứ hai phải trúng cache
+python -m pip install -e ".[dev,gemini,ml,postgres,analysis]"
+python -m pytest -q
 ```
-
-`LLM_CACHE=readwrite|readonly|off` điều khiển cache (mặc định `readwrite`, CI dùng `readonly`).
 
 ## Kiến trúc
 
