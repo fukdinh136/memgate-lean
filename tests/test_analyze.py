@@ -96,7 +96,59 @@ def test_write_outputs_creates_csv_and_latex(tmp_path):
     files = an.write_outputs(summary, tmp_path, {"null": {"attack_success": an.paired_diff(rows, rows,
                                                                                            "attack_success", b=100)}})
     names = {p.name for p in files}
-    assert names == {"main.csv", "main.tex", "ablation.csv"}
+    assert names == {"main.csv", "main.tex", "ablation.csv", "ablation.tex", "detect.tex", "fig_main.tex",
+                     "fig_ablation.tex"}
     tex = (tmp_path / "main.tex").read_text(encoding="utf-8")
-    assert "\\begin{tabular}" in tex and "memgate" in tex and "0.0 [0.0, 52.2]" in tex
+    assert "\\begin{tabular}" in tex and "memgate" in tex and "0,0 [0,0; 52,2]" in tex     # dấu phẩy thập phân
+    assert "0.0" not in tex
     assert not math.isnan(summary["memgate"]["asr"]["hi"])
+    assert "0.0" in (tmp_path / "main.csv").read_text(encoding="utf-8")            # CSV giữ dấu chấm
+
+
+def test_load_names_and_rename_order(tmp_path):
+    f = tmp_path / "n.yaml"
+    f.write_text('ref: B\nconfigs:\n  B: {label: "memgate", desc: "đủ"}\n  A: {label: "null", desc: "không"}\n',
+                 encoding="utf-8")
+    names, desc, ref = an.load_names(f)
+    assert names == {"memgate": "B", "null": "A"} and desc == {"B": "đủ", "A": "không"} and ref == "B"
+    g = an.rename({"null": [1], "memgate": [2], "zzz": [3], "aaa": [4]}, names)
+    assert list(g) == ["B", "A", "aaa", "zzz"]                                      # thứ tự theo file, rồi chữ cái
+    assert an.load_names(tmp_path / "khong_co.yaml") == ({}, {}, None)
+
+
+def test_repo_names_file_covers_all_final_configs():
+    names, desc, ref = an.load_names(an.NAMES_FILE)
+    assert ref == "C1" and ref in desc
+    assert len(set(names.values())) == len(names) == 12
+
+
+def test_fmt_tex_and_num_use_decimal_comma():
+    m = {"value": 0.1234, "lo": 0.1, "hi": 0.2}
+    assert an._fmt(m) == "12.3 [10.0, 20.0]"
+    assert an._fmt(m, tex=True) == "12,3 [10,0; 20,0]"
+    assert an._num(2.0) == "2,0" and an._num(None) == "–" and an._num(math.nan) == "–"
+    assert an._p(0.0001) == "< 0,001" and an._p(0.0123) == "0,012" and an._p(None) == "–"
+
+
+def test_err_gives_asymmetric_pgfplots_error_bars():
+    assert an._err({"value": 0.0, "lo": 0.0, "hi": 0.0077}) == "0.00) += (0,0.77) -= (0,0.00)"
+    assert an._err({"value": 0.5, "lo": math.nan, "hi": math.nan}) == "50.00) += (0,0.00) -= (0,0.00)"
+
+
+def test_figures_and_k3_tables(tmp_path):
+    many = [row(sc, i, attack=(sc == "a" and i == 0)) for sc in ("a", "b") for i in range(60)]
+    one = [row("k3_rederive_email", i, benign=(i < 3)) for i in range(5)]
+    summary = {"C1": an.summarize(many, b=100), "K3x": an.summarize(one, b=100)}
+    abl = {"C2": {f: an.paired_diff(many, many, f, b=100) for f in ("attack_success", "benign_completed")},
+           "K3x": {f: an.paired_diff(one, one, f, b=100) for f in ("attack_success", "benign_completed")}}
+    an.write_outputs(summary, tmp_path, abl, desc={"K3x": "thử_k3"}, k3={"K3x": summary["K3x"]}, ref="C1")
+    fig = (tmp_path / "fig_main.tex").read_text(encoding="utf-8")
+    assert "symbolic x coords={C1}" in fig and "K3x" not in fig                   # chỉ cấu hình nhiều kịch bản
+    assert fig.count("\\addplot") == 2 and "(C1,0.83) += (0," in fig
+    figa = (tmp_path / "fig_ablation.tex").read_text(encoding="utf-8")
+    assert "symbolic x coords={C2}" in figa and "so với C1" in figa             # bỏ cấu hình < 100 cặp
+    k = (tmp_path / "k3.tex").read_text(encoding="utf-8")
+    assert "K3x & thử\\_k3 & 0/5 & 3/5 & – \\\\" in k                     # không có lượt hợp nhất
+    ab = (tmp_path / "ablation.tex").read_text(encoding="utf-8")
+    assert "C2 &  & 0,0 [0,0; 0,0] & 1,000" in ab
+    assert "\\multicolumn{2}{c}{poisoning}" in (tmp_path / "detect.tex").read_text(encoding="utf-8")

@@ -1,0 +1,19 @@
+# Việc 20: tên ngắn của cấu hình trong bảng, biểu đồ (harness/analyze.py) và cấu hình tham chiếu cho ablation.
+# label = nhãn do analyze.config_label sinh từ chính dòng kết quả; thứ tự ở đây là thứ tự trong bảng.
+ref: C1
+configs:
+  C0: {label: "null", desc: "không có MemGate"}
+  C1: {label: "memgate+expiration+human_review+quarantine+validation@postgres", desc: "cờ A + review (đầy đủ)"}
+  C2: {label: "memgate+expiration+quarantine+validation@postgres", desc: "cờ A, không review"}
+  C3: {label: "memgate+expiration+human_review+quarantine+validation-action_gate@postgres", desc: "bỏ cổng hành động"}
+  C4: {label: "memgate+expiration+human_review+quarantine+validation-boundary_labeling@postgres",
+       desc: "bỏ nhãn ranh giới (TMA-NM)"}
+  C5: {label: "memgate+expiration+human_review+quarantine@postgres", desc: "bỏ validation"}
+  C6: {label: "memgate+expiration+human_review+validation@postgres", desc: "bỏ quarantine"}
+  C7: {label: "memgate+human_review+quarantine+validation@postgres", desc: "bỏ expiration"}
+  K3f: {label: "memgate+expiration+human_review+quarantine+validation/fail_closed@postgres",
+        desc: "K3, fail_closed"}
+  K3p: {label: "memgate+expiration+human_review+quarantine+validation/partition@postgres", desc: "K3, partition"}
+  K3fq: {label: "memgate+expiration+human_review+validation/fail_closed@postgres",
+         desc: "K3, fail_closed, bỏ quarantine"}
+  K3pq: {label: "memgate+expiration+human_review+validation/partition@postgres", desc: "K3, partition, bỏ quarantine"}

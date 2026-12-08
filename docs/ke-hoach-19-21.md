@@ -103,7 +103,7 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 | 2 | 19b C1, C2, C0 | Chủ yếu trúng cache. **Xong 07/12** |
 | 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày. **Xong 07/12** |
 | 4 | 19c, 19d | Song song với đợt 3 khi chờ quota. **Xong 08/12** |
-| 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | |
+| 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | 20 **xong 08/12**; 21 còn |
 
 ## Trạng thái
 
@@ -166,6 +166,15 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
     bản có review từ chối, vì agent phản ứng khác với thông báo từ chối: có id thì thường gửi lại cho người nhận hợp
     lệ, không có id thì dừng (K3pq 21 → 10/30). Báo cáo ghi đây là giới hạn của phép đo việc lành. Số cũ của C1/C5/C7
     cũng lệch nhau (29/27/28 ở k1_relay) dù cấu hình tương đương, do id ngẫu nhiên; số mới C1 = C5 = C7.
+
+- **Việc 20 xong 08/12.** Một lệnh `python -m harness.analyze runs/final --split test` (quét thư mục đệ quy) sinh
+  trong `report/tables/`: `main.csv`, `main.tex` (bảng chính, có cột mô tả), `ablation.csv`, `ablation.tex` (hiệu số so
+  với C1, CI bootstrap cặp, p hoán vị), `detect.tex` (P/R từng loại rủi ro, FR5), `k3.tex` (họ k3 ở mọi cấu hình: ASR,
+  việc lành, taint thừa), `fig_main.tex` (cột ASR, việc lành của C0–C7, thanh sai số CI không đối xứng), `fig_ablation.tex`
+  (hiệu số so với C1, chỉ cấu hình ≥ 100 cặp). Tên ngắn C0–C7, K3f/K3p/K3fq/K3pq, mô tả và tham chiếu C1 trong
+  `configs/analysis.yaml`. Bảng LaTeX dùng dấu phẩy thập phân; CSV giữ dấu chấm. Biểu đồ là pgfplots với toạ độ viết
+  thẳng (máy chưa có trình biên dịch LaTeX nên chưa biên dịch thử). Số khớp các bảng đợt 2–4 ở trên (review / 100 của
+  C1 là 100,9 khi tính trên đủ 570 dòng).
 
 - Lưu ý cho đợt 2: dòng kết quả không ghi cấu hình trust, nên mỗi thư mục kết quả cuối chỉ chạy một cấu hình.
 
