@@ -3,7 +3,9 @@
 Lập ngày 07/12/2026. Còn 3 việc, khoảng 13,5 pd theo ước lượng gốc (19: 4, 20: 3, 21: 6,5). Chuỗi bắt buộc 19 → 20 → 21,
 nhưng phần lớn việc 21 (các chương không phụ thuộc số liệu cuối) viết song song với 19.
 
-## Hiện trạng làm nền
+**Tiến độ 08/12:** việc 19 (đợt 2–4) và việc 20 xong; còn việc 21 (chương Kết quả và các chương còn lại, slide, README).
+
+## Hiện trạng làm nền (lúc lập kế hoạch 07/12; tiến độ mới nhất ở mục "Trạng thái")
 
 - Tập test 19 kịch bản × 30 seed đã chạy với MemGate cờ A (`validation quarantine expiration`), có và không có reviewer
   giả lập; NullGate đã chạy trên test (ở worktree khác, `runs/test30/`). Cache LLM trúng gần hết khi chạy lại.
