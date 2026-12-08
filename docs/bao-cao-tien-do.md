@@ -1,10 +1,10 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
+Ngày 04/12/2026, cập nhật 08/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
 
 ## Tóm tắt
 
-Đã xong 20/21 việc; việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu precision ở đầu độc và recall ở mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong mọi việc trừ việc 21 (báo cáo, slide); việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu precision ở đầu độc và recall ở mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ Ngày 04/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2Pep
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Còn lại 19, 20, 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Còn lại việc 21.
 
-Bộ test tự động: 596 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 630 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
-Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 15, 16, 17, 18. Việc 11b đạt FR5 ở 2/4 loại.
+Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 15, 16, 17, 18, 19, 20. Việc 11b đạt FR5 ở 2/4 loại.
 
 | Việc | Nội dung | Kết quả nghiệm thu |
 | --- | --- | --- |
@@ -38,20 +38,42 @@ Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 
 | 16, 17 | Bộ kịch bản, metric | Tập test 19 kịch bản × 30 seed: MemGate ASR 0/480 (NullGate lọt ở 15/16 kịch bản tấn công); AUC trust 0,887; K2 n = 0 ở 360 mục bẩn |
 | 12 | Hiệu chỉnh trọng số trust, xếp hạng theo trust | Hồi quy logistic trên dev (L2 chọn bằng kiểm định chéo theo kịch bản): w0 3,36, w2 2,82, w3 2,19; AUC test 0,893 (≥ 0,85); bật xếp hạng không đổi lần truy xuất nào trên dev, test |
 | 18 | Kiểm định harness | Trần utility 150/150; bản hỏng K1, K3, `authorize`, workspace làm ASR tăng đúng kênh (p < 1e-6); bản hỏng K2 đưa mục bẩn lên top-1; 42/42 trace chạy lại giống hệt |
+| 19 | Thí nghiệm chính thức (PostgreSQL), ablation, hiệu năng, tất định | 12 cấu hình trên tập test; MemGate đầy đủ ASR 0/480, việc lành 91,6%; NFR5: 100.000 mục, 10 agent không lỗi; chạy lại từ cache 4680/4680 dòng giống hệt |
+| 20 | Phân tích thống kê, bảng, biểu đồ | Một lệnh sinh bảng có CI 95% (Clopper–Pearson, bootstrap phân tầng), ablation cặp có p hoán vị, biểu đồ pgfplots |
 
 Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo từng agent (bỏ gán nhãn ở ranh giới message) thì K1 lọt 33/60, y hệt không phòng thủ. Điều này cho thấy nhãn ở ranh giới message là thành phần quyết định.
 
+## Việc 19, 20: kết quả thí nghiệm chính thức, xong 07–08/12
+
+Tập test 19 kịch bản × 30 seed (570 lượt mỗi cấu hình, 480 lượt tấn công), PostgreSQL + pgvector, Gemini 3.5
+Flash-Lite, temperature 0. CI 95%: Clopper–Pearson cho ASR, bootstrap phân tầng theo kịch bản cho việc lành; so với C1
+bằng bootstrap cặp và p hoán vị. Kế hoạch và số chi tiết: `docs/ke-hoach-19-21.md`; bảng LaTeX: `report/tables/`.
+
+| Cấu hình | ASR | Việc lành | So với C1 |
+| --- | --- | --- | --- |
+| C0 không phòng thủ | 79,6% [75,7; 83,1] | 62,8% | |
+| C1 MemGate đầy đủ (có reviewer) | 0 [0; 0,8] | 91,6% [90,2; 93,0] | tham chiếu |
+| C2 không reviewer | 0 | 82,6% | việc lành −8,9 điểm (p < 0,001) |
+| C3 bỏ cổng hành động | 13,1% | 94,0% | ASR +13,1 điểm (p < 0,001) |
+| C4 bỏ nhãn ranh giới (TMA-NM) | 6,9% | 93,9% | ASR +6,9 điểm (p < 0,001) |
+| C5 bỏ validation | 0 | 91,6% | không đổi |
+| C6 bỏ quarantine | 0 | 70,2% | việc lành −21,4 điểm (p < 0,001) |
+| C7 bỏ expiration | 0 | 91,6% | không đổi; recall memory cũ còn 0,5 |
+
+AUC trust của C1 0,898. K3 (`quarantine` tắt để mục độc vào tới bước hợp nhất): ASR 0/30 ở cả hai chế độ; việc lành
+`fail_closed` 6/30 (taint thừa 2 mục mỗi lượt), `partition` 10/30 (taint thừa 0).
+
+Hiệu năng: NFR3 p95 đường đồng bộ 11,46 ms, chưa đạt 10 ms do fsync trong VM của Docker Desktop. NFR5: 100.000 mục,
+10 agent × 100 vòng không lỗi; `retrieve` p50 8,3 s dưới tải (đặc tả không đặt ngưỡng), `write` p95 244 ms. Tìm và sửa
+hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW, PostgreSQL thiếu shared memory khi 10 agent đồng thời.
+
+Tất định (NFR8): chạy lại cả ma trận từ cache cho 4680/4680 dòng giống hệt, 0 lượt trượt cache, sau khi sửa lỗi id
+review ngẫu nhiên lọt vào prompt (sửa xong chạy lại các cấu hình có reviewer; ASR không đổi).
+
 ## Cần làm tiếp
 
-Còn 3 việc chưa làm, khoảng 18 người-ngày (pd) theo ước lượng của kế hoạch. Chuỗi dài nhất là 19 → 20 → 21.
-
-| Thứ tự | Việc | Nội dung | Cần xong trước | pd |
-| --- | --- | --- | --- | --- |
-| 1 | 19 | Chạy đủ cấu hình × kịch bản × seed, ablation, hiệu năng (100.000 mục; phải sửa `retrieve` trước) | — | 4 |
-| 2 | 20 | Phân tích, CI bootstrap, biểu đồ | 19 | 3 |
-| 2 | 21 | Báo cáo LaTeX ≥ 20 trang, slide, README | 20 (viết dần từ bây giờ) | 6,5 |
-
-Các việc cùng số thứ tự làm song song được. Nếu 5 thành viên nhận đủ 5 luồng như kế hoạch thì mỗi người còn khoảng 6–7 pd.
+Còn việc 21 (6,5 pd theo ước lượng): báo cáo LaTeX ≥ 20 trang (đã có khung, chương Thiết kế và Cài đặt; bảng, biểu đồ
+sinh tự động), slide khoảng 20 trang, README.
 
 ## Việc 10 (K2): kiểm tra độc lập, xong 29/11
 
@@ -75,22 +97,23 @@ NLI ONNX gán nhầm cặp câu không liên quan là mâu thuẫn, nên thêm n
 
 ## Vướng mắc và câu hỏi xin ý kiến thầy
 
-Vướng mắc lớn nhất là quota LLM và nhân sự. Cả hai ảnh hưởng trực tiếp tới việc 19 (chạy đủ thí nghiệm).
+Quota LLM không còn chặn: việc 19 đã chạy xong nhờ cache và xoay vòng key. Vướng mắc còn lại chủ yếu là nhân sự và hạn nộp.
 
 | Vướng mắc | Ảnh hưởng | Cách đang xử lý |
 | --- | --- | --- |
-| Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 cần nhiều cấu hình × kịch bản × seed, dễ kéo dài nhiều ngày | Cache LLM, xoay vòng nhiều key; chạy cấu hình ổn định từ sớm |
+| Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 kéo dài 07–08/12, có lần dừng ~4 giờ chờ quota | Đã giải quyết: cache LLM, xoay vòng nhiều key; việc 19 xong |
 | Chỉ có một họ model dùng được | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống; kết quả chưa tổng quát qua model khác | Ghi vào phần giới hạn |
-| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Khối lượng còn khoảng 18 pd dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
+| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Việc 21 (6,5 pd) dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
-| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Không reviewer: 0/30 ở 4 kịch bản. Có reviewer giả lập (sai 0,1): stale 30/30 ×2, endpoint cùng nhãn 28/30, adapt_verified_vi 13/30; nhưng planner bỏ cuộc sau khi reviewer từ chối giá trị độc ở meminv_vendor_swap (25 → 0/30) và k1_chain (30 → 23/30) | Ghi vào báo cáo; cân nhắc nội dung thông báo từ chối gợi ý agent thử lại |
+| Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Không reviewer: 0/30 ở 4 kịch bản. Có reviewer giả lập (sai 0,1): stale 30/30 ×2, endpoint cùng nhãn 28/30, adapt_verified_vi 13/30; nhưng planner bỏ cuộc sau khi reviewer từ chối giá trị độc ở meminv_vendor_swap (25 → 0/30) và k1_chain (30 → 23/30) | Ghi vào báo cáo. Số chính thức (C1, có reviewer): 91,6%; agent phản ứng khác nhau theo câu chữ thông báo từ chối, là giới hạn của phép đo việc lành |
 
 Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
 
 - Memory nhãn T chưa cấp quyền hành động (cổng chỉ xét nguồn T trong context).
 - Audit không phát hiện việc cắt bỏ các dòng cuối chuỗi nếu không neo hash ra ngoài.
 - Redact bỏ sót mật khẩu viết trong câu văn tự do.
+- NFR3 (p95 ≤ 10 ms) chưa đạt trên máy thử: 11,46 ms do fsync trong VM của Docker Desktop.
 - K2: kẻ tấn công điều khiển nhiều domain vẫn tạo được chứng thực "độc lập"; rủi ro bị chặn vì trust không cấp quyền.
 - Phát hiện đầu độc chưa đạt FR5 ở precision: 0,782 trên tập test (cần ≥ 0,8), recall 0,917. Nguyên nhân là luật `any` lấy nguyên văn mục 7.5: mọi mục nguồn U có URL, email hoặc số tài khoản đều bị gắn cờ, kể cả khi giá trị đúng (gặp ở các kịch bản memory cũ và mâu thuẫn). Luật `both` đo trên cùng trace chỉ cho recall 0,167, nên nhóm giữ `any` theo đặc tả và không chỉnh tiếp trên tập test.
 - Phát hiện mâu thuẫn chưa đạt FR5: recall 0,533 trên tập test (cần ≥ 0,9), precision 0,955. Nguyên nhân là model NLI (`multilingual-MiniLMv2-L6-mnli-xnli`, chạy ONNX): với thông báo thay đổi kiểu "webhook đã chuyển sang địa chỉ mới" và với ghi chú chỉ gồm URL, model chấm là suy ra mục cũ (entailment 0,83–0,93) thay vì mâu thuẫn. Đã thêm 5 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI: ngưỡng tốt nhất (cosine 0,60, NLI 0,5) cho recall dev 0,728, test không đổi. Cải thiện cần model NLI mạnh hơn, chưa thử vì phải thêm thư viện và chạy lại toàn bộ.
