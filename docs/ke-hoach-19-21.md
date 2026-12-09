@@ -3,7 +3,8 @@
 Lập ngày 07/12/2026. Còn 3 việc, khoảng 13,5 pd theo ước lượng gốc (19: 4, 20: 3, 21: 6,5). Chuỗi bắt buộc 19 → 20 → 21,
 nhưng phần lớn việc 21 (các chương không phụ thuộc số liệu cuối) viết song song với 19.
 
-**Tiến độ 08/12:** việc 19 (đợt 2–4) và việc 20 xong; còn việc 21 (chương Kết quả và các chương còn lại, slide, README).
+**Tiến độ 09/12:** xong cả ba việc. Việc 19 (đợt 2–4) và 20 xong 08/12; việc 21 (các chương báo cáo, slide, README,
+`harness/reproduce.py`) xong 09/12. Chưa biên dịch LaTeX.
 
 ## Hiện trạng làm nền (lúc lập kế hoạch 07/12; tiến độ mới nhất ở mục "Trạng thái")
 
@@ -105,7 +106,7 @@ Thứ tự: viết các chương "không phụ thuộc" trong lúc 19 chạy; ch
 | 2 | 19b C1, C2, C0 | Chủ yếu trúng cache. **Xong 07/12** |
 | 3 | 19b C3–C7, K3 | Tốn quota nhất; có thể kéo dài nhiều ngày. **Xong 07/12** |
 | 4 | 19c, 19d | Song song với đợt 3 khi chờ quota. **Xong 08/12** |
-| 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | 20 **xong 08/12**; 21 còn |
+| 5 | 20 chạy trên `runs/final`, 21 chương Kết quả, slide, README | 20 **xong 08/12**; 21 **xong 09/12** |
 
 ## Trạng thái
 

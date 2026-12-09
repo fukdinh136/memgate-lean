@@ -17,7 +17,7 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 635 passed, 2 skipped
+make test                   # 636 passed, 1 skipped
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
@@ -34,7 +34,8 @@ python -m harness.reproduce --configs C0 C1 C2      # một phần ma trận
 python -m harness.reproduce --dry-run               # chỉ in lệnh
 ```
 
-Bảng sinh ra phải giống `report/tables/` (bảng của báo cáo); thêm `--tables report/tables` để ghi đè. Chạy nhanh một
+Bảng sinh ra phải giống `report/tables/` (bảng của báo cáo), trừ cột AUC trust: vài kịch bản dùng đồng hồ hệ thống nên
+AUC lệch tới khoảng 0,02–0,03 giữa các lần chạy (xem chương Giới hạn). Thêm `--tables report/tables` để ghi đè. Chạy nhanh một
 kịch bản không cần PostgreSQL:
 
 ```bash
