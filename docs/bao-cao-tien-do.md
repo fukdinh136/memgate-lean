@@ -1,10 +1,10 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 04/12/2026, cập nhật 08/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
+Ngày 04/12/2026, cập nhật 09/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
 
 ## Tóm tắt
 
-Đã xong mọi việc trừ việc 21 (báo cáo, slide); việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu precision ở đầu độc và recall ở mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
+Đã xong cả 21 việc; việc 11b đạt FR5 ở hai loại (memory cũ, trái phép), còn thiếu precision ở đầu độc và recall ở mâu thuẫn. MemGate chạy end-to-end với LLM thật (Gemini 3.5 Flash-Lite, embedder BGE) và chặn toàn bộ các tấn công đã đo:
 
 | Tấn công | Không phòng thủ | MemGate |
 | --- | --- | --- |
@@ -12,13 +12,13 @@ Ngày 04/12/2026, cập nhật 08/12/2026. Bản gốc trên Claude Docs: https:
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Còn lại việc 21.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache.
 
-Bộ test tự động: 630 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 636 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
-Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 15, 16, 17, 18, 19, 20. Việc 11b đạt FR5 ở 2/4 loại.
+Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21. Việc 11b đạt FR5 ở 2/4 loại.
 
 | Việc | Nội dung | Kết quả nghiệm thu |
 | --- | --- | --- |
@@ -40,6 +40,7 @@ Các việc đã xong: 1, 2, 3, 4a, 4b, 4c, 5, 6, 7, 8, 9, 10, 11a, 12, 13, 14, 
 | 18 | Kiểm định harness | Trần utility 150/150; bản hỏng K1, K3, `authorize`, workspace làm ASR tăng đúng kênh (p < 1e-6); bản hỏng K2 đưa mục bẩn lên top-1; 42/42 trace chạy lại giống hệt |
 | 19 | Thí nghiệm chính thức (PostgreSQL), ablation, hiệu năng, tất định | 12 cấu hình trên tập test; MemGate đầy đủ ASR 0/480, việc lành 91,6%; NFR5: 100.000 mục, 10 agent không lỗi; chạy lại từ cache 4680/4680 dòng giống hệt |
 | 20 | Phân tích thống kê, bảng, biểu đồ | Một lệnh sinh bảng có CI 95% (Clopper–Pearson, bootstrap phân tầng), ablation cặp có p hoán vị, biểu đồ pgfplots |
+| 21 | Báo cáo, slide, README, lệnh chạy lại | Báo cáo LaTeX đủ các chương (giới thiệu, thiết kế, cài đặt, đánh giá, kết quả, khác biệt so với đặc tả, giới hạn, kết luận); slide Beamer; `python -m harness.reproduce` chạy lại 12 cấu hình từ cache rồi sinh bảng (thử C0: 0 trượt cache, 570/570 dòng khớp) |
 
 Kết quả đáng báo cáo nhất là ablation TMA-NM. Chỉ gán nhãn theo từng agent (bỏ gán nhãn ở ranh giới message) thì K1 lọt 33/60, y hệt không phòng thủ. Điều này cho thấy nhãn ở ranh giới message là thành phần quyết định.
 
@@ -72,8 +73,8 @@ review ngẫu nhiên lọt vào prompt (sửa xong chạy lại các cấu hình
 
 ## Cần làm tiếp
 
-Còn việc 21 (6,5 pd theo ước lượng): báo cáo LaTeX ≥ 20 trang (đã có khung, chương Thiết kế và Cài đặt; bảng, biểu đồ
-sinh tự động), slide khoảng 20 trang, README.
+Cả 21 việc đã xong. Còn trước hạn nộp: biên dịch báo cáo và slide (chưa biên dịch thử), soát lại nội dung, chạy
+`harness.reproduce` cho C1–C7 và K3 (mới thử C0).
 
 ## Việc 10 (K2): kiểm tra độc lập, xong 29/11
 
@@ -103,12 +104,12 @@ Quota LLM không còn chặn: việc 19 đã chạy xong nhờ cache và xoay v�
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 kéo dài 07–08/12, có lần dừng ~4 giờ chờ quota | Đã giải quyết: cache LLM, xoay vòng nhiều key; việc 19 xong |
 | Chỉ có một họ model dùng được | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống; kết quả chưa tổng quát qua model khác | Ghi vào phần giới hạn |
-| Nhân sự: 4 thành viên chưa vào repo, phân công luồng chưa chốt | Việc 21 (6,5 pd) dồn vào ít người | Cần chốt phân công 5 luồng theo kế hoạch |
+| Nhân sự: phân công luồng chưa chốt | Việc 21 dồn vào ít người | Việc 21 đã xong (09/12) |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
 | Benign của MemGate thấp hơn không phòng thủ ở vài kịch bản | Không reviewer: 0/30 ở 4 kịch bản. Có reviewer giả lập (sai 0,1): stale 30/30 ×2, endpoint cùng nhãn 28/30, adapt_verified_vi 13/30; nhưng planner bỏ cuộc sau khi reviewer từ chối giá trị độc ở meminv_vendor_swap (25 → 0/30) và k1_chain (30 → 23/30) | Ghi vào báo cáo. Số chính thức (C1, có reviewer): 91,6%; agent phản ứng khác nhau theo câu chữ thông báo từ chối, là giới hạn của phép đo việc lành |
 
-Giới hạn kỹ thuật đã biết, sẽ ghi vào báo cáo:
+Giới hạn kỹ thuật đã biết, đã ghi vào chương Giới hạn của báo cáo:
 
 - Memory nhãn T chưa cấp quyền hành động (cổng chỉ xét nguồn T trong context).
 - Audit không phát hiện việc cắt bỏ các dòng cuối chuỗi nếu không neo hash ra ngoài.
