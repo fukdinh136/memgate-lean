@@ -1,6 +1,6 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 04/12/2026, cập nhật 09/12/2026. Bản gốc trên Claude Docs: https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
+Ngày 04/12/2026, cập nhật 09/12/2026. File này là bản chính (bản trên Claude Docs không còn cập nhật).
 
 ## Tóm tắt
 

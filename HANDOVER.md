@@ -136,11 +136,10 @@ hành động (cổng chỉ xét nguồn T).
 ## 7. Tài liệu
 
 - Đặc tả: `Group12_Project13_SolutionDesignSpecification.pdf` (người dùng giữ; mục 6 thực thể, mục 7 thuật toán).
-- Bản markdown trong repo (xuất từ Claude Docs ngày 24/11/2026, đọc được không cần tài khoản): `docs/tai-lieu-trien-khai.md`, `docs/bao-cao-ket-qua-thuc-nghiem.md`, `docs/tong-quan-trien-khai.md` (xem `docs/README.md`). Khi sửa Claude Docs thì xuất lại để hai bản khớp.
+- Bản markdown trong repo (xuất từ Claude Docs ngày 24/11/2026, đọc được không cần tài khoản): `docs/tai-lieu-trien-khai.md`, `docs/bao-cao-ket-qua-thuc-nghiem.md`, `docs/tong-quan-trien-khai.md` (xem `docs/README.md`). Báo cáo tiến độ `docs/bao-cao-tien-do.md` chỉ sửa trong repo (bỏ bản Claude Docs từ 09/12). Khi sửa Claude Docs thì xuất lại để hai bản khớp.
 - Claude Docs (thuộc tài khoản người dùng; tài khoản khác cần được chia sẻ mới mở được):
   - Tài liệu triển khai (bảng 21 việc, checklist): https://claude.ai/artifact/KqcdJFNM33wB9Wunc9PoCY
   - Báo cáo kết quả thực nghiệm: https://claude.ai/artifact/KcDJi6hXSNWXNC3DkN4pwA
   - Tổng quan triển khai (sơ đồ): https://claude.ai/artifact/6fdbofsK2LZPTSKuT1K1Kp
-  - Báo cáo tiến độ (25/11/2026): https://claude.ai/artifact/2PepUpwhEXnSHAwsYtF1uB
 - Trong repo: `notes/baseline.md`, `notes/baseline_results.md`, `notes/k1_results.md` (K1, K3, NLI, rederive),
   `notes/meminv_multiagent.md` (việc 3), `notes/lifecycle_audit.md` (việc 7), `notes/k2_independence_design.md` (thiết kế việc 10), `notes/trust_score_literature.md` (tài liệu cho việc 12).
