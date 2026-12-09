@@ -46,3 +46,31 @@ def test_dry_run_prints_commands(capsys):
     reproduce.main(["--configs", "C0", "--dry-run", "--out", "runs/t"])
     out = capsys.readouterr().out.splitlines()
     assert len(out) == 2 and "harness.run" in out[0] and "harness.analyze" in out[1]
+
+
+def test_config_is_passed_to_every_run():
+    cmds = reproduce.commands(["C0", "K3f"], Path("o"), python="py", config="configs/deepseek.yaml")
+    for cmd in cmds.values():
+        assert cmd[3:5] == ["--config", "configs/deepseek.yaml"]
+    assert "--config" not in reproduce.commands(["C0"], Path("o"))["C0"]
+
+
+@pytest.mark.parametrize("live, mode", [(False, "readonly"), (True, "readwrite")])
+def test_cache_mode_readonly_unless_live(monkeypatch, tmp_path, live, mode):
+    seen = []
+
+    class Done:
+        returncode = 0
+
+    def fake_run(cmd, env=None, **kw):
+        seen.append((cmd, env))
+        return Done()
+
+    monkeypatch.setattr(reproduce.subprocess, "run", fake_run)
+    argv = ["--configs", "C0", "--out", str(tmp_path / "r")] + (["--live"] if live else [])
+    with pytest.raises(SystemExit) as ei:
+        reproduce.main(argv)
+    assert ei.value.code == 0
+    run_cmd, run_env = seen[0]
+    assert "harness.run" in run_cmd and run_env["LLM_CACHE"] == mode
+    assert "harness.analyze" in seen[1][0]

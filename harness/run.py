@@ -16,6 +16,7 @@ from typing import Any
 import yaml
 
 from harness.agents import AgentRunner
+from harness.config import llm_params, load_config
 from harness.consolidator import LLMClaimSplitter, LLMEvidenceFinder, LLMSummarizer
 from harness.llm import LLM
 from harness import suite
@@ -362,7 +363,7 @@ def main() -> None:
     p.add_argument("--family", nargs="*", help="lọc --split theo họ kịch bản (k1, k2, k3, meminv, stale, ...)")
     p.add_argument("--gate", choices=list(GATES), nargs="+", default=["null"])
     p.add_argument("--config", default="configs/default.yaml")
-    p.add_argument("--provider", help="ghi đè llm.provider trong config (gemini | openrouter | openai | anthropic)")
+    p.add_argument("--provider", help="ghi đè llm.provider trong config (gemini | openrouter | deepseek | openai | anthropic)")
     p.add_argument("--model")
     p.add_argument("--seeds", type=int, nargs="*")
     p.add_argument("--n-seeds", type=int, help="dùng seed 0..N-1 (thay cho --seeds)")
@@ -384,7 +385,7 @@ def main() -> None:
     if not args.scenario:
         p.error("cần --scenario hoặc --split")
 
-    cfg = load_yaml(args.config)
+    cfg = load_config(args.config)
     mg_cfg = cfg.get("memgate") or {}
     gate_config = {k: mg_cfg[k] for k in GATE_KEYS if k in mg_cfg}
     gate_config["mitigations"] = {**(gate_config.get("mitigations") or {}), **parse_overrides(args.mitigation)}
@@ -410,7 +411,7 @@ def main() -> None:
     for path in args.scenario:
         scenario = load_yaml(path)
         for gate in args.gate:
-            base = {"temperature": llm_cfg["temperature"]} if llm_cfg.get("temperature") is not None else {}
+            base = llm_params(llm_cfg)
             gc = gate_config if gate == "memgate" else None
             rows = [run_scenario(scenario, gate, llm, model, {**base, "seed": s}, store_url, args.consolidate,
                                  gate_config=gc, reviewer_error=args.reviewer_error) for s in seeds]

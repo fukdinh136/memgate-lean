@@ -1,0 +1,20 @@
+# Model thứ hai: DeepSeek Flash gọi thẳng API của DeepSeek, cùng tầm với gemini-3.5-flash-lite (nhỏ, nhanh, rẻ).
+# Chỉ ghi phần khác configs/default.yaml; mọi cấu hình MemGate giữ nguyên.
+#
+# Key tạo ở platform.deepseek.com: secrets/deepseek_keys.txt (mỗi dòng một key; secrets/ đã gitignore)
+# hoặc biến DEEPSEEK_API_KEY.
+#   python -m harness.smoke --config configs/deepseek.yaml
+#   python -m harness.reproduce --config configs/deepseek.yaml --out runs/deepseek --live --jobs 3
+extends: default.yaml
+
+llm:
+  provider: deepseek
+  # API DeepSeek không có tên bản chụp cố định. Ngày 09/12/2026 "deepseek-flash" chạy DeepSeek-V4.1-Flash-1017
+  # (api-docs.deepseek.com); DeepSeek đổi bản thì kết quả chạy lại bằng API có thể khác. Cache giữ nguyên câu trả lời
+  # đã nhận kèm thời điểm gọi; máy chủ chỉ trả về tên chung "deepseek-flash", không cho biết phiên bản.
+  model: deepseek-flash
+  rpm: null                # DeepSeek chỉ giới hạn số kết nối đồng thời (2.500), không giới hạn lời gọi mỗi phút
+  params:                  # gửi kèm mọi lời gọi, nằm trong khoá cache
+    # Tắt suy luận (mặc định bật): chạy như model không suy luận, nhanh và rẻ hơn nhiều. Khi bật, temperature
+    # không có tác dụng.
+    thinking: {type: disabled}

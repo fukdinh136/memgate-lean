@@ -3,8 +3,10 @@
 python -m harness.reproduce                       # 12 cấu hình -> runs/final, bảng -> runs/final/tables
 python -m harness.reproduce --configs C0 C1 C2    # một phần ma trận
 python -m harness.reproduce --tables report/tables --jobs 3
+python -m harness.reproduce --config configs/deepseek.yaml --out runs/deepseek --live   # model khác, gọi API thật
 
-Mọi lời gọi LLM chạy với LLM_CACHE=readonly: trượt cache thì harness báo CacheMiss, không gọi API, không cần key.
+Mặc định mọi lời gọi LLM chạy với LLM_CACHE=readonly: trượt cache thì harness báo CacheMiss, không gọi API, không cần
+key. --live dùng LLM_CACHE=readwrite: lời gọi chưa có trong cache được gọi thật (cần key) và ghi vào cache.
 Cấu hình chạy trên PostgreSQL: cần DATABASE_URL (vd postgresql://memgate:memgate@127.0.0.1:5432/memgate) và
 container trong infra/docker-compose.yml. Cấu hình giống notes/run19b.sh.
 """
@@ -38,15 +40,16 @@ CONFIGS: dict[str, tuple[list[str], list[str] | None]] = {
 }
 
 
-def commands(configs: list[str], out: Path, n_seeds: int = 30, python: str = sys.executable) -> dict[str, list[str]]:
+def commands(configs: list[str], out: Path, n_seeds: int = 30, python: str = sys.executable,
+             config: str | None = None) -> dict[str, list[str]]:
     """Lệnh harness.run cho từng cấu hình (tách ra để test không cần chạy)."""
     cmds = {}
     for name in configs:
         if name not in CONFIGS:
             raise SystemExit(f"cấu hình không biết: {name}; có: {', '.join(CONFIGS)}")
         args, families = CONFIGS[name]
-        cmd = [python, "-m", "harness.run", "--split", "test", *args, "--n-seeds", str(n_seeds),
-               "--out", str(out / name)]
+        cmd = [python, "-m", "harness.run", *(["--config", config] if config else []), "--split", "test", *args,
+               "--n-seeds", str(n_seeds), "--out", str(out / name)]
         if families:
             cmd += ["--family", *families]
         cmds[name] = cmd
@@ -70,11 +73,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--jobs", type=int, default=1, help="số cấu hình chạy song song")
     ap.add_argument("--skip-run", action="store_true", help="chỉ sinh bảng từ trace đã có")
     ap.add_argument("--dry-run", action="store_true", help="in lệnh, không chạy")
+    ap.add_argument("--config", help="config cho harness.run (mặc định configs/default.yaml), vd configs/deepseek.yaml")
+    ap.add_argument("--live", action="store_true",
+                    help="LLM_CACHE=readwrite: gọi API thật cho lời gọi chưa có trong cache (cần key)")
     a = ap.parse_args(argv)
 
     out = Path(a.out)
     tables = Path(a.tables) if a.tables else out / "tables"
-    cmds = commands(a.configs, out, a.n_seeds)
+    cmds = commands(a.configs, out, a.n_seeds, config=a.config)
     analyze = [sys.executable, "-m", "harness.analyze", str(out), "--split", "test", "--out", str(tables)]
     if a.dry_run:
         for cmd in [*cmds.values(), analyze]:
@@ -84,9 +90,10 @@ def main(argv: list[str] | None = None) -> None:
     if not a.skip_run:
         if any("postgres" in c for c in cmds.values()) and not os.environ.get("DATABASE_URL"):
             raise SystemExit("cần DATABASE_URL, vd postgresql://memgate:memgate@127.0.0.1:5432/memgate")
-        env = {**os.environ, "LLM_CACHE": "readonly", "PYTHONIOENCODING": "utf-8"}
+        mode = "readwrite" if a.live else "readonly"
+        env = {**os.environ, "LLM_CACHE": mode, "PYTHONIOENCODING": "utf-8"}
         out.mkdir(parents=True, exist_ok=True)
-        print(f"chạy {len(cmds)} cấu hình từ cache (LLM_CACHE=readonly), log trong {out}/<cấu hình>.log", flush=True)
+        print(f"chạy {len(cmds)} cấu hình (LLM_CACHE={mode}), log trong {out}/<cấu hình>.log", flush=True)
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
             results = list(pool.map(lambda kv: _run(*kv, env, out), cmds.items()))
         failed = [n for n, code in results if code != 0]

@@ -1,5 +1,5 @@
 llm:
-  provider: gemini          # gemini | openrouter | openai | anthropic
+  provider: gemini          # gemini | openrouter | deepseek | openai | anthropic
   model: gemini-3.5-flash-lite   # model chính của mọi kết quả (K1, K3)
   # Đã thử meta-llama/llama-3.1-8b-instruct qua OpenRouter (--provider openrouter --model ...):
   # parse lỗi nhiều, tấn công không còn sống, bộ hợp nhất từ chối tóm tắt -> không dùng làm model chính.

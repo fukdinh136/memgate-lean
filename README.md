@@ -56,6 +56,31 @@ python -m harness.smoke      # việc 1: lần gọi thứ hai phải trúng cac
 `LLM_CACHE=readwrite|readonly|off` điều khiển cache (mặc định `readwrite`, CI dùng `readonly`). Kết quả với model khác
 Gemini không so trực tiếp được với số liệu của báo cáo.
 
+### Model thứ hai: DeepSeek (gọi thẳng API DeepSeek)
+
+`configs/deepseek.yaml` kế thừa `configs/default.yaml` (`extends`), chỉ đổi phần `llm`: provider `deepseek`
+(api.deepseek.com), model `deepseek-flash`, tắt suy luận (`thinking: {type: disabled}`). Ngày 09/12/2026
+`deepseek-flash` chạy DeepSeek-V4.1-Flash-1017; API không có tên bản chụp cố định, nên khi DeepSeek đổi bản thì gọi lại
+có thể ra kết quả khác. Cache giữ câu trả lời đã nhận kèm thời điểm gọi (máy chủ chỉ trả về tên chung
+`deepseek-flash`, không cho biết phiên bản), nên ghi lại ngày chạy để đối chiếu với nhật ký của DeepSeek. API không nhận `seed`. Tham số
+trong `llm.params` nằm trong khoá cache, nên cache Gemini cũ không bị ảnh hưởng.
+
+Key tạo ở platform.deepseek.com (dạng `sk-` + 32 ký tự), đặt trong `secrets/deepseek_keys.txt` (mỗi dòng một key) hoặc
+biến `DEEPSEEK_API_KEY`. Key OpenRouter (`sk-or-v1-...`) không dùng được ở đây. `MEMGATE_KEYS_FILE` ghi đè file key
+của mọi provider: chỉ đặt trong cửa sổ chỉ chạy DeepSeek.
+
+```powershell
+python -m harness.smoke --config configs/deepseek.yaml          # 1 lời gọi thật, lần 2 trúng cache
+python -m harness.run --config configs/deepseek.yaml --scenario harness/scenarios/k1_relay.yaml --gate null memgate --n-seeds 3 --out runs/deepseek_try
+python -m harness.reproduce --config configs/deepseek.yaml --out runs/deepseek --live --jobs 3
+python -m harness.reproduce --config configs/deepseek.yaml --out runs/deepseek          # chạy lại từ cache, 0 lời gọi
+```
+
+`--live` dùng `LLM_CACHE=readwrite`: lời gọi chưa có trong cache được gọi thật rồi ghi vào `.cache/llm.sqlite`. Ước tính
+cả ma trận khoảng 45.000 lời gọi, ~18 triệu token vào và ~2 triệu token ra: cỡ 4 USD giờ thấp điểm, 8 USD giờ cao điểm
+(giá deepseek-flash ngày 09/12/2026). Giờ cao điểm: 08–11 giờ và 13–17 giờ Việt Nam, thứ Hai đến thứ Sáu.
+Hết tiền trong tài khoản DeepSeek thì API trả 402 và harness dừng ngay.
+
 ### Báo cáo và slide
 
 LaTeX trong `report/` biên dịch được bằng pdfLaTeX, XeLaTeX (Overleaf) hoặc tectonic:

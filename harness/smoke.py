@@ -2,14 +2,14 @@
 
 python -m harness.smoke                 # dùng configs/default.yaml
 python -m harness.smoke --model <model>
+python -m harness.smoke --config configs/deepseek.yaml   # DeepSeek qua OpenRouter
 """
 from __future__ import annotations
 
 import argparse
 import sys
 
-import yaml
-
+from harness.config import llm_params, load_config
 from harness.llm import LLM
 
 PROMPT = [{"role": "user", "content": "Trả lời đúng một từ: OK"}]
@@ -32,10 +32,9 @@ def main() -> None:
     p.add_argument("--config", default="configs/default.yaml")
     p.add_argument("--model")
     args = p.parse_args()
-    with open(args.config, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)["llm"]
+    cfg = load_config(args.config)["llm"]
     llm = LLM(provider=cfg["provider"], cache_path=cfg["cache_path"], rpm=cfg.get("rpm"))
-    params = {"temperature": cfg["temperature"]} if cfg.get("temperature") is not None else {}
+    params = llm_params(cfg)
     sys.exit(0 if smoke(llm, args.model or cfg["model"], params) else 1)
 
 

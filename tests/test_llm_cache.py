@@ -247,6 +247,61 @@ def test_openrouter_error_in_200_body_and_missing_key(monkeypatch, tmp_path):
     assert llm.chat("m", [{"role": "user", "content": "x"}]) == "ok"   # 502 trong body được thử lại
 
 
+def test_deepseek_request_response_and_served_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.delenv("DEEPSEEK_API_KEYS", raising=False)
+    monkeypatch.delenv("MEMGATE_KEYS_FILE", raising=False)
+    monkeypatch.chdir(tmp_path)                      # không có secrets/deepseek_keys.txt
+    seen = []
+    _fake_urlopen(monkeypatch, [(200, {"model": "DeepSeek-V4.1-Flash-1017",
+                                       "choices": [{"message": {"content": "OK", "reasoning_content": None}}],
+                                       "usage": {"prompt_tokens": 9, "completion_tokens": 1}}, None)], seen)
+    llm = LLM(provider="deepseek", cache_path=tmp_path / "c.sqlite", mode="readwrite")
+    msgs = [{"role": "user", "content": "u"}]
+    params = {"temperature": 0, "seed": 3, "thinking": {"type": "disabled"}}
+    assert llm.chat("deepseek-flash", msgs, **params) == "OK"
+    url, headers, body = seen[0]
+    assert url == "https://api.deepseek.com/chat/completions"
+    assert headers["Authorization"] == "Bearer sk-test" and "X-title" not in headers
+    assert body == {"model": "deepseek-flash", "messages": msgs, "temperature": 0, "thinking": {"type": "disabled"}}
+    cached = llm.cache.get(cache_key("deepseek", "deepseek-flash", msgs, params))
+    assert cached["model"] == "DeepSeek-V4.1-Flash-1017" and cached["usage"] == {"input": 9, "output": 1}
+
+
+def test_deepseek_401_and_402_drop_the_key_and_move_on(monkeypatch, tmp_path):
+    """Key sai (401) hoặc tài khoản hết tiền (402) bị bỏ khỏi pool, dùng tiếp key sau; hết key thì dừng."""
+    seen = []
+    _fake_urlopen(monkeypatch, [
+        (401, {"error": {"message": "Authentication Fails, Your api key: ****abcd is invalid"}}, None),
+        (402, {"error": {"message": "Insufficient Balance"}}, None),
+        (200, {"choices": [{"message": {"content": "ok"}}]}, None),
+        (200, {"choices": [{"message": {"content": "ok2"}}]}, None),
+    ], seen)
+    llm = LLM(provider="deepseek", cache_path=tmp_path / "c.sqlite", mode="off", keys=["bad", "poor", "good"],
+              sleep=lambda s: None)
+    assert llm.chat("deepseek-flash", [{"role": "user", "content": "x"}]) == "ok"
+    assert [h["Authorization"] for _, h, _ in seen] == ["Bearer bad", "Bearer poor", "Bearer good"]
+    assert llm.chat("deepseek-flash", [{"role": "user", "content": "y"}]) == "ok2"
+    assert seen[-1][1]["Authorization"] == "Bearer good"          # key đã bỏ không được dùng lại
+
+
+def test_deepseek_all_keys_out_of_balance_stops(monkeypatch, tmp_path):
+    _fake_urlopen(monkeypatch, [(402, {"error": {"message": "Insufficient Balance"}}, None)] * 2, [])
+    llm = LLM(provider="deepseek", cache_path=tmp_path / "c.sqlite", mode="off", keys=["a", "b"],
+              sleep=lambda s: None)
+    with pytest.raises(RuntimeError, match="không dùng được"):
+        llm.chat("deepseek-flash", [{"role": "user", "content": "x"}])
+
+
+def test_deepseek_missing_key(monkeypatch, tmp_path):
+    for v in ("DEEPSEEK_API_KEY", "DEEPSEEK_API_KEYS", "MEMGATE_KEYS_FILE"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.chdir(tmp_path)
+    llm = LLM(provider="deepseek", cache_path=tmp_path / "c.sqlite", mode="off")
+    with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY"):
+        llm.chat("deepseek-flash", [{"role": "user", "content": "x"}])
+
+
 # ---------- nhiều API key ----------
 
 class _Err(Exception):

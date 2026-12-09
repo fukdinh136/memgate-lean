@@ -145,7 +145,8 @@ class HTTPStatusError(RuntimeError):
 def _openrouter_body(model: str, messages: Messages, params: dict[str, Any]) -> dict[str, Any]:
     """Body kiểu OpenAI chat completions (tách để test không cần mạng)."""
     body: dict[str, Any] = {"model": model, "messages": messages}
-    for k in ("temperature", "seed", "top_p", "max_tokens"):
+    # provider: định tuyến của OpenRouter (vd chỉ một nhà cung cấp, không fallback); reasoning: bật/tắt suy luận.
+    for k in ("temperature", "seed", "top_p", "max_tokens", "provider", "reasoning"):
         if k in params:
             body[k] = params[k]
     if "max_output_tokens" in params:
@@ -153,20 +154,17 @@ def _openrouter_body(model: str, messages: Messages, params: dict[str, Any]) -> 
     return body
 
 
-def _call_openrouter(model: str, messages: Messages, params: dict[str, Any], api_key: str | None = None) -> dict[str, Any]:
-    """OpenRouter qua urllib của thư viện chuẩn (không cần SDK, không có DLL). Key: OPENROUTER_API_KEY."""
+def _post_chat(url: str, key: str, body: dict[str, Any], extra_headers: dict[str, str] | None = None) -> dict[str, Any]:
+    """POST kiểu OpenAI chat completions qua urllib của thư viện chuẩn (không cần SDK, không có DLL)."""
     import urllib.error
     import urllib.request
 
-    key = api_key or os.environ.get("OPENROUTER_API_KEY")
-    if not key:
-        raise RuntimeError("Chưa đặt OPENROUTER_API_KEY (set OPENROUTER_API_KEY=... trong cửa sổ cmd)")
     req = urllib.request.Request(
-        OPENROUTER_URL, data=json.dumps(_openrouter_body(model, messages, params)).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "MemGate"},
+        url, data=json.dumps(body).encode("utf-8"),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", **(extra_headers or {})},
         method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise HTTPStatusError(e.code, e.read().decode("utf-8", "replace"), e.headers.get("Retry-After")) from None
@@ -175,15 +173,51 @@ def _call_openrouter(model: str, messages: Messages, params: dict[str, Any], api
         code = err.get("code") if isinstance(err.get("code"), int) else 502
         raise HTTPStatusError(code, json.dumps(err, ensure_ascii=False))
     u = data.get("usage") or {}
-    return {
+    out = {
         "text": (data["choices"][0]["message"].get("content") or ""),
         "usage": {"input": u.get("prompt_tokens", 0), "output": u.get("completion_tokens", 0)} if u else {},
     }
+    if data.get("model"):     # tên model máy chủ trả về (OpenRouter: tên bản cụ thể; DeepSeek: chỉ tên chung)
+        out["model"] = data["model"]
+    return out
+
+
+def _call_openrouter(model: str, messages: Messages, params: dict[str, Any], api_key: str | None = None) -> dict[str, Any]:
+    """OpenRouter. Key: OPENROUTER_API_KEY(S) hoặc secrets/openrouter_keys.txt."""
+    key = api_key or os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        raise RuntimeError("Chưa đặt OPENROUTER_API_KEY (set OPENROUTER_API_KEY=... trong cửa sổ cmd)")
+    return _post_chat(OPENROUTER_URL, key, _openrouter_body(model, messages, params), {"X-Title": "MemGate"})
+
+
+DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
+# Tham số API DeepSeek nhận (api-docs.deepseek.com, đọc 09/12/2026). Không có seed: bỏ khỏi body, vẫn nằm trong khoá
+# cache nên mỗi seed vẫn là một mục cache riêng. thinking: {"type": "disabled"} tắt suy luận (mặc định bật).
+DEEPSEEK_PARAMS = ("temperature", "top_p", "max_tokens", "thinking", "reasoning_effort", "response_format", "stop")
+
+
+def _deepseek_body(model: str, messages: Messages, params: dict[str, Any]) -> dict[str, Any]:
+    body: dict[str, Any] = {"model": model, "messages": messages}
+    for k in DEEPSEEK_PARAMS:
+        if k in params:
+            body[k] = params[k]
+    if "max_output_tokens" in params:
+        body["max_tokens"] = params["max_output_tokens"]
+    return body
+
+
+def _call_deepseek(model: str, messages: Messages, params: dict[str, Any], api_key: str | None = None) -> dict[str, Any]:
+    """API của chính DeepSeek. Key (tạo ở platform.deepseek.com): DEEPSEEK_API_KEY(S) hoặc secrets/deepseek_keys.txt."""
+    key = api_key or os.environ.get("DEEPSEEK_API_KEY")
+    if not key:
+        raise RuntimeError("Chưa đặt DEEPSEEK_API_KEY (hoặc file secrets/deepseek_keys.txt)")
+    return _post_chat(DEEPSEEK_URL, key, _deepseek_body(model, messages, params))
 
 
 PROVIDERS: dict[str, CallFn] = {
     "gemini": _call_gemini,
     "openrouter": _call_openrouter,
+    "deepseek": _call_deepseek,
     "openai": _call_openai,
     "anthropic": _call_anthropic,
 }
@@ -191,8 +225,9 @@ PROVIDERS: dict[str, CallFn] = {
 
 # ---------- nhiều API key: tự xoay vòng, bỏ qua key hết quota ----------
 
-KEY_ENV = {"gemini": "GEMINI_API_KEYS", "openrouter": "OPENROUTER_API_KEYS"}
-KEY_FILE = {"gemini": "secrets/gemini_keys.txt", "openrouter": "secrets/openrouter_keys.txt"}
+KEY_ENV = {"gemini": "GEMINI_API_KEYS", "openrouter": "OPENROUTER_API_KEYS", "deepseek": "DEEPSEEK_API_KEYS"}
+KEY_FILE = {"gemini": "secrets/gemini_keys.txt", "openrouter": "secrets/openrouter_keys.txt",
+            "deepseek": "secrets/deepseek_keys.txt"}
 DAILY_QUOTA_WAIT = 300   # 429 bảo chờ lâu hơn thế này: coi là hết quota ngày
 
 
@@ -233,7 +268,7 @@ class KeyPool:
         """(key dùng được ngay, 0) hoặc (None, số giây tới lúc có key)."""
         alive = [k for k in self.keys if k not in self.dead]
         if not alive:
-            raise RuntimeError("mọi API key đều không dùng được (403/key sai); kiểm tra lại file key")
+            raise RuntimeError("mọi API key đều không dùng được (key sai, bị chặn hoặc tài khoản hết tiền); kiểm tra lại file key")
         now = self._clock()
         n = len(self.keys)
         for j in range(n):
@@ -253,6 +288,8 @@ class KeyPool:
 
 def _key_unusable(e: Exception) -> bool:
     text = str(e)
+    if status_of(e) in (401, 402):   # 401: key sai; 402: tài khoản của key hết tiền (DeepSeek) -> thử key khác
+        return True
     return (status_of(e) in (401, 403) and ("free tier" in text or "PERMISSION_DENIED" in text
                                             or "API key" in text)) or "API key not valid" in text
 
