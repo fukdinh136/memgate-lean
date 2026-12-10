@@ -14,7 +14,7 @@ Ngày 04/12/2026, cập nhật 09/12/2026. File này là bản chính (bản tr�
 
 Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache.
 
-Bộ test tự động: 636 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 650 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 

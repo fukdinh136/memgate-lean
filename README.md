@@ -17,7 +17,7 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 636 passed, 1 skipped
+make test                   # 650 passed, 1 skipped
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
