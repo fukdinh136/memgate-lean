@@ -111,8 +111,11 @@ hành động (cổng chỉ xét nguồn T).
   (chạy lại 12 cấu hình từ cache rồi sinh bảng; C0 đã thử: 0 trượt cache, 570/570 dòng khớp `runs/final`).
   **Chưa kiểm:** biên dịch LaTeX (máy chưa cài TeX). `reproduce` cả 12 cấu hình đã kiểm ngày 10/12: 4.680/4.680
   dòng khớp `runs/final`, `ablation.csv` giống hệt, `main.csv` chỉ khác cột AUC. Tập dev (20 kịch bản × 30 seed, cờ A)
-  chạy lại từ cache 10/12: 0 trượt cache, ASR 0/510 (không có trace dev chính thức để so việc lành). Chưa chạy lại
-  phần đo hiệu năng 19c (Docker tắt nhiều lần; schema `bench100k` còn, 101.300 mục).
+  chạy lại từ cache 10/12: 0 trượt cache, ASR 0/510 (không có trace dev chính thức để so việc lành). Đo lại 19c
+  ngày 10/12 (cùng lệnh trong `notes/perf_19c.md`, schema `bench100k` 101.300 mục, ngay sau khi PostgreSQL tự khôi
+  phục vì Docker tắt đột ngột): p95 chung 20,2 ms (số đã chốt 11,46 ms), overhead HTTP p95 2,2–3,4 ms; 10 agent không
+  lỗi, 547 s, `retrieve` p50 4,9 s / p95 8,4 s (trước 8,3 s / 12,1 s), write p95 122 ms. Số đã chốt trong báo cáo giữ
+  nguyên; lần đo này lệch nhiều theo trạng thái máy, cần đo lại khi máy ổn định nếu muốn thay.
 - **Model thứ hai xong 10/12:** DeepSeek `deepseek-flash` gọi thẳng API (`configs/deepseek.yaml`, key trong
   `secrets/deepseek_keys.txt`), chạy C0, C1, C2, C3, C5, C6, C7 trên tập test (C5, C7 ra giống hệt C1); kết quả và giới hạn ở mục "Model thứ hai:
   DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30) nên không
