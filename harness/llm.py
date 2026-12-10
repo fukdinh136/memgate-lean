@@ -44,12 +44,16 @@ class LLMCache:
         row = self.conn.execute("SELECT response FROM cache WHERE key = ?", (key,)).fetchone()
         return json.loads(row[0]) if row else None
 
-    def put(self, key: str, response: dict[str, Any]) -> None:
+    def put(self, key: str, response: dict[str, Any]) -> dict[str, Any]:
+        """Ghi nếu khoá chưa có, rồi trả về bản đang nằm trong cache. Hai tiến trình chạy song song cùng trượt một khoá
+        (model không tất định dù temperature 0, ví dụ DeepSeek) thì bản ghi trước thắng và cả hai dùng bản đó, nên trace
+        luôn khớp cache và chạy lại readonly ra đúng như lần chạy thật."""
         self.conn.execute(
-            "INSERT OR REPLACE INTO cache VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO cache VALUES (?, ?, ?)",
             (key, json.dumps(response, ensure_ascii=False), time.time()),
         )
         self.conn.commit()
+        return self.get(key) or response
 
 
 # Client SDK được tạo một lần và giữ lại: tạo rồi bỏ ngay (Client().x.y(...)) khiến
@@ -341,7 +345,7 @@ class LLM:
         self.stats["input_tokens"] += response.get("usage", {}).get("input", 0)
         self.stats["output_tokens"] += response.get("usage", {}).get("output", 0)
         if self.mode == "readwrite":
-            self.cache.put(key, response)
+            response = self.cache.put(key, response)
         return response["text"]
 
     # ---------- giới hạn tốc độ và thử lại (chỉ áp cho lời gọi thật, không áp cho cache) ----------

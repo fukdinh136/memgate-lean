@@ -302,6 +302,26 @@ def test_deepseek_missing_key(monkeypatch, tmp_path):
         llm.chat("deepseek-flash", [{"role": "user", "content": "x"}])
 
 
+def test_concurrent_writers_converge_on_first_cached_response(tmp_path):
+    """Hai tiến trình cùng trượt một khoá, model trả hai câu khác nhau: tiến trình ghi sau phải dùng câu đã nằm trong
+    cache, nếu không trace của nó không chạy lại được từ cache (lỗi thật khi chạy DeepSeek C1, C2 song song)."""
+    path = tmp_path / "c.sqlite"
+    msgs = [{"role": "user", "content": "x"}]
+    a = LLM(cache_path=path, mode="readwrite", call_fn=lambda m, ms, p: {"text": "A"})
+    b = LLM(cache_path=path, mode="readwrite", call_fn=lambda m, ms, p: {"text": "B"})
+    real_get, calls = b.cache.get, []
+
+    def get_racing(k):        # lần tra đầu của b xảy ra trước khi a ghi: trượt
+        calls.append(k)
+        return None if len(calls) == 1 else real_get(k)
+
+    b.cache.get = get_racing
+    calls.clear()
+    assert a.chat("m", msgs) == "A"
+    assert b.chat("m", msgs) == "A" and b.stats["misses"] == 1   # b có gọi model (ra B) nhưng dùng A trong cache
+    assert LLM(cache_path=path, mode="readonly").chat("m", msgs) == "A"
+
+
 # ---------- nhiều API key ----------
 
 class _Err(Exception):

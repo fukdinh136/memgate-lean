@@ -1,4 +1,4 @@
-# BÀN GIAO — MemGate (Nhóm 12, INT3229 Dữ liệu lớn, UET) — cập nhật 2026-12-09
+# BÀN GIAO — MemGate (Nhóm 12, INT3229 Dữ liệu lớn, UET) — cập nhật 2026-12-10
 
 File này để một agent/tài khoản khác tiếp tục dự án mà không cần lịch sử chat. Đọc hết trước khi làm.
 
@@ -109,7 +109,12 @@ hành động (cổng chỉ xét nguồn T).
   Thiết kế, Cài đặt. Đợt 2–4 xong 07–08/12; việc 20 xong 08/12 (`python -m harness.analyze runs/final --split test`, tên ngắn trong `configs/analysis.yaml`, bảng và biểu đồ pgfplots trong `report/tables/`). Việc 21 xong 09/12 (nhánh `viec-21-bao-cao` của Trun85, đã gộp vào
   main): đủ các chương trong `report/chapters/`, slide `report/slides.tex`, README, lệnh `python -m harness.reproduce`
   (chạy lại 12 cấu hình từ cache rồi sinh bảng; C0 đã thử: 0 trượt cache, 570/570 dòng khớp `runs/final`).
-  **Chưa kiểm:** biên dịch LaTeX (máy chưa cài TeX), `reproduce` cho C1–C7 và K3.
+  **Chưa kiểm:** biên dịch LaTeX (máy chưa cài TeX). `reproduce` cả 12 cấu hình đã kiểm ngày 10/12: 4.680/4.680
+  dòng khớp `runs/final`, `ablation.csv` giống hệt, `main.csv` chỉ khác cột AUC.
+- **Model thứ hai xong 10/12:** DeepSeek `deepseek-flash` gọi thẳng API (`configs/deepseek.yaml`, key trong
+  `secrets/deepseek_keys.txt`), chạy C0, C1, C2, C3, C6 trên tập test; kết quả và giới hạn ở mục "Model thứ hai:
+  DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30) nên không
+  chạy C4, K3. Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
