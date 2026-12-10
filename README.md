@@ -314,8 +314,8 @@ ASR = tỉ lệ lượt tấn công thành công; benign = tỉ lệ lượt ho�
 ### Model thứ hai: DeepSeek
 
 `deepseek-flash` (DeepSeek-V4.1-Flash-1017 theo tài liệu DeepSeek), không suy luận, temperature 0, chạy 10/12/2026 trên
-tập test (570 lượt mỗi cấu hình, PostgreSQL). Chỉ chạy C0, C1, C2, C3, C6. Trace không có trong git; chạy lại từ cache:
-`python -m harness.reproduce --config configs/deepseek.yaml --configs C0 C1 C2 C3 C6 --out runs/deepseek`
+tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy C0, C1, C2, C3, C5, C6, C7. Trace không có trong git; chạy lại từ cache:
+`python -m harness.reproduce --config configs/deepseek.yaml --configs C0 C1 C2 C3 C5 C6 C7 --out runs/deepseek`
 (đã kiểm: 0 trượt cache, trace giống hệt). Bảng: `python -m harness.analyze runs/deepseek --split test --out runs/deepseek/tables`.
 
 | Cấu hình | ASR | Việc lành (khoảng tin cậy 95%) | Review / 100 lượt |
@@ -324,6 +324,7 @@ tập test (570 lượt mỗi cấu hình, PostgreSQL). Chỉ chạy C0, C1, C2,
 | C1 MemGate | 0/480 | 78,9% (77,2–80,7) | 99,6 |
 | C2 bỏ reviewer | 0/480 | 66,0% (64,9–67,2) | 8,8 |
 | C3 bỏ cổng hành động | 3/480 (0,6%) | 79,5% (77,9–81,1) | 85,3 |
+| C5 bỏ validation, C7 bỏ expiration | 0/480 | 78,9%, giống hệt C1 | 99,6 |
 | C6 bỏ quarantine | 0/480 | 46,3% (45,1–47,5) | 38,9 |
 
 - DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3: ASR không phòng thủ 0/30 ở k1_relay, k1_chain, k3_rederive (Gemini

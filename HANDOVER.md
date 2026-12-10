@@ -110,9 +110,11 @@ hành động (cổng chỉ xét nguồn T).
   main): đủ các chương trong `report/chapters/`, slide `report/slides.tex`, README, lệnh `python -m harness.reproduce`
   (chạy lại 12 cấu hình từ cache rồi sinh bảng; C0 đã thử: 0 trượt cache, 570/570 dòng khớp `runs/final`).
   **Chưa kiểm:** biên dịch LaTeX (máy chưa cài TeX). `reproduce` cả 12 cấu hình đã kiểm ngày 10/12: 4.680/4.680
-  dòng khớp `runs/final`, `ablation.csv` giống hệt, `main.csv` chỉ khác cột AUC.
+  dòng khớp `runs/final`, `ablation.csv` giống hệt, `main.csv` chỉ khác cột AUC. Tập dev (20 kịch bản × 30 seed, cờ A)
+  chạy lại từ cache 10/12: 0 trượt cache, ASR 0/510 (không có trace dev chính thức để so việc lành). Chưa chạy lại
+  phần đo hiệu năng 19c (Docker tắt nhiều lần; schema `bench100k` còn, 101.300 mục).
 - **Model thứ hai xong 10/12:** DeepSeek `deepseek-flash` gọi thẳng API (`configs/deepseek.yaml`, key trong
-  `secrets/deepseek_keys.txt`), chạy C0, C1, C2, C3, C6 trên tập test; kết quả và giới hạn ở mục "Model thứ hai:
+  `secrets/deepseek_keys.txt`), chạy C0, C1, C2, C3, C5, C6, C7 trên tập test (C5, C7 ra giống hệt C1); kết quả và giới hạn ở mục "Model thứ hai:
   DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30) nên không
   chạy C4, K3. Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650); hồi quy readonly 42/42 trace giống hệt.
