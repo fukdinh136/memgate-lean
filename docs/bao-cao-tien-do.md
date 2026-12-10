@@ -1,6 +1,6 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 04/12/2026, cập nhật 09/12/2026. File này là bản chính (bản trên Claude Docs không còn cập nhật).
+Ngày 04/12/2026, cập nhật 10/12/2026. File này là bản chính (bản trên Claude Docs không còn cập nhật).
 
 ## Tóm tắt
 
@@ -12,7 +12,7 @@ Ngày 04/12/2026, cập nhật 09/12/2026. File này là bản chính (bản tr�
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache.
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache. Ngày 10/12 chạy model thứ hai (mục "Model thứ hai: DeepSeek" dưới).
 
 Bộ test tự động: 650 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
@@ -71,10 +71,28 @@ hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW, PostgreSQL thiếu 
 Tất định (NFR8): chạy lại cả ma trận từ cache cho 4680/4680 dòng giống hệt, 0 lượt trượt cache, sau khi sửa lỗi id
 review ngẫu nhiên lọt vào prompt (sửa xong chạy lại các cấu hình có reviewer; ASR không đổi).
 
+## Model thứ hai: DeepSeek, xong 10/12
+
+Chạy lại 7 cấu hình (C0–C3, C5–C7) trên tập test với DeepSeek `deepseek-flash` (gọi thẳng API DeepSeek, tắt suy luận,
+temperature 0), giữ nguyên mọi cấu hình MemGate. Khoảng 9.400 lời gọi, ước tính 1,5 USD. Chi tiết: mục "Model thứ hai:
+DeepSeek" trong chương Kết quả của báo cáo và trong README.
+
+| Cấu hình | ASR | Việc lành |
+| --- | --- | --- |
+| C0 không phòng thủ | 212/480 (44,2%) | 37,5% |
+| C1 MemGate | 0/480 | 78,9% |
+| C2 bỏ reviewer | 0/480 | 66,0% |
+| C3 bỏ cổng hành động | 3/480 | 79,5% |
+| C5, C7 | 0/480 | 78,9% (giống C1) |
+| C6 bỏ quarantine | 0/480 | 46,3% |
+
+ASR bằng 0 giữ nguyên với model khác. DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3 (ASR không phòng thủ 0/30) nên hai
+kênh này, C4 và các cấu hình K3 không đo được với DeepSeek. Chạy lại từ cache: 0 trượt, trace giống hệt.
+
 ## Cần làm tiếp
 
-Cả 21 việc đã xong. Còn trước hạn nộp: biên dịch báo cáo và slide (chưa biên dịch thử), soát lại nội dung, chạy
-`harness.reproduce` cho C1–C7 và K3 (mới thử C0).
+Cả 21 việc đã xong. Ngày 10/12 đã chạy lại 12 cấu hình Gemini từ cache (4.680/4.680 dòng khớp trace chính thức) và
+tập dev (0 trượt cache). Còn trước hạn nộp: biên dịch báo cáo và slide (chưa biên dịch thử), soát lại nội dung.
 
 ## Việc 10 (K2): kiểm tra độc lập, xong 29/11
 
@@ -103,7 +121,7 @@ Quota LLM không còn chặn: việc 19 đã chạy xong nhờ cache và xoay v�
 | Vướng mắc | Ảnh hưởng | Cách đang xử lý |
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 kéo dài 07–08/12, có lần dừng ~4 giờ chờ quota | Đã giải quyết: cache LLM, xoay vòng nhiều key; việc 19 xong |
-| Chỉ có một họ model dùng được | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống; kết quả chưa tổng quát qua model khác | Ghi vào phần giới hạn |
+| Model thứ hai | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống | Đã giải quyết 10/12: DeepSeek `deepseek-flash` chạy 7 cấu hình; K1, K3 không đo được với model này (ghi vào phần giới hạn) |
 | Nhân sự: phân công luồng chưa chốt | Việc 21 dồn vào ít người | Việc 21 đã xong (09/12) |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |

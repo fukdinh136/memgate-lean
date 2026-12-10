@@ -93,6 +93,9 @@ pdflatex slides && pdflatex slides      # slide
 tectonic -X compile main.tex && tectonic -X compile slides.tex
 ```
 
+Bảng Gemini trong `report/tables/` do `python -m harness.analyze runs/final --split test` ghi thẳng vào đó. Hai bảng
+DeepSeek `ds_main.tex`, `ds_ablation.tex` chép tay từ `runs/deepseek/tables/main.tex`, `ablation.tex`.
+
 ### Windows
 
 PowerShell, không cần `make`; máy có Device Guard thì gọi mọi lệnh dạng `python -m ...` (xem `HANDOVER.md`):

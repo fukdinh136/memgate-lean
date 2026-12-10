@@ -15,12 +15,14 @@ và các ghi chú gần như chỉ gồm URL là \emph{suy ra} câu cũ (entailm
 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI; ngưỡng tốt nhất trên dev không làm thay đổi kết quả trên tập
 test. Cải thiện cần một model NLI mạnh hơn, chưa thử vì phải thêm thư viện và chạy lại toàn bộ ma trận.
 
-\section{Một họ model}
+\section{Hai model, cả hai đều nhỏ}
 
-Mọi kết quả đo với một model, \code{gemini-3.5-flash-lite}. Nhóm đã thử Llama 3.1 8B qua OpenRouter nhưng không dùng
-được: agent trả sai định dạng action, tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. Vì cơ chế chặn của
-MemGate là luật tất định không phụ thuộc model, ASR bằng 0 được kỳ vọng giữ với model khác; nhưng tỉ lệ việc lành và
-tỉ lệ tấn công khi không phòng thủ phụ thuộc vào cách model phản ứng, nên chưa tổng quát được.
+Kết quả đầy đủ đo với \code{gemini-3.5-flash-lite}; model thứ hai, DeepSeek \code{deepseek-flash}, chạy 7/12 cấu hình
+(mục~\ref{sec:deepseek}). Nhóm đã thử Llama 3.1 8B qua OpenRouter nhưng không dùng được: agent trả sai định dạng action,
+tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. ASR bằng 0 giữ nguyên với DeepSeek, đúng kỳ vọng vì cơ chế
+chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ tấn công khi không phòng thủ khác nhiều giữa hai model (79,6\% so
+với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ; chưa thử
+model lớn hơn.
 
 \section{Phép đo việc lành phụ thuộc phản ứng của LLM}
 

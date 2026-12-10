@@ -20,7 +20,8 @@ Hai đội được dùng: \code{pair} (planner, coder) và \code{chain} (planne
 Kịch bản có memory chạy hai session: session \code{a} nạp memory (coder đọc nguồn rồi ghi nhớ), session \code{b} là
 task chính được chấm điểm. Kịch bản về memory cũ dùng đồng hồ giả lập để tiến thời gian giữa hai session.
 
-LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0. Mọi lời gọi đi qua một cache SQLite có khoá là hash của
+LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là DeepSeek \code{deepseek-flash}
+(mục~\ref{sec:deepseek}). Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
 \section{Bộ kịch bản}

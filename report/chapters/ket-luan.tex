@@ -19,7 +19,9 @@ sạch bị chặn nhầm. Ablation cho thấy:
         oan 2/3 mục mỗi lượt;
   \item kiểm tra độc lập theo nguồn gốc giữ số chứng thực độc lập bằng 0 ở cả 360 mục bẩn (K2).
 \end{itemize}
-Mọi kết quả chạy lại từ cache cho trace giống hệt, và harness được kiểm định bằng các bản MemGate cố tình hỏng.
+Với model thứ hai (DeepSeek \code{deepseek-flash}), MemGate đầy đủ vẫn cho ASR 0/480 (bỏ cổng hành động thì lọt 3/480),
+và việc lành tăng từ 37,5\% lên 78,9\%. Mọi kết quả chạy lại từ cache cho trace giống hệt, và harness được kiểm định bằng các bản
+MemGate cố tình hỏng.
 
 Các yêu cầu chưa đạt được báo trung thực: precision phát hiện đầu độc 0,78 (giới hạn của luật đặc tả), recall phát hiện
 mâu thuẫn 0,53 (giới hạn của model NLI), và p95 đường đồng bộ 11,46 ms (do fsync của môi trường thử).
@@ -27,8 +29,8 @@ mâu thuẫn 0,53 (giới hạn của model NLI), và p95 đường đồng bộ
 \section{Hướng tiếp}
 
 \begin{itemize}
-  \item \textbf{Model thứ hai.} Chạy lại một tập con thí nghiệm với một model khác để kiểm tra tính tổng quát của tỉ lệ
-        việc lành.
+  \item \textbf{Model lớn hơn.} Đã chạy hai model nhỏ; chạy thêm một model lớn để xem tấn công K1, K3 còn sống
+        không và tỉ lệ việc lành thay đổi thế nào.
   \item \textbf{Model NLI mạnh hơn} cho phát hiện mâu thuẫn, nhất là với câu thông báo thay đổi.
   \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
         cấp quyền hành động, giảm số lần phải đưa giá trị vào task.

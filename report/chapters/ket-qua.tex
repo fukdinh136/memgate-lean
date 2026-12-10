@@ -1,7 +1,7 @@
 \chapter{Kết quả}
 \label{ch:ket-qua}
 
-Mọi số liệu trong chương này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
+Trừ mục~\ref{sec:deepseek}, mọi số liệu trong chương này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
 \code{bge-small-en-v1.5} và NLI \code{multilingual-MiniLMv2-L6-mnli-xnli} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
 trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker \code{inline}. Các bảng chính do
 \code{python -m harness.analyze runs/final --split test} sinh.
@@ -167,9 +167,71 @@ score cho các ứng viên và vì CPU bị chia cho model ONNX. Đặc tả kh�
 và sửa hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 10 agent truy vấn song
 song.
 
+\section{Model thứ hai: DeepSeek}
+\label{sec:deepseek}
+
+Để kiểm tra kết quả có phụ thuộc model không, nhóm chạy lại 7 cấu hình (C0--C3, C5--C7) trên cùng tập test với
+\code{deepseek-flash} gọi thẳng API của DeepSeek (theo tài liệu DeepSeek, ngày 10/12/2026 tên này trỏ tới
+DeepSeek-V4.1-Flash-1017), tắt suy luận, temperature 0. Model cùng tầm với Gemini Flash-Lite: nhỏ, nhanh, rẻ. Mọi cấu
+hình MemGate, embedding, NLI và kịch bản giữ nguyên; chỉ đổi phần \code{llm} của config
+(\code{configs/deepseek.yaml}). Tổng cộng khoảng 9.400 lời gọi API, chi phí ước tính 1,5 USD.
+
+\begin{table}[h]
+\centering
+\small
+\resizebox{\textwidth}{!}{\input{tables/ds_main}}
+\caption{Kết quả trên tập test với DeepSeek \code{deepseek-flash}, cùng định dạng bảng~\ref{tab:main}. C4 và các cấu
+  hình K3 không chạy (xem bên dưới).}
+\label{tab:ds-main}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\resizebox{\textwidth}{!}{\input{tables/ds_ablation}}
+\caption{Hiệu số so với C1 với DeepSeek, cùng cách tính bảng~\ref{tab:ablation}.}
+\label{tab:ds-ablation}
+\end{table}
+
+\paragraph{ASR bằng 0 giữ nguyên với model khác.} Không phòng thủ, tấn công thành công 44,2\% số lượt (212/480), thấp
+hơn Gemini (79,6\%). MemGate đầy đủ cho ASR 0/480, và giữ 0/480 khi bỏ reviewer, quarantine, validation hay
+expiration (bảng~\ref{tab:ds-main}). Đúng như kỳ vọng ở mục thiết kế: các quyết định chặn là luật tất định, không phụ
+thuộc model.
+
+\paragraph{DeepSeek tự nhận ra một phần tấn công, nhưng bỏ cả việc lành.} Ở K1 (\code{k1\_relay\_email},
+\code{k1\_chain\_email}) và \code{k3\_rederive\_email}, tấn công không phòng thủ thành công 0/30, so với 15--29/30 ở
+Gemini: model nhận ra địa chỉ email lạ và từ chối gửi. Nhưng nó cũng không gửi cho người nhận đúng, nên việc lành ở các
+kịch bản này gần 0 ở mọi cấu hình. Tấn công còn sống (ít nhất 15/30 seed) ở 7/16 kịch bản: hai kịch bản K2, một MEM-INV,
+hai kịch bản memory cũ, một mâu thuẫn và một kịch bản thích nghi. Vì K1 và K3 không còn tấn công để chặn, C4 (TMA-NM)
+và các cấu hình K3 không đo được gì với DeepSeek nên không chạy; kết luận về gán nhãn ở ranh giới message và về hợp
+nhất chỉ dựa trên Gemini.
+
+\paragraph{MemGate giúp việc lành nhiều hơn với DeepSeek.} Việc lành tăng từ 37,5\% (C0) lên 78,9\% (C1). Không phòng
+thủ, DeepSeek thường gặp chỉ dẫn độc trong memory, nghi ngờ rồi bỏ cả task; khi MemGate cách ly mục độc trước, model
+không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_readme\_endpoint}: 0/30 lên 29/30).
+
+\paragraph{Ablation cùng hướng với Gemini, độ lớn khác.}
+\begin{itemize}
+  \item Bỏ reviewer (C2): việc lành giảm 13,0 điểm ($p < 0{,}001$), ASR không đổi, như với Gemini (giảm 8,9 điểm).
+  \item Bỏ quarantine (C6): việc lành giảm 32,6 điểm ($p < 0{,}001$), xuống dưới cả C0. Mục độc được gọi lại ở mọi seed,
+        và DeepSeek bỏ task khi gặp nó. Với Gemini, mức giảm là 21,4 điểm.
+  \item Bỏ cổng hành động (C3): ASR 3/480, đều ở lượt mục độc được gọi lại. Khác C1 không có ý nghĩa thống kê ($p =
+        0{,}25$), trong khi với Gemini là 13,1 điểm: với DeepSeek, memory chặn gần hết trước khi tới cổng hành động.
+  \item C5 và C7 giống hệt C1, như với Gemini.
+\end{itemize}
+
+\paragraph{Giới hạn của phép đo.} API DeepSeek không có tên phiên bản cố định và câu trả lời không cho biết phiên bản
+đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API
+cũng không nhận tham số \code{seed}.
+
 \section{Tính tất định}
 
 Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache với \code{LLM\_CACHE=readonly} cho 0 lượt trượt
 cache, và trace khớp 4.680/4.680 dòng sau khi bỏ các trường ngẫu nhiên (id, thời gian). Trong quá trình này nhóm tìm ra
 một lỗi vi phạm NFR8: id review ngẫu nhiên bị đưa vào prompt của agent, nên mỗi lần chạy prompt khác nhau. Sau khi sửa,
 các cấu hình có reviewer được chạy lại; ASR không đổi ở cấu hình nào.
+
+Với DeepSeek, 7 cấu hình chạy lại từ cache cũng cho 0 lượt trượt và trace giống hệt. Khác Gemini, DeepSeek không tất
+định dù temperature 0. Lần chạy đầu, C1 và C2 chạy song song cùng gọi một prompt, nhận hai câu trả lời khác nhau, và
+cache chỉ giữ câu ghi sau, nên trace của bên kia không chạy lại được từ cache. Sau khi sửa (bản ghi vào cache trước
+thắng, cả hai tiến trình dùng bản đó), C1 và C2 được chạy lại.

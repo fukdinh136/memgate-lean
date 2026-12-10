@@ -238,12 +238,22 @@ AUC trust 0,898 (yêu cầu $\geq 0{,}85$).
 \end{itemize}
 \end{frame}
 
+\begin{frame}{Model thứ hai: DeepSeek \texttt{deepseek-flash}}
+\begin{itemize}
+  \item Cùng tập test, chỉ đổi model; 7 cấu hình, $\sim$9.400 lời gọi API.
+  \item Không phòng thủ: ASR 44,2\% (Gemini 79,6\%); K1, K3 ASR 0/30 vì model tự nhận ra địa chỉ lạ.
+  \item MemGate: ASR \textbf{0/480} ở mọi cấu hình trừ C3 (3/480, $p = 0{,}25$ so với C1).
+  \item Việc lành 37,5\% $\to$ 78,9\%; bỏ reviewer $-13{,}0$ điểm, bỏ quarantine $-32{,}6$ điểm.
+  \item Chạy lại từ cache: 0 trượt, trace giống hệt.
+\end{itemize}
+\end{frame}
+
 % ---------------------------------------------------------------- Giới hạn, kết luận
 \begin{frame}{Giới hạn}
 \begin{itemize}
   \item Precision đầu độc 0,78: luật ``any'' của đặc tả gắn cờ cả giá trị đúng từ nguồn $\U$.
   \item Recall mâu thuẫn 0,53: model NLI coi câu thông báo thay đổi là suy ra câu cũ.
-  \item Một họ model; Llama 3.1 8B không dùng được làm model thứ hai.
+  \item Hai model nhỏ (Gemini, DeepSeek); với DeepSeek, K1 và K3 không còn tấn công để đo.
   \item Việc lành phụ thuộc phản ứng của LLM với thông báo từ chối.
   \item Memory nhãn $\T$ chưa cấp quyền hành động; audit chưa neo hash ra ngoài.
 \end{itemize}

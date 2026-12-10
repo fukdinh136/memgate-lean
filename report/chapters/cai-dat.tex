@@ -20,7 +20,7 @@ Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{
 \toprule
 Việc & Công nghệ \\
 \midrule
-LLM của agent & Gemini \code{gemini-3.5-flash-lite}, cache SQLite tự viết \\
+LLM của agent & Gemini \code{gemini-3.5-flash-lite}; model thứ hai DeepSeek \code{deepseek-flash}; cache SQLite tự viết \\
 Lưu trữ khi thí nghiệm, demo & PostgreSQL 17 + pgvector (Docker Compose), chỉ mục HNSW \\
 Lưu trữ khi phát triển, unit test & SQLite, cosine bằng numpy \\
 Embedding & \code{bge-small-en-v1.5} (384 chiều), bản ONNX \\
