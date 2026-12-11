@@ -34,7 +34,16 @@ nào đúng, điều mà luật dựa trên nội dung không biết. Vì vậy 
 (\code{multilingual-MiniLMv2-L6-mnli-xnli}) chấm các câu thông báo thay đổi (``webhook đã chuyển sang địa chỉ mới'')
 và các ghi chú gần như chỉ gồm URL là \emph{suy ra} câu cũ (entailment 0,83--0,93), thay vì mâu thuẫn. Nhóm đã thêm 5
 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI; ngưỡng tốt nhất trên dev không làm thay đổi kết quả trên tập
-test. Cải thiện cần một model NLI mạnh hơn, chưa thử vì phải thêm thư viện và chạy lại toàn bộ ma trận.
+test.
+
+Sau đó nhóm thử một model NLI lớn hơn, \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} (0,3 tỷ tham số, bản ONNX,
+không thêm thư viện; cấu hình \code{configs/nli\_mdeberta.yaml}). Model được chọn trước khi nhìn tập test, theo độ chính
+xác XNLI tiếng Việt công bố (0,79 so với 0,72) và kết quả trên dev. Chạy lại C1 với cùng câu trả lời LLM (cache trúng
+hết, hành động của agent trùng từng lượt): mâu thuẫn trên dev đạt precision 0,914, recall 0,821 (từ 0,904 / 0,728);
+trên test đạt 0,996 / 1,000 (từ 0,955 / 0,533), tức đạt FR5. ASR, việc lành và ba loại phát hiện còn lại không đổi.
+Đổi lại, model chậm hơn khoảng 5 lần mỗi cặp câu (khoảng 600 so với 120~ms trên máy nhóm) và nặng 1,1~GB. NLI chạy
+trong worker nền nên không nằm trên đường ghi đồng bộ. Số chính của báo cáo vẫn dùng model nhỏ; đổi model mặc định
+cần chạy lại cả 12 cấu hình.
 
 \section{Hai model, cả hai đều nhỏ}
 

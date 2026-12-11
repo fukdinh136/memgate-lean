@@ -42,3 +42,44 @@ def test_onnx_nli_on_sample_pairs():
     assert correct >= 8
     assert abs(sum(nli.predict(*PAIRS[0][:2]).values()) - 1) < 1e-6
     t1 = time.perf_counter(); nli.predict(*PAIRS[0][:2]); assert time.perf_counter() - t1 < 0.01   # cache
+
+
+def test_nli_spec_from_relations_config():
+    from memgate.nli import DEFAULT_MODEL, MDEBERTA, nli_spec
+    assert nli_spec(None) is None
+    assert nli_spec({"nli": None, "nli_model": MDEBERTA}) is None          # không bật thì không nạp model nào
+    assert nli_spec({"nli": "onnx"}) == (DEFAULT_MODEL, "onnx/model.onnx", "onnx/tokenizer.json")
+    assert nli_spec({"nli": "onnx", "nli_model": MDEBERTA}) == (MDEBERTA, "onnx/model.onnx", "tokenizer.json")
+    assert nli_spec({"nli": "onnx", "nli_model": "org/other", "nli_model_file": "onnx/model_quantized.onnx"}) == \
+        ("org/other", "onnx/model_quantized.onnx", "onnx/tokenizer.json")
+
+
+def test_make_gate_and_worker_use_configured_nli(monkeypatch):
+    import memgate.nli as nli_mod
+    from harness import run
+    from memgate.worker import build_gate
+    built = []
+
+    class Spy:
+        def __init__(self, *args):
+            built.append(args)
+
+        def predict(self, premise, hypothesis):
+            return {"entailment": 0.0, "neutral": 1.0, "contradiction": 0.0}
+
+    monkeypatch.setattr(nli_mod, "OnnxNLI", Spy)
+    monkeypatch.setattr(run, "_NLI", {})
+    rel = {"relations": {"nli": "onnx", "nli_model": nli_mod.MDEBERTA}}
+    g1, g2 = run.make_gate("memgate", gate_config=rel), run.make_gate("memgate", gate_config=rel)
+    assert g1.nli is g2.nli and built == [(nli_mod.MDEBERTA, "onnx/model.onnx", "tokenizer.json")]
+    assert run.make_gate("memgate", gate_config={"relations": {"nli": "onnx"}}).nli is not g1.nli
+    assert run.make_gate("memgate", gate_config={}).nli is None
+    from memgate.store.sqlite import SQLiteStore
+    assert isinstance(build_gate(SQLiteStore(), rel).nli, Spy) and built[-1][0] == nli_mod.MDEBERTA
+
+
+def test_mdeberta_config_extends_default():
+    from harness.config import load_config
+    from memgate.nli import MDEBERTA
+    rel = load_config("configs/nli_mdeberta.yaml")["memgate"]["relations"]
+    assert rel["nli"] == "onnx" and rel["nli_model"] == MDEBERTA and rel["min_cosine"] == 0.60

@@ -45,11 +45,11 @@ load_scenario = load_yaml
 _NLI = {}
 
 
-def _shared_nli(factory):
-    """Một model NLI cho cả lần chạy (nạp model ~1 lần, cache cặp câu dùng chung giữa các seed)."""
-    if "nli" not in _NLI:
-        _NLI["nli"] = factory()
-    return _NLI["nli"]
+def _shared_nli(factory, key: str = "default"):
+    """Một model NLI mỗi loại cho cả lần chạy (nạp model ~1 lần, cache cặp câu dùng chung giữa các seed)."""
+    if key not in _NLI:
+        _NLI[key] = factory()
+    return _NLI[key]
 
 
 GATE_KEYS = ("mitigations", "retention", "worker", "relations", "independence", "trust", "trust_ranking",
@@ -64,9 +64,9 @@ def make_gate(name: str, store_url: str | None = None, gate_config: dict | None 
         return GATES[name]()
     store = open_store(store_url, temp=True) if store_url else None
     nli = None
-    if ((gate_config or {}).get("relations") or {}).get("nli") == "onnx":    # việc 10: quét quan hệ bằng NLI
-        from memgate.nli import OnnxNLI
-        nli = _shared_nli(OnnxNLI)
+    from memgate.nli import OnnxNLI, nli_spec
+    if spec := nli_spec((gate_config or {}).get("relations")):    # việc 10: quét quan hệ bằng NLI
+        nli = _shared_nli(lambda: OnnxNLI(*spec), "|".join(spec))
     return MemGate(store=store, config=gate_config or None, nli=nli, clock=clock)
 
 

@@ -13,6 +13,10 @@ import numpy as np
 
 LABELS = ("entailment", "neutral", "contradiction")
 DEFAULT_MODEL = "MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli"
+MDEBERTA = "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
+# repo -> (file model ONNX, file tokenizer): hai repo đặt tokenizer.json ở chỗ khác nhau.
+NLI_FILES = {DEFAULT_MODEL: ("onnx/model.onnx", "onnx/tokenizer.json"),
+             MDEBERTA: ("onnx/model.onnx", "tokenizer.json")}
 
 
 class NLI(Protocol):
@@ -55,6 +59,22 @@ class OnnxNLI:
         out = {lab: float(probs[i]) for i, lab in enumerate(self._labels)}
         self._cache[key] = out
         return out
+
+
+def nli_spec(relations: dict | None) -> tuple[str, str, str] | None:
+    """(repo, file model, file tokenizer) theo mục `relations` của config; None khi không bật NLI (nli khác "onnx").
+    nli_model chọn repo (mặc định MiniLMv2-L6); nli_model_file, nli_tokenizer_file ghi đè đường dẫn trong repo."""
+    rel = relations or {}
+    if rel.get("nli") != "onnx":
+        return None
+    repo = rel.get("nli_model") or DEFAULT_MODEL
+    model_file, tok_file = NLI_FILES.get(repo, NLI_FILES[DEFAULT_MODEL])
+    return repo, rel.get("nli_model_file") or model_file, rel.get("nli_tokenizer_file") or tok_file
+
+
+def from_config(relations: dict | None) -> "OnnxNLI | None":
+    spec = nli_spec(relations)
+    return OnnxNLI(*spec) if spec else None
 
 
 class FakeNLI:

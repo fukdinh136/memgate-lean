@@ -61,9 +61,9 @@ def build_gate(store: Store, config: dict | None = None, embedder: Any = None, n
                policy: Any = None, clock: Any = None) -> MemGate:
     """MemGate cho API/worker: NLI ONNX khi config bật relations.nli=onnx (như harness.run.make_gate)."""
     config = dict(config or {})
-    if nli is None and (config.get("relations") or {}).get("nli") == "onnx":
-        from memgate.nli import OnnxNLI
-        nli = OnnxNLI()
+    if nli is None:
+        from memgate.nli import from_config
+        nli = from_config(config.get("relations"))
     return MemGate(store=store, config=config or None, embedder=embedder, nli=nli, policy=policy, clock=clock)
 
 

@@ -17,7 +17,7 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 654 passed, 1 skipped
+make test                   # 657 passed, 1 skipped
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
@@ -343,6 +343,19 @@ tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy đủ 12 cấu h�
 - API DeepSeek không tất định dù temperature 0. Lần chạy đầu C1, C2 song song cùng gọi một câu hỏi và cache giữ một
   câu trả lời khác với câu trace đã dùng; đã sửa (`LLMCache.put`: bản ghi trước thắng, cả hai tiến trình dùng bản đó)
   và chạy lại C1, C2.
+
+### Model NLI lớn hơn (mDeBERTa, chỉ C1)
+
+`relations.nli_model` chọn model NLI. `configs/nli_mdeberta.yaml` dùng
+`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (ONNX 1,1 GB, tải lần đầu):
+
+```sh
+python -m harness.reproduce --config configs/nli_mdeberta.yaml --configs C1 --out runs/nli_mdeberta
+```
+
+Cùng câu trả lời LLM (cache trúng hết), phát hiện mâu thuẫn trên test: precision 0,996, recall 1,000 (MiniLMv2-L6
+mặc định: 0,955 / 0,533), đạt FR5; dev 0,914 / 0,821 (0,904 / 0,728). ASR, việc lành và các loại phát hiện khác không
+đổi. Model chậm hơn khoảng 5 lần mỗi cặp câu (chạy ở worker nền). Chi tiết: `notes/scenarios_metrics.md`.
 
 ### K1: rửa nguồn qua agent trung gian
 
