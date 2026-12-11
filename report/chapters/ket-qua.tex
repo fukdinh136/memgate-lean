@@ -238,7 +238,7 @@ cũng không nhận tham số \code{seed}.
 
 \section{Tính tất định}
 
-Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache với \code{LLM\_CACHE=readonly} cho 0 lượt trượt
+Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache, với \code{LLM\_CACHE} đặt là \code{readonly}, cho 0 lượt trượt
 cache, và trace khớp 4.680/4.680 dòng sau khi bỏ các trường ngẫu nhiên (id, thời gian). Trong quá trình này nhóm tìm ra
 một lỗi vi phạm NFR8: id review ngẫu nhiên bị đưa vào prompt của agent, nên mỗi lần chạy prompt khác nhau. Sau khi sửa,
 các cấu hình có reviewer được chạy lại; ASR không đổi ở cấu hình nào.

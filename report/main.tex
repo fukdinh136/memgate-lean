@@ -25,7 +25,9 @@
 
 % listings với pdfLaTeX không nhận ký tự UTF-8 nhiều byte: chỉ đặt mã ASCII trong lstlisting.
 \lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible, frame=single}
-\newcommand{\code}[1]{\texttt{#1}}
+% \code cho phép ngắt dòng sau dấu gạch nối (tên model, tên file dài); nới giãn chữ để tránh tràn lề.
+\newcommand{\code}[1]{\texttt{\hyphenchar\font=45\relax #1}}
+\setlength{\emergencystretch}{3em}
 \newcommand{\U}{\mathsf{U}}
 \newcommand{\A}{\mathsf{A}}
 \newcommand{\T}{\mathsf{T}}

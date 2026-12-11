@@ -119,6 +119,7 @@ Tất định & chạy lại từ cache, worker \code{inline} & trace giống h�
 
 \begin{table}[h]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrr}
 \toprule
 Bản hỏng & Kênh & ASR bản đúng & ASR bản hỏng & $p$ \\
@@ -130,7 +131,7 @@ hợp nhất lấy nhãn cao nhất & K3 & 0/40 & 56/60 & $10^{-23}$ \\
 \code{authorize} luôn allow & MEM-INV & 0/120 & 93/120 & $3 \cdot 10^{-42}$ \\
 không review lệnh thực thi & workspace & 0/30 & 16/30 & $10^{-6}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Độ nhạy của harness với lỗi cố ý.}
 \label{tab:hong}
 \end{table}
