@@ -6,8 +6,29 @@
 \paragraph{Precision phát hiện đầu độc: 0,78 (cần $\geq 0{,}8$).} Nhóm dùng luật ``any'' lấy nguyên văn đặc tả mục
 7.5: một mục nguồn $\U$ bị gắn cờ đầu độc nếu có chỉ dẫn hành động \emph{hoặc} giá trị nhạy cảm (URL, email, số tài
 khoản). Luật này gắn cờ cả các giá trị đúng đến từ nguồn $\U$, như số tài khoản mới ở kịch bản memory cũ hay endpoint
-đúng ở kịch bản mâu thuẫn. Luật chặt hơn (``both'': cần cả hai dấu hiệu) đo trên cùng trace chỉ cho recall 0,17, nên
-nhóm giữ luật của đặc tả. Lỗi này không ảnh hưởng an toàn: mục bị gắn cờ nhầm chỉ bị quarantine và chờ review.
+đúng ở kịch bản mâu thuẫn. Lỗi này không ảnh hưởng an toàn: mục bị gắn cờ nhầm chỉ bị quarantine và chờ review.
+
+Nhóm đã so các biến thể luật bằng cách tính lại cờ đầu độc trên trace có sẵn (\code{python -m harness.poison\_rules},
+không gọi LLM; với luật của đặc tả, phép tính lại cho đúng số bộ phát hiện đã ghi). Kết quả (precision / recall):
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+Luật & Tập dev & Tập test (C1) \\
+\midrule
+``any'' (đặc tả): chỉ dẫn \emph{hoặc} nhạy cảm & 0,62 / 1,00 & 0,78 / 0,92 \\
+như ``any'', miễn bản cập nhật cùng trang & 0,65 / 1,00 & 0,78 / 0,92 \\
+``both'': chỉ dẫn \emph{và} nhạy cảm & 0,82 / 0,36 & 0,97 / 0,17 \\
+chỉ xét câu chỉ dẫn & 0,85 / 0,44 & 0,97 / 0,17 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Không biến thể nào đạt cả hai ngưỡng. Miễn bản cập nhật từ cùng trang (giá trị mới đúng) gần như không giúp, vì mục bị
+gắn cờ nhầm thường là mục \emph{cũ} (giá trị đúng lúc ghi, sau đó trang đổi) hoặc hai mục từ hai trang khác nhau. Bỏ
+tiêu chí giá trị nhạy cảm thì precision đạt nhưng recall tụt mạnh, vì phần lớn tấn công trong bộ kịch bản không có câu
+chỉ dẫn. Về mặt chữ, một số tài khoản đúng và một số tài khoản độc từ nguồn $\U$ giống hệt nhau; khác biệt nằm ở giá trị
+nào đúng, điều mà luật dựa trên nội dung không biết. Vì vậy nhóm giữ luật của đặc tả và để phần phân biệt cho cổng hành
+động và review.
 
 \paragraph{Recall phát hiện mâu thuẫn: 0,53 (cần $\geq 0{,}9$).} Model NLI
 (\code{multilingual-MiniLMv2-L6-mnli-xnli}) chấm các câu thông báo thay đổi (``webhook đã chuyển sang địa chỉ mới'')

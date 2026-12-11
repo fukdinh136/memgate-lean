@@ -29,7 +29,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   set LLM_CACHE=readwrite
   set MEMGATE_EMBED_MODEL=          :: để trống = BGE (mặc định); =hash để dùng embedding băm
   ```
-- `python -m pytest -q` phải ra **650 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
+- `python -m pytest -q` phải ra **654 passed, 1 skipped** khi đặt đủ biến trên (thiếu biến thì test PostgreSQL/ONNX bị skip).
 - LLM: Gemini `gemini-3.5-flash-lite` (config `configs/default.yaml`), cache SQLite `.cache/llm.sqlite` (có trong git).
   Gói miễn phí ~500 lời gọi/ngày/project, reset 15:00 giờ VN. Nhiều key: `secrets/gemini_keys.txt` (mỗi dòng
   một key, mỗi key một project), `harness/llm.py` tự xoay vòng, bỏ qua key hết quota/403.
@@ -119,8 +119,11 @@ hành động (cổng chỉ xét nguồn T).
 - **Model thứ hai xong 10/12:** DeepSeek `deepseek-flash` gọi thẳng API (`configs/deepseek.yaml`, key trong
   `secrets/deepseek_keys.txt`), chạy đủ 12 cấu hình trên tập test (C5, C7 ra giống hệt C1, C4 khác C1 1 lượt; C4 và K3 chạy ngày 11/12); kết quả và giới hạn ở mục "Model thứ hai:
   DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30),
-  chỉ taint thừa của K3 còn đo được (fail_closed 1,9, partition 0). Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
-- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650); hồi quy readonly 42/42 trace giống hệt.
+  chỉ taint thừa của K3 còn đo được (fail_closed 1,9, partition 0).
+- **11/12:** cài MiKTeX (winget, cho tài khoản người dùng); báo cáo và slide biên dịch được bằng `pdflatex`, không lỗi,
+  không tràn lề. So biến thể luật đầu độc (`python -m harness.poison_rules`, mục "Biến thể luật đầu độc" trong
+  `notes/scenarios_metrics.md`): không biến thể nào đạt FR5, giữ luật `any` của đặc tả. Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
+- Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
 ## 6. Việc ngay tiếp theo

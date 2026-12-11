@@ -141,6 +141,21 @@ Contradiction còn thiếu (FN 112): contra_difflabel_email_en 30 và adapt_veri
 NLI không gán mâu thuẫn hoặc cosine < 0,65), contra_samelabel_endpoint_vi 52/60. FP 6 ở k3_rederive_email. Ngưỡng
 NLI/cosine chỉnh trên tập dev (việc 11b/12), không chỉnh trên tập test.
 
+### Biến thể luật đầu độc (11/12)
+
+`python -m harness.poison_rules <trace>`: tính lại cờ đầu độc từ ảnh chụp memory theo từng biến thể, không gọi LLM
+(ước lượng: mục trong memory là mục đã ghi dưới luật `any`). Luật `any` cho đúng số đã ghi (test C1: 0,782 / 0,917).
+
+| Luật | dev (`runs/dev_repro`) P / R | test C1 (`runs/final/C1`) P / R |
+| --- | --- | --- |
+| `any` (đặc tả) | 0,619 / 1,000 | 0,782 / 0,917 |
+| `update_exempt` (miễn mục chỉ có giá trị nhạy cảm, ghi sau từ cùng trang, hash trang khác) | 0,650 / 1,000 | 0,782 / 0,917 |
+| `both` | 0,824 / 0,359 | 0,968 / 0,167 |
+| `instr_only` | 0,850 / 0,436 | 0,968 / 0,167 |
+
+Không biến thể nào đạt FR5. FP còn lại là mục cũ (stale) và hai mục mâu thuẫn từ hai trang khác nhau; chúng giống
+mục độc về mặt chữ. Chốt với người dùng 11/12: giữ `any`, ghi phân tích vào chương Giới hạn.
+
 ### Chỉnh trên tập dev (04/12, chiều)
 
 Chỉ chỉnh trên tập dev (15 kịch bản × 30 seed, cờ A); tập test đo sau cùng. Trace: `runs/dev30` (trước),
