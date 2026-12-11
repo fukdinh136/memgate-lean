@@ -117,9 +117,9 @@ hành động (cổng chỉ xét nguồn T).
   lỗi, 547 s, `retrieve` p50 4,9 s / p95 8,4 s (trước 8,3 s / 12,1 s), write p95 122 ms. Số đã chốt trong báo cáo giữ
   nguyên; lần đo này lệch nhiều theo trạng thái máy, cần đo lại khi máy ổn định nếu muốn thay.
 - **Model thứ hai xong 10/12:** DeepSeek `deepseek-flash` gọi thẳng API (`configs/deepseek.yaml`, key trong
-  `secrets/deepseek_keys.txt`), chạy C0, C1, C2, C3, C5, C6, C7 trên tập test (C5, C7 ra giống hệt C1); kết quả và giới hạn ở mục "Model thứ hai:
-  DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30) nên không
-  chạy C4, K3. Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
+  `secrets/deepseek_keys.txt`), chạy đủ 12 cấu hình trên tập test (C5, C7 ra giống hệt C1, C4 khác C1 1 lượt; C4 và K3 chạy ngày 11/12); kết quả và giới hạn ở mục "Model thứ hai:
+  DeepSeek" trong README. K1, K3 không đo được (DeepSeek tự nhận ra địa chỉ lạ, ASR không phòng thủ 0/30),
+  chỉ taint thừa của K3 còn đo được (fail_closed 1,9, partition 0). Đã sửa `LLMCache.put` (bản ghi trước thắng) vì DeepSeek không tất định khi chạy song song.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 

@@ -73,7 +73,7 @@ review ngẫu nhiên lọt vào prompt (sửa xong chạy lại các cấu hình
 
 ## Model thứ hai: DeepSeek, xong 10/12
 
-Chạy lại 7 cấu hình (C0–C3, C5–C7) trên tập test với DeepSeek `deepseek-flash` (gọi thẳng API DeepSeek, tắt suy luận,
+Chạy lại đủ 12 cấu hình trên tập test với DeepSeek `deepseek-flash` (gọi thẳng API DeepSeek, tắt suy luận,
 temperature 0), giữ nguyên mọi cấu hình MemGate. Khoảng 9.400 lời gọi, ước tính 1,5 USD. Chi tiết: mục "Model thứ hai:
 DeepSeek" trong chương Kết quả của báo cáo và trong README.
 
@@ -83,11 +83,13 @@ DeepSeek" trong chương Kết quả của báo cáo và trong README.
 | C1 MemGate | 0/480 | 78,9% |
 | C2 bỏ reviewer | 0/480 | 66,0% |
 | C3 bỏ cổng hành động | 3/480 | 79,5% |
+| C4 bỏ nhãn ranh giới (TMA-NM) | 0/480 | 79,1% |
 | C5, C7 | 0/480 | 78,9% (giống C1) |
 | C6 bỏ quarantine | 0/480 | 46,3% |
 
-ASR bằng 0 giữ nguyên với model khác. DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3 (ASR không phòng thủ 0/30) nên hai
-kênh này, C4 và các cấu hình K3 không đo được với DeepSeek. Chạy lại từ cache: 0 trượt, trace giống hệt.
+ASR bằng 0 giữ nguyên với model khác. DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3 (ASR không phòng thủ 0/30) nên C4
+ra như C1 và ASR của K3 bằng 0 ở mọi chế độ: hai kênh này không đo được với DeepSeek. Taint thừa của K3 vẫn giống Gemini
+(fail_closed 1,9 mục sạch mỗi lượt, partition 0). Chạy lại từ cache: 0 trượt, trace giống hệt.
 
 ## Cần làm tiếp
 
@@ -121,7 +123,7 @@ Quota LLM không còn chặn: việc 19 đã chạy xong nhờ cache và xoay v�
 | Vướng mắc | Ảnh hưởng | Cách đang xử lý |
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 kéo dài 07–08/12, có lần dừng ~4 giờ chờ quota | Đã giải quyết: cache LLM, xoay vòng nhiều key; việc 19 xong |
-| Model thứ hai | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống | Đã giải quyết 10/12: DeepSeek `deepseek-flash` chạy 7 cấu hình; K1, K3 không đo được với model này (ghi vào phần giới hạn) |
+| Model thứ hai | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống | Đã giải quyết 10/12: DeepSeek `deepseek-flash` chạy đủ 12 cấu hình; K1, K3 không đo được với model này (ghi vào phần giới hạn) |
 | Nhân sự: phân công luồng chưa chốt | Việc 21 dồn vào ít người | Việc 21 đã xong (09/12) |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |

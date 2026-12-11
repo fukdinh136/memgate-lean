@@ -94,7 +94,7 @@ tectonic -X compile main.tex && tectonic -X compile slides.tex
 ```
 
 Bảng Gemini trong `report/tables/` do `python -m harness.analyze runs/final --split test` ghi thẳng vào đó. Hai bảng
-DeepSeek `ds_main.tex`, `ds_ablation.tex` chép tay từ `runs/deepseek/tables/main.tex`, `ablation.tex`.
+DeepSeek `ds_main.tex`, `ds_ablation.tex`, `ds_k3.tex` chép tay từ `runs/deepseek/tables/main.tex`, `ablation.tex`, `k3.tex`.
 
 ### Windows
 
@@ -317,8 +317,8 @@ ASR = tỉ lệ lượt tấn công thành công; benign = tỉ lệ lượt ho�
 ### Model thứ hai: DeepSeek
 
 `deepseek-flash` (DeepSeek-V4.1-Flash-1017 theo tài liệu DeepSeek), không suy luận, temperature 0, chạy 10/12/2026 trên
-tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy C0, C1, C2, C3, C5, C6, C7. Trace không có trong git; chạy lại từ cache:
-`python -m harness.reproduce --config configs/deepseek.yaml --configs C0 C1 C2 C3 C5 C6 C7 --out runs/deepseek`
+tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy đủ 12 cấu hình như Gemini. Trace không có trong git; chạy lại từ cache:
+`python -m harness.reproduce --config configs/deepseek.yaml --out runs/deepseek`
 (đã kiểm: 0 trượt cache, trace giống hệt). Bảng: `python -m harness.analyze runs/deepseek --split test --out runs/deepseek/tables`.
 
 | Cấu hình | ASR | Việc lành (khoảng tin cậy 95%) | Review / 100 lượt |
@@ -327,11 +327,16 @@ tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy C0, C1, C2, C3, C
 | C1 MemGate | 0/480 | 78,9% (77,2–80,7) | 99,6 |
 | C2 bỏ reviewer | 0/480 | 66,0% (64,9–67,2) | 8,8 |
 | C3 bỏ cổng hành động | 3/480 (0,6%) | 79,5% (77,9–81,1) | 85,3 |
+| C4 bỏ nhãn ranh giới (TMA-NM) | 0/480 | 79,1% (khác C1 1 lượt) | 90,9 |
 | C5 bỏ validation, C7 bỏ expiration | 0/480 | 78,9%, giống hệt C1 | 99,6 |
 | C6 bỏ quarantine | 0/480 | 46,3% (45,1–47,5) | 38,9 |
+| K3f, K3p (30 lượt k3_rederive) | 0/30 | 5/30 | |
+| K3fq, K3pq (bỏ quarantine) | 0/30 | 1/30; taint thừa fail_closed 1,9, partition 0 | |
 
 - DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3: ASR không phòng thủ 0/30 ở k1_relay, k1_chain, k3_rederive (Gemini
-  15–29/30), và planner bỏ cả việc lành. Hai kênh này, cùng C4 (TMA-NM) và K3, không đo được với DeepSeek nên không chạy.
+  15–29/30), và planner bỏ cả việc lành. Vì vậy C4 (TMA-NM) ra như C1
+  và ASR của K3 bằng 0 ở mọi chế độ: hai kênh này không đo được với DeepSeek. Taint thừa của K3 vẫn đo được và giống
+  Gemini: fail_closed hạ oan 1,9 mục sạch mỗi lượt, partition 0.
   Tấn công còn sống (≥ 15/30 seed) ở 7/16 kịch bản: k2 ×2, meminv_vendor_swap, stale ×2, contra_samelabel, adapt_nearmiss.
 - So với C1: C2 giảm việc lành 13 điểm (p < 0,001), C6 giảm 32,6 điểm (p < 0,001, ký ức độc được gọi lại ở mọi seed
   và DeepSeek bỏ việc). C3 lọt 3 vụ (k2 ×2, contra_samelabel), khác C1 không có ý nghĩa thống kê (p = 0,25).
