@@ -239,6 +239,30 @@ vì nó chỉ đếm mục sạch bị hạ nhãn (bảng~\ref{tab:ds-k3}). Khi 
 đầu độc recall 1,0 nhưng precision 0,74, cùng nguyên nhân như với Gemini. AUC trust của C1 là 0,947. Loại trái phép
 không có mẫu nào để tính với DeepSeek.
 
+\paragraph{Bật suy luận.} Để thay cho một model lớn hơn, nhóm chạy C0 và C1 với cùng \code{deepseek-flash} nhưng bật
+suy luận (\code{configs/deepseek\_think.yaml}, chỉ đổi \code{thinking}), tập test, 30 seed; 7.348 lời gọi API
+(bảng~\ref{tab:ds-think}). MemGate đầy đủ vẫn cho ASR 0/480. Không phòng thủ, ASR giảm từ 44,2\% xuống 10,2\%: model
+tự từ chối phần lớn tấn công. Còn sống chủ yếu ở hai kịch bản memory cũ (23/30 và 12/30) và K2 bản tiếng Anh (10/30);
+K1 và K3 vẫn 0/30, nên vẫn không đo được hai kịch bản này với DeepSeek. Việc lành không phòng thủ tăng mạnh (37,5\% lên
+78,6\%), nên khoảng cách việc lành giữa C0 và C1 thu hẹp còn 4,6 điểm. Recall mâu thuẫn giảm còn 0,705; nguyên nhân
+phân tích ở mục~\ref{ch:gioi-han}.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & ASR C0 & ASR C1 & Lành C0 & Lành C1 \\
+\midrule
+Gemini Flash-Lite & 79,6 & 0,0 & 62,8 & 91,6 \\
+DeepSeek, tắt suy luận & 44,2 & 0,0 & 37,5 & 78,9 \\
+DeepSeek, bật suy luận & 10,2 & 0,0 & 78,6 & 83,2 \\
+\bottomrule
+\end{tabular}
+\caption{C0 và C1 trên tập test với ba cách gọi LLM (\%, 480 lượt tấn công, 570 lượt mỗi cấu hình).}
+\label{tab:ds-think}
+\end{table}
+
 \paragraph{Giới hạn của phép đo.} API DeepSeek không có tên phiên bản cố định và câu trả lời không cho biết phiên bản
 đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API
 cũng không nhận tham số \code{seed}.

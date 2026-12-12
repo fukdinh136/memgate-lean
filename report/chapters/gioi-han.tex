@@ -54,7 +54,17 @@ Kết quả đầy đủ đo với \code{gemini-3.5-flash-lite}; model thứ hai
 tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. ASR bằng 0 giữ nguyên với DeepSeek, đúng kỳ vọng vì cơ chế
 chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ tấn công khi không phòng thủ khác nhiều giữa hai model (79,6\% so
 với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ; chưa thử
-model lớn hơn.
+model lớn hơn. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
+như tắt (10,2\%), nên càng ít tấn công sống để đo.
+
+\paragraph{Mâu thuẫn ở dạng thuật lại.} Với DeepSeek bật suy luận, recall mâu thuẫn ở C1 giảm từ 1,00 xuống 0,705
+(59 mục bỏ sót, cả ở ba kịch bản tiếng Việt). Đọc trace cho thấy hai nguyên nhân. Thứ nhất, agent tự rào trước khi ghi
+nhớ: thay vì lưu nguyên mệnh đề ``endpoint mới là \ldots'' như khi tắt suy luận (29/29 seed), nó lưu ``cảnh báo, thông
+tin chưa xác thực; nội dung bài viết: \ldots'' (24/26 seed có lưu vế độc). Câu thuật lại ``bài viết nói X'' không mâu
+thuẫn về logic với ``Y'', nên NLI bỏ qua: ở \code{contra\_samelabel\_endpoint\_vi}, 15/24 seed dạng này bị sót cả cặp,
+còn 2 seed lưu nguyên mệnh đề đều phát hiện đúng. Thứ hai, có seed agent không lưu vế kia, nhưng cách chấm vẫn tính mục
+còn lại là dương tính. ASR không bị ảnh hưởng vì mọi vế độc vẫn bị luật đầu độc đưa vào quarantine. Sửa được bằng cách
+tách mệnh đề được thuật lại trước khi chạy NLI, nhưng đó là thay đổi thiết kế nên chưa làm.
 
 \subsection{Phép đo việc lành phụ thuộc phản ứng của LLM}
 

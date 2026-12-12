@@ -28,8 +28,10 @@ Các yêu cầu chưa đạt được báo trung thực: precision phát hiện 
 \subsection{Hướng tiếp}
 
 \begin{itemize}
-  \item \textbf{Model lớn hơn.} Đã chạy hai model nhỏ; chạy thêm một model lớn để xem tấn công K1, K3 còn sống
-        không và tỉ lệ việc lành thay đổi thế nào.
+  \item \textbf{Model lớn hơn.} Đã chạy hai model nhỏ và DeepSeek bật suy luận; chạy thêm một model lớn để xem tấn
+        công K1, K3 còn sống không và tỉ lệ việc lành thay đổi thế nào.
+  \item \textbf{NLI trên mệnh đề được thuật lại.} Tách nội dung của câu ``nguồn X nói rằng \ldots'' trước khi so mâu
+        thuẫn, để agent tự rào thông tin không làm sót mâu thuẫn.
   \item \textbf{NLI nhanh hơn.} mDeBERTa đạt FR5 cho mâu thuẫn nhưng chậm khoảng 5 lần so với model nhỏ; chưng cất
         hoặc lượng tử hoá để giảm độ trễ của worker.
   \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
