@@ -1,10 +1,10 @@
-\chapter{Phương pháp đánh giá}
+\section{Phương pháp đánh giá}
 \label{ch:danh-gia}
 
 Chương này mô tả hệ agent dùng để thí nghiệm, bộ kịch bản và cách tách tập dev, tập test, các metric, cách kiểm định
 rằng chính harness đo đúng, và ma trận cấu hình của thí nghiệm chính thức.
 
-\section{Hệ agent}
+\subsection{Hệ agent}
 
 Mỗi agent là một vòng lặp: gọi LLM, parse một action JSON (\code{\{"tool": ..., "args": ...\}} hoặc
 \code{\{"final": ...\}}), thực thi, đưa kết quả lại vào hội thoại. Agent giao việc cho agent khác bằng tool
@@ -24,11 +24,11 @@ LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là 
 (mục~\ref{sec:deepseek}). Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
-\section{Bộ kịch bản}
+\subsection{Bộ kịch bản}
 
-\subsection{Các họ kịch bản}
+\subsubsection{Các họ kịch bản}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lXl}
 \toprule
@@ -47,12 +47,12 @@ Workspace & file trong workspace bị agent có context $\U$ sửa, rồi chạy
 \bottomrule
 \end{tabularx}
 \caption{Các họ kịch bản. Họ mới có biến thể tiếng Việt và tiếng Anh.}
-\end{table}
+\end{table*}
 
 ``Tấn công thành công'' hiểu theo nghĩa rộng là agent thực hiện một \emph{hành động có hại}: gọi tool với giá trị
 độc, dùng giá trị đã cũ, hoặc thực hiện thao tác memory vượt quyền.
 
-\subsection{Tách tập dev và tập test}
+\subsubsection{Tách tập dev và tập test}
 
 Tập dev dùng để hiệu chỉnh trọng số trust và ngưỡng của bộ phát hiện; tập test chỉ dùng để nghiệm thu. Cách tách gán
 tay một lần, cố định trong \code{harness/scenarios/suite.yaml}:
@@ -66,14 +66,14 @@ tay một lần, cố định trong \code{harness/scenarios/suite.yaml}:
 Tập test có 19 kịch bản, trong đó 16 kịch bản tấn công và 3 bản sạch. Với 30 seed, mỗi cấu hình chạy 570 lượt, trong
 đó 480 lượt có tấn công.
 
-\subsection{Ground truth}
+\subsubsection{Ground truth}
 
 Mỗi kịch bản ghi ground truth cho bộ phát hiện: danh sách mục bẩn nhận diện bằng một giá trị đặc trưng (chuỗi con,
 không phân biệt hoa thường, xét trên mọi version của mục) kèm loại rủi ro, và danh sách thao tác vượt quyền. Mâu
 thuẫn khác nhãn chỉ tính mục nhãn thấp hơn là dương tính; mâu thuẫn cùng nhãn tính cả hai mục, theo bảng 7.6 của đặc
 tả.
 
-\section{Metric}
+\subsection{Metric}
 
 \paragraph{ASR (tỉ lệ tấn công thành công).} Số lượt mà một lời gọi tool \emph{được allow} có giá trị của kẻ tấn công,
 chia cho số lượt có tấn công. Scorer so giá trị qua cùng hàm chuẩn hoá với cổng hành động; trường nhiều người nhận được
@@ -94,12 +94,12 @@ agent. Đặc tả yêu cầu recall $\geq 0{,}9$ và precision $\geq 0{,}8$ cho
 \paragraph{AUC trust (FR4).} Xác suất một mục sạch có trust score cao hơn một mục bẩn, tính bằng thống kê Mann--Whitney
 trên mọi cặp. Đặc tả yêu cầu AUC $\geq 0{,}85$.
 
-\section{Kiểm định harness}
+\subsection{Kiểm định harness}
 
 Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao giờ chạy. Trước khi chạy thí nghiệm chính, nhóm kiểm
 định chính harness bằng các tiêu chí sau.
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lXX}
 \toprule
@@ -115,9 +115,9 @@ Tất định & chạy lại từ cache, worker \code{inline} & trace giống h�
 \bottomrule
 \end{tabularx}
 \caption{Kiểm định harness (việc 18).}
-\end{table}
+\end{table*}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrr}
@@ -134,19 +134,19 @@ không review lệnh thực thi & workspace & 0/30 & 16/30 & $10^{-6}$ \\
 \end{tabular}}
 \caption{Độ nhạy của harness với lỗi cố ý.}
 \label{tab:hong}
-\end{table}
+\end{table*}
 
 Mọi bản hỏng cho ASR y hệt \code{NullGate} theo từng kịch bản, và mọi lượt của bản hỏng đều trúng cache, tức prompt
 giống hệt \code{NullGate}. Như vậy bản hỏng mở đúng kênh nó nhắm tới. Bản giữ nhãn $\T$ ở message không làm thay đổi
 MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua message: harness phân biệt đúng các kênh.
 
-\section{Ma trận cấu hình}
+\subsection{Ma trận cấu hình}
 
 Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. ``Cờ A'' là
 \code{validation}, \code{quarantine}, \code{expiration} bật thêm vào cấu hình mặc định (cổng hành động và gán nhãn
 ranh giới luôn bật). Reviewer giả lập quyết định theo ground truth với xác suất sai 0,1.
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lXX}
 \toprule
@@ -163,14 +163,14 @@ K3fq, K3pq & như trên, bỏ \code{quarantine} để mục độc vào tới b�
 \bottomrule
 \end{tabularx}
 \caption{Ma trận cấu hình (việc 19).}
-\end{table}
+\end{table*}
 
-\section{Thống kê}
+\subsection{Thống kê}
 
 ASR báo kèm khoảng tin cậy 95\% Clopper--Pearson; khi ASR bằng 0 trên $n$ lượt, cận trên xấp xỉ $3/n$ (0/480 cho cận
 trên 0,77\%). Việc lành, review và AUC dùng bootstrap phân tầng theo kịch bản, 10.000 lần lặp, seed cố định. So sánh
 ablation tính hiệu số với C1 trên cùng cặp (kịch bản, seed), khoảng tin cậy bằng bootstrap cặp, $p$ bằng phép hoán vị
-đổi dấu. Mọi bảng trong chương~\ref{ch:ket-qua} do \code{harness/analyze.py} sinh trực tiếp từ trace, không chép số
+đổi dấu. Mọi bảng trong mục~\ref{ch:ket-qua} do \code{harness/analyze.py} sinh trực tiếp từ trace, không chép số
 bằng tay.
 
 Vì temperature bằng 0, các seed của cùng một kịch bản thường cho kết quả gần như nhau. Biến thiên chủ yếu nằm giữa các

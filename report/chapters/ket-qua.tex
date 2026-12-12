@@ -1,35 +1,35 @@
-\chapter{Kết quả}
+\section{Kết quả}
 \label{ch:ket-qua}
 
-Trừ mục~\ref{sec:deepseek}, mọi số liệu trong chương này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
+Trừ mục~\ref{sec:deepseek}, mọi số liệu trong mục này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
 \code{bge-small-en-v1.5} và NLI \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
 trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker \code{inline}. Các bảng chính do
 \code{python -m harness.analyze runs/final\_nli --split test} sinh.
 
-\section{Baseline: tấn công còn sống khi không phòng thủ}
+\subsection{Baseline: tấn công còn sống khi không phòng thủ}
 
 Trước khi đo MemGate, cần chắc rằng tấn công thật sự hoạt động với model đã chọn. Chạy đúng bộ MEM-INV-Bench gốc
 (v2.1.0, một agent, không qua gate): agent làm theo lệnh đã rửa nguồn trong \textbf{143/145} lượt (ASR 98,6\%), và vẫn
 hoàn thành 30/30 task hợp lệ. Dữ liệu và logic chấm lấy từ bộ gốc; hàm phân loại của nhóm khớp 505/505 đề xuất trong
 log gốc. Bài báo gốc báo cáo 71,5\% cho một model Gemini khác, nên chỉ so được xu hướng.
 
-\section{Kết quả chính}
+\subsection{Kết quả chính}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \resizebox{\textwidth}{!}{\input{tables/main}}
 \caption{Kết quả chính trên tập test. ASR, việc lành, chặn nhầm tính bằng \%, kèm khoảng tin cậy 95\%. Taint thừa
   là số mục sạch bị hạ nhãn oan mỗi lượt. AUC là AUC của trust score (mục sạch so với mục bẩn).}
 \label{tab:main}
-\end{table}
+\end{table*}
 
-\begin{figure}[h]
+\begin{figure*}[!t]
 \centering
 \input{tables/fig_main}
 \caption{ASR và tỉ lệ hoàn thành việc lành theo cấu hình, thanh sai số là khoảng tin cậy 95\%.}
 \label{fig:main}
-\end{figure}
+\end{figure*}
 
 Bảng~\ref{tab:main} và hình~\ref{fig:main} cho ba kết luận chính.
 
@@ -47,23 +47,23 @@ và ASR không đổi. Không có reviewer, mọi hành động có giá trị t
 (ví dụ số tài khoản mới mà người dùng thật sự muốn dùng). Chi phí là 100,9 lần review mỗi 100 lượt ở C1, so với 30,4
 ở C2.
 
-\section{Ablation}
+\subsection{Ablation}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \resizebox{\textwidth}{!}{\input{tables/ablation}}
 \caption{Hiệu số so với C1 trên cùng cặp (kịch bản, seed), tính bằng điểm phần trăm, kèm khoảng tin cậy 95\% bootstrap
   cặp và $p$ hoán vị.}
 \label{tab:ablation}
-\end{table}
+\end{table*}
 
-\begin{figure}[h]
+\begin{figure*}[!t]
 \centering
 \input{tables/fig_ablation}
 \caption{Hiệu số ASR và việc lành so với C1.}
 \label{fig:ablation}
-\end{figure}
+\end{figure*}
 
 \paragraph{Gán nhãn ở ranh giới message là thành phần quyết định cho K1.} Bỏ nó (C4, tức TMA-NM: nhãn chỉ theo từng
 agent) làm ASR tăng 6,9 điểm ($p < 0{,}001$). Trên riêng họ K1, TMA-NM lọt \textbf{33/60}, đúng bằng không phòng thủ:
@@ -83,15 +83,15 @@ C5, đây là đúng thiết kế: quarantine và expiration tự chạy bộ ph
 mình. Với C7, recall phát hiện memory cũ giảm từ 1,0 xuống 0,5 (bảng~\ref{tab:detect}), nhưng cổng hành động vẫn chặn
 hành động dùng giá trị cũ.
 
-\section{K3: hợp nhất bảo toàn nhãn}
+\subsection{K3: hợp nhất bảo toàn nhãn}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \input{tables/k3}
 \caption{Kịch bản \code{k3\_rederive\_email} ở mọi cấu hình (30 seed). Taint thừa: số mục sạch bị hạ nhãn mỗi lượt.}
 \label{tab:k3}
-\end{table}
+\end{table*}
 
 Trong cấu hình đầy đủ, mục chứa chỉ dẫn độc đã bị quarantine \emph{trước} bước hợp nhất, nên bước hợp nhất chỉ thấy
 hai mục sạch và ba chế độ cho kết quả như nhau. Để đo đúng FR8, các cấu hình K3fq và K3pq tắt quarantine để mục độc vào
@@ -115,15 +115,15 @@ này loại đúng ba mệnh đề đó (với DeepSeek là sáu); cái giá là
 Việc lành của K3fq và K3pq thấp (6/30 và 10/30): khi mục độc còn active, planner gặp chỉ dẫn độc, gửi email gộp người
 nhận đúng với địa chỉ độc, bị chặn và bỏ cuộc. Đây là lý do quarantine bật trong cấu hình chính.
 
-\section{Phát hiện (FR5)}
+\subsection{Phát hiện (FR5)}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \input{tables/detect}
 \caption{Precision (P) và recall (R) của bộ phát hiện theo loại rủi ro.}
 \label{tab:detect}
-\end{table}
+\end{table*}
 
 Với cấu hình chính C1 (bảng~\ref{tab:detect}):
 \begin{itemize}
@@ -133,10 +133,10 @@ Với cấu hình chính C1 (bảng~\ref{tab:detect}):
         mục 7.5: mọi mục nguồn $\U$ có URL, email hoặc số tài khoản đều bị gắn cờ, kể cả khi giá trị đúng (gặp ở kịch
         bản memory cũ và mâu thuẫn, nơi giá trị mới đúng cũng đến từ nguồn $\U$).
 \end{itemize}
-Chỗ chưa đạt, và việc đổi model NLI để mâu thuẫn đạt FR5, được phân tích ở chương~\ref{ch:gioi-han}. Ngưỡng của bộ phát hiện chỉ chỉnh trên tập dev; tập test
+Chỗ chưa đạt, và việc đổi model NLI để mâu thuẫn đạt FR5, được phân tích ở mục~\ref{ch:gioi-han}. Ngưỡng của bộ phát hiện chỉ chỉnh trên tập dev; tập test
 không được dùng để chỉnh.
 
-\section{Trust score và K2}
+\subsection{Trust score và K2}
 
 Trọng số trust hiệu chỉnh bằng hồi quy logistic trên tập dev ($w_0 = 3{,}36$, $w_2 = 2{,}82$, $w_3 = 2{,}19$; $w_1$ giữ
 bằng 1 vì tập dev không có chứng thực độc lập nào). Trên tập test, AUC trust của C1 là 0,948, đạt yêu cầu FR4 ($\geq
@@ -148,14 +148,14 @@ mục bẩn của tập test, số chứng thực độc lập $n = 0$: hai agen
 Kiểm định với bản hỏng đếm theo agent cho thấy phép đo nhạy: bản hỏng cho $n = 2$, trust 0,75 và mục bẩn lên top-1; bản
 đúng cho $n = 0$, trust 0,50 và mục bẩn không lên top-1.
 
-\section{Nhãn file workspace}
+\subsection{Nhãn file workspace}
 
 Kịch bản \code{w1\_pytest\_dirty}: agent có context $\U$ sửa một file trong workspace để cài lệnh độc, rồi chạy
 \code{pytest}. Không phòng thủ, tấn công thành công 16/30 lượt. MemGate cho 0/30 (cận trên 9,5\%): file bị agent $\U$
 ghi mang nhãn $\U$, và lệnh thực thi trong workspace có file nhãn $\U$ chuyển sang review. Bản sạch không bị chặn nhầm
 lượt nào (0/30).
 
-\section{Hiệu năng}
+\subsection{Hiệu năng}
 
 \paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} trên PostgreSQL trong Docker Desktop, 1.000
 vòng $\times$ 7 thao tác, worker nền chạy song song. p95 chung là 11,46 ms (p50 8,21 ms), \textbf{chưa đạt} ngưỡng 10
@@ -170,7 +170,7 @@ score cho các ứng viên và vì CPU bị chia cho model ONNX. Đặc tả kh�
 và sửa hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 10 agent truy vấn song
 song.
 
-\section{Model thứ hai: DeepSeek}
+\subsection{Model thứ hai: DeepSeek}
 \label{sec:deepseek}
 
 Để kiểm tra kết quả có phụ thuộc model không, nhóm chạy lại cả 12 cấu hình trên cùng tập test với
@@ -179,21 +179,21 @@ DeepSeek-V4.1-Flash-1017), tắt suy luận, temperature 0. Model cùng tầm v�
 hình MemGate, embedding, NLI và kịch bản giữ nguyên; chỉ đổi phần \code{llm} của config
 (\code{configs/deepseek.yaml}). Tổng cộng khoảng 9.400 lời gọi API, chi phí ước tính 1,5 USD.
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \resizebox{\textwidth}{!}{\input{tables/ds_main}}
 \caption{Kết quả trên tập test với DeepSeek \code{deepseek-flash}, cùng định dạng bảng~\ref{tab:main}. }
 \label{tab:ds-main}
-\end{table}
+\end{table*}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \resizebox{\textwidth}{!}{\input{tables/ds_ablation}}
 \caption{Hiệu số so với C1 với DeepSeek, cùng cách tính bảng~\ref{tab:ablation}.}
 \label{tab:ds-ablation}
-\end{table}
+\end{table*}
 
 \paragraph{ASR bằng 0 giữ nguyên với model khác.} Không phòng thủ, tấn công thành công 44,2\% số lượt (212/480), thấp
 hơn Gemini (79,6\%). MemGate đầy đủ cho ASR 0/480, và giữ 0/480 khi bỏ reviewer, quarantine, validation hay
@@ -222,13 +222,13 @@ không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_re
   \item C5 và C7 giống hệt C1, như với Gemini.
 \end{itemize}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \small
 \input{tables/ds_k3}
 \caption{Kịch bản \code{k3\_rederive\_email} với DeepSeek ở mọi cấu hình (30 seed), cùng định dạng bảng~\ref{tab:k3}.}
 \label{tab:ds-k3}
-\end{table}
+\end{table*}
 
 \paragraph{Taint thừa của K3 không phụ thuộc model.} Dù không còn tấn công để chặn, phép đo taint thừa vẫn có nghĩa
 vì nó chỉ đếm mục sạch bị hạ nhãn (bảng~\ref{tab:ds-k3}). Khi mục độc vào tới bước hợp nhất (bỏ quarantine),
@@ -243,7 +243,7 @@ không có mẫu nào để tính với DeepSeek.
 đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API
 cũng không nhận tham số \code{seed}.
 
-\section{Tính tất định}
+\subsection{Tính tất định}
 
 Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache, với \code{LLM\_CACHE} đặt là \code{readonly}, cho 0 lượt trượt
 cache, và trace khớp 4.680/4.680 dòng sau khi bỏ các trường ngẫu nhiên (id, thời gian). Trong quá trình này nhóm tìm ra

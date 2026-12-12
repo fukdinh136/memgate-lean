@@ -140,6 +140,9 @@ hành động (cổng chỉ xét nguồn T).
   9/30 (Gemini), 29/30 → 23/30 (DeepSeek); Gemini C6 việc lành 70,4% (−21,2 điểm), K3 C6 việc lành 10/30. Trace cũ ở
   `runs/*_C6_truoc_kt4`. Test thời gian regex lấy lượt nhanh nhất trong 5 lượt (trước đó chập chờn khi máy bận).
   p95 đo lại với mDeBERTa trong `notes/perf_19c.md` (máy đang bận, chỉ so tương đối).
+- **12/12 (định dạng nộp):** chốt IEEEtran + PowerPoint. `report/main.tex` chuyển sang `IEEEtran` (hội nghị, hai cột,
+  14 trang; chương thành mục, bảng/hình rộng thành `table*`/`figure*`, thêm tóm tắt và từ khoá). Slide
+  `report/slides.pptx` (20 slide) sinh bằng `report/pptx/build_slides.js`; `slides.tex` (Beamer) là bản cũ.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 

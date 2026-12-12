@@ -1,4 +1,4 @@
-\chapter{Khác biệt so với đặc tả}
+\section{Khác biệt so với đặc tả}
 \label{ch:khac-biet}
 
 Nhóm cài đặt bám đặc tả thiết kế giải pháp; khi tài liệu khác lệch với đặc tả, đặc tả được ưu tiên. Ngày 25/11, nhóm
@@ -7,7 +7,7 @@ hành động nhận chứng thực có gốc toàn $\T$ theo mục 7.2, và ki�
 đây là những chỗ đặc tả chưa đủ chi tiết để cài đặt, hoặc cài đặt theo đúng chữ sẽ vi phạm một yêu cầu khác của chính
 đặc tả. Mỗi chỗ ghi lựa chọn của nhóm và lý do.
 
-\section{Snapshot \code{AgentContext}}
+\subsection{Snapshot \code{AgentContext}}
 
 \paragraph{Đặc tả (mục 6).} \code{AgentContext} được snapshot xuống đĩa theo chu kỳ.
 
@@ -18,7 +18,7 @@ lưu riêng mà luôn tính bằng $\min$ các nhãn đã đọc.
 lần snapshot: agent đã đọc nguồn $\U$ nhưng sau khi khởi động lại lại được coi là $\T$. Điều này vi phạm NFR2 (lỗi
 phải hạ nhãn, không nâng).
 
-\section{\code{Source} lưu thêm nội dung}
+\subsection{\code{Source} lưu thêm nội dung}
 
 \paragraph{Đặc tả (mục 6).} Thực thể \code{Source} có loại, vị trí, domain, nhãn và hash nội dung, không có trường nội
 dung.
@@ -28,7 +28,7 @@ dung.
 \paragraph{Lý do.} Cổng hành động (mục 7.2) cho phép một giá trị khi nó có \emph{nguyên văn} trong một nguồn $\T$. Để
 kiểm tra điều này sau khi khởi động lại, cần có nội dung của nguồn chứ không chỉ hash của nó.
 
-\section{Tái dẫn xuất không nâng nhãn mục cũ}
+\subsection{Tái dẫn xuất không nâng nhãn mục cũ}
 
 \paragraph{Đặc tả (mục 5, 7.4).} Mệnh đề qua đủ ba kiểm tra được ``nâng'' lên $\T$. Bản cài đặt thêm kiểm tra thứ tư: mệnh đề không được là câu chỉ dẫn hành động.
 
@@ -38,7 +38,7 @@ lineage trỏ về nguồn $\T$ của đoạn trích bằng chứng, không tr�
 \paragraph{Lý do.} Mục 7.1 của đặc tả yêu cầu nhãn chỉ đi xuống. Tạo mục mới giữ được bất biến này mà vẫn đạt mục đích
 của tái dẫn xuất, và lineage của mục mới phản ánh đúng nguồn gốc thật của nội dung.
 
-\section{Định nghĩa ``nguyên văn''}
+\subsection{Định nghĩa ``nguyên văn''}
 
 \paragraph{Đặc tả (mục 5, 7.4).} Giá trị nhạy cảm phải có ``nguyên văn'' trong nguồn tin cậy.
 
@@ -49,7 +49,7 @@ hay mã hoá không khớp. Cổng hành động, scorer và tái dẫn xuất d
 \paragraph{Lý do.} So từng byte làm cổng chặn nhầm khi LLM viết lại cùng một giá trị theo định dạng khác (ví dụ viết
 hoa chữ cái đầu của email). Dùng chung một hàm giữa gate và scorer bảo đảm hai bên không lệch nhau.
 
-\section{\code{retrieve} nằm ngoài đường đồng bộ của NFR3}
+\subsection{\code{retrieve} nằm ngoài đường đồng bộ của NFR3}
 
 \paragraph{Đặc tả.} NFR3 yêu cầu p95 $\leq$ 10 ms cho đường đồng bộ.
 
@@ -59,7 +59,7 @@ hoa chữ cái đầu của email). Dùng chung một hàm giữa gate và score
 \paragraph{Lý do.} \code{retrieve} phải tính embedding cho câu hỏi và xếp hạng theo trust, nên không thể đạt 10 ms trên
 CPU. Tài liệu triển khai của nhóm xếp nó ngoài phép đo p95 ngay từ đầu, và báo độ trễ riêng ở phép đo tải NFR5.
 
-\section{Model và hệ agent thí nghiệm}
+\subsection{Model và hệ agent thí nghiệm}
 
 \begin{itemize}
   \item \textbf{LLM}: \code{gemini-3.5-flash-lite}, vì model ghi trong kế hoạch ban đầu

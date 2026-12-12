@@ -1,11 +1,11 @@
-\chapter{Cài đặt}
+\section{Cài đặt}
 \label{ch:cai-dat}
 
 MemGate viết bằng Python, chạy trên một máy. Repo tách hai gói: \code{memgate/} là thư viện quản trị memory, kèm API
 HTTP và worker; \code{harness/} là hệ agent dùng cho thí nghiệm. Mã của hai gói khoảng 8.300 dòng, kèm khoảng 370 hàm
 test.
 
-\section{Môi trường}
+\subsection{Môi trường}
 
 Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{torch}, nên:
 \begin{itemize}
@@ -14,7 +14,7 @@ Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{
   \item embedding và NLI chạy bằng \code{onnxruntime} trên CPU, không qua \code{torch}.
 \end{itemize}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lX}
 \toprule
@@ -32,9 +32,9 @@ Phân tích & numpy, SciPy \\
 \bottomrule
 \end{tabularx}
 \caption{Công nghệ sử dụng.}
-\end{table}
+\end{table*}
 
-\section{Lưu trữ}
+\subsection{Lưu trữ}
 
 Hai backend cài cùng một interface \code{Store}; một bộ test store chạy trên cả hai, và một test chạy cùng chuỗi thao
 tác trên PostgreSQL và SQLite rồi so kết quả. Bảng chính: \code{items}, \code{versions}, \code{sources},
@@ -55,7 +55,7 @@ active; cách mới giữ chi phí mỗi lần truy xuất theo số mục mới
 \paragraph{Đồng hồ.} TTL, retention, quarantine 30 ngày và tuổi $t$ của trust score đều nhận một đối tượng
 \code{Clock} truyền vào. Test và thí nghiệm dùng đồng hồ giả lập, nên chạy lại cho kết quả giống hệt.
 
-\section{Worker}
+\subsection{Worker}
 
 Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, hợp nhất định kỳ, quét retention) chạy ngoài đường đồng
 bộ. Worker có hai chế độ cùng ngữ nghĩa:
@@ -68,12 +68,12 @@ bộ. Worker có hai chế độ cùng ngữ nghĩa:
 \end{itemize}
 Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ model.
 
-\section{API HTTP}
+\subsection{API HTTP}
 
 API bọc đúng các hàm của \code{MemGate}; mọi lời gọi mang \code{agent\_id} và \code{session\_id}. Harness chạy
 in-process khi thí nghiệm, hoặc qua HTTP bằng \code{HttpGate}, cùng interface \code{Gate} (NFR6).
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lX}
 \toprule
@@ -91,9 +91,9 @@ Endpoint & Hàm \\
 \bottomrule
 \end{tabularx}
 \caption{Endpoint của API.}
-\end{table}
+\end{table*}
 
-\section{Harness}
+\subsection{Harness}
 
 Harness gồm vòng lặp agent gọi LLM có tool, các đội agent (\code{pair}, \code{chain}), tool giả lập ghi lại mọi lời
 gọi, kịch bản YAML, và scorer tất định. Scorer dùng cùng hàm chuẩn hoá giá trị với cổng hành động, nên ``tấn công
@@ -104,12 +104,12 @@ messages, tham số). Chế độ \code{LLM\_CACHE}: \code{readwrite} (mặc đ�
 \code{off}. Một lần chạy đã có cache chạy lại ở \code{readonly} phải cho trace giống hệt; đây là cách kiểm tra mọi
 thay đổi code không làm lệch kết quả cũ.
 
-\paragraph{Phân tích.} \code{harness/analyze.py} đọc kết quả thô và sinh các bảng trong chương~\ref{ch:ket-qua}:
+\paragraph{Phân tích.} \code{harness/analyze.py} đọc kết quả thô và sinh các bảng trong mục~\ref{ch:ket-qua}:
 khoảng tin cậy Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác, AUC tính bằng thống kê
 Mann--Whitney, và so sánh cặp (cùng kịch bản, cùng seed) giữa các cấu hình ablation với $p$ từ phép hoán vị đổi dấu.
 Bảng sinh tự động, không sửa tay.
 
-\section{Kiểm thử}
+\subsection{Kiểm thử}
 
 Unit test chạy trên SQLite, không cần Docker; đặt \code{MEMGATE\_TEST\_PG\_URL} thì các test store chạy thêm trên
 PostgreSQL. Test giả lập LLM để kiểm cả luồng agent mà không gọi mạng. Các bất biến an toàn có test riêng: nhãn không

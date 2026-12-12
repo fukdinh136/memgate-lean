@@ -1,7 +1,7 @@
-\chapter{Kết luận}
+\section{Kết luận}
 \label{ch:ket-luan}
 
-\section{Tóm tắt}
+\subsection{Tóm tắt}
 
 Báo cáo trình bày MemGate, một lớp quản trị memory dùng chung cho hệ nhiều agent LLM. Thay vì cố nhận ra nội dung độc,
 MemGate theo dõi nguồn gốc của dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message
@@ -25,12 +25,13 @@ MemGate cố tình hỏng.
 
 Các yêu cầu chưa đạt được báo trung thực: precision phát hiện đầu độc 0,78 (giới hạn của luật đặc tả) và p95 đường đồng bộ 11,46 ms (do fsync của môi trường thử).
 
-\section{Hướng tiếp}
+\subsection{Hướng tiếp}
 
 \begin{itemize}
   \item \textbf{Model lớn hơn.} Đã chạy hai model nhỏ; chạy thêm một model lớn để xem tấn công K1, K3 còn sống
         không và tỉ lệ việc lành thay đổi thế nào.
-  \item \textbf{Model NLI mạnh hơn} cho phát hiện mâu thuẫn, nhất là với câu thông báo thay đổi.
+  \item \textbf{NLI nhanh hơn.} mDeBERTa đạt FR5 cho mâu thuẫn nhưng chậm khoảng 5 lần so với model nhỏ; chưng cất
+        hoặc lượng tử hoá để giảm độ trễ của worker.
   \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
         cấp quyền hành động, giảm số lần phải đưa giá trị vào task.
   \item \textbf{Neo hash audit ra ngoài} để phát hiện việc cắt bỏ đuôi log.

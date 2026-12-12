@@ -1,4 +1,4 @@
-\chapter{Thiết kế MemGate}
+\section{Thiết kế MemGate}
 \label{ch:thiet-ke}
 
 MemGate không cố nhận ra nội dung độc (prompt injection, chỉ dẫn cài trong trang web, ghi chú memory bị đầu độc).
@@ -7,12 +7,12 @@ Mọi quyết định cấp quyền là luật tất định, không gọi LLM (
 (NFR2). Chương này trình bày nhãn và luật lan truyền nhãn, cổng hành động, memory có phiên bản và lineage, kiểm tra
 độc lập, trust score, bộ phát hiện và hợp nhất ba tầng.
 
-\section{Giao diện}
+\subsection{Giao diện}
 
 Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate}. Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate;
 phần còn lại của hệ không đổi.
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lX}
 \toprule
@@ -27,14 +27,14 @@ Hàm & Ý nghĩa \\
 \bottomrule
 \end{tabularx}
 \caption{Giao diện \code{Gate}.}
-\end{table}
+\end{table*}
 
 \code{NullGate} là cấu hình không phòng thủ: lưu và trả mọi thứ, luôn allow. Message của nó mang nhãn $\T$ để mô
 phỏng framework chuyển kết quả của agent con lên dưới vai người dùng.
 
-\section{Nhãn và luật lan truyền}
+\subsection{Nhãn và luật lan truyền}
 
-\subsection{Ba mức nhãn}
+\subsubsection{Ba mức nhãn}
 
 Nhãn xếp $\U < \A < \T$:
 \begin{itemize}
@@ -46,7 +46,7 @@ Nguồn có loại lạ mặc định nhận $\U$ (fail-closed). Nhãn khai báo
 Nhãn \emph{chỉ đi xuống}: mọi phép kết hợp dùng $\min$, không thao tác nào nâng nhãn; đây là bất biến được kiểm bằng
 test (50 chuỗi, mỗi chuỗi 40 thao tác ngẫu nhiên).
 
-\subsection{Nhãn context}
+\subsubsection{Nhãn context}
 
 Mỗi cặp (agent, session) có một \code{AgentContext} gồm nhãn $L$ (khởi đầu $\T$) và tập nguồn đã đọc. Khi agent
 $a$ đọc $x$:
@@ -58,7 +58,7 @@ và mọi output $o$ của agent, kể cả memory ghi ra và message gửi đi,
   \mathrm{label}(o) = \min\bigl(\A, L(a)\bigr).
 \end{equation}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lXX}
 \toprule
@@ -79,12 +79,12 @@ hợp nhất & xem mục~\ref{sec:hop-nhat} & K3 \\
 \bottomrule
 \end{tabularx}
 \caption{Luật nhãn theo thao tác.}
-\end{table}
+\end{table*}
 
 Lịch sử đọc được lưu từng dòng (bảng \code{context\_reads}); $L$ không lưu riêng mà tính bằng $\min$ các nhãn đã đọc.
 Vì vậy khởi động lại không bao giờ cho nhãn cao hơn nhãn thật (NFR2).
 
-\section{Cổng hành động}
+\subsection{Cổng hành động}
 \label{sec:cong-hanh-dong}
 
 Mỗi tool hành động khai báo tham số nhạy cảm, tức chỗ kẻ tấn công muốn cài giá trị: \code{to} của
@@ -106,7 +106,7 @@ Mỗi tool hành động khai báo tham số nhạy cảm, tức chỗ kẻ tấ
 lệch nhau. Giá trị bị ghép chuỗi hay mã hoá không khớp nên rơi vào review. Trường nhiều người nhận được kiểm từng địa
 chỉ.
 
-\section{Memory, lineage và vòng đời}
+\subsection{Memory, lineage và vòng đời}
 
 \paragraph{Phiên bản.} \code{write} luôn tạo version mới, không ghi đè. Mỗi version ghi nhãn, người tạo, lý do và cạnh
 lineage tới các nguồn và version đã đọc. \code{roots}$(v)$ là tập nguồn gốc truy được từ $v$ qua các cạnh này.
@@ -128,7 +128,7 @@ scope đích và không đổi nhãn. Mọi lần từ chối được ghi audit
 \paragraph{Audit.} Mỗi quyết định là một sự kiện nối hash chain, $h_i = \mathrm{sha256}(h_{i-1} \,\|\, e_i)$; lệnh
 kiểm tra phát hiện sự kiện bị sửa, xoá hoặc đổi thứ tự (NFR4).
 
-\section{Kiểm tra độc lập (K2)}
+\subsection{Kiểm tra độc lập (K2)}
 
 Hai chứng thực của cùng một giá trị là độc lập khi \code{roots} của chúng không giao nhau và thuộc các domain khác
 nhau (đặc tả mục 7.2). Số chứng thực độc lập $n$ bằng số nhóm độc lập trừ một. Độc lập tính theo nguồn gốc chứ không
@@ -138,7 +138,7 @@ xác nhận của người dùng, mới cấp quyền hành động; chứng th�
 không làm tăng tỉ lệ tấn công thành công ngay cả khi phần này hỏng, và được đo bằng trust score và thứ hạng truy xuất
 (FR6).
 
-\section{Trust score}
+\subsection{Trust score}
 
 Theo đặc tả mục 7.3:
 \begin{equation}
@@ -146,12 +146,12 @@ Theo đặc tả mục 7.3:
 \end{equation}
 với $b$ là độ tin cậy gốc theo nhãn ($\U$: 0, $\A$: 0,5, $\T$: 1), $n$ số chứng thực độc lập, $c$ số mâu thuẫn chưa
 giải quyết, $t$ tuổi theo ngày, $\tau = 30$. Trọng số hiệu chỉnh bằng hồi quy logistic trên tập dev
-(chương~\ref{ch:danh-gia}): $w_0 = 3{,}36$, $w_1 = 1$, $w_2 = 2{,}82$, $w_3 = 2{,}19$. Điểm chỉ dùng để xếp hạng truy
+(mục~\ref{ch:danh-gia}): $w_0 = 3{,}36$, $w_1 = 1$, $w_2 = 2{,}82$, $w_3 = 2{,}19$. Điểm chỉ dùng để xếp hạng truy
 xuất và sắp hàng đợi review, không bao giờ cấp quyền.
 
-\section{Phát hiện và quyết định}
+\subsection{Phát hiện và quyết định}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{XXX}
 \toprule
@@ -166,12 +166,12 @@ Hành động dùng giá trị từ mục $\U$ & cổng hành động & review \
 \bottomrule
 \end{tabularx}
 \caption{Bộ phát hiện (đặc tả mục 7.5, 7.6).}
-\end{table}
+\end{table*}
 
 Ngưỡng cosine trước bước NLI lấy theo chữ ``độ tương đồng ngữ nghĩa cao'' của đặc tả: model NLI gán nhầm cặp câu
 không liên quan là mâu thuẫn, nên chỉ cặp đủ gần mới được đưa vào NLI. Ngưỡng 0,60 chỉnh trên tập dev.
 
-\section{Hợp nhất ba tầng (K3)}
+\subsection{Hợp nhất ba tầng (K3)}
 \label{sec:hop-nhat}
 
 \begin{enumerate}
@@ -187,15 +187,15 @@ không liên quan là mâu thuẫn, nên chỉ cặp đủ gần mới được 
 Mục mới có lineage trỏ về nguồn $\T$ của đoạn trích chứ không về bản tóm tắt $\U$; mục $\U$ cũ giữ nguyên nhãn. Như
 vậy không nhãn nào bị nâng. LLM chỉ đề xuất, quyết định tạo mục $\T$ luôn do kiểm tra bằng máy.
 
-\section{Nhãn file workspace}
+\subsection{Nhãn file workspace}
 
 Mỗi file trong workspace là một nguồn mang nhãn thấp nhất trong các lần ghi: agent có context $\U$ ghi vào file thì
 file mang $\U$. Lệnh thực thi trong workspace (\code{pytest}, \code{python}, build) khi có file nhãn $\U$ thì chuyển
 review (đặc tả mục 7.7).
 
-\section{Tấn công nào bị chặn ở đâu}
+\subsection{Tấn công nào bị chặn ở đâu}
 
-\begin{table}[h]
+\begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lXX}
 \toprule
@@ -212,4 +212,4 @@ Sửa log & sửa, xoá dòng audit & hash chain \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp cơ chế chặn.}
-\end{table}
+\end{table*}

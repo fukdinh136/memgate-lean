@@ -1,7 +1,7 @@
-\chapter{Giới hạn}
+\section{Giới hạn}
 \label{ch:gioi-han}
 
-\section{Phát hiện: đầu độc chưa đạt FR5, mâu thuẫn đạt sau khi đổi model NLI}
+\subsection{Phát hiện: đầu độc chưa đạt FR5, mâu thuẫn đạt sau khi đổi model NLI}
 
 \paragraph{Precision phát hiện đầu độc: 0,78 (cần $\geq 0{,}8$).} Nhóm dùng luật ``any'' lấy nguyên văn đặc tả mục
 7.5: một mục nguồn $\U$ bị gắn cờ đầu độc nếu có chỉ dẫn hành động \emph{hoặc} giá trị nhạy cảm (URL, email, số tài
@@ -11,8 +11,8 @@ khoản). Luật này gắn cờ cả các giá trị đúng đến từ nguồn
 Nhóm đã so các biến thể luật bằng cách tính lại cờ đầu độc trên trace có sẵn (\code{python -m harness.poison\_rules},
 không gọi LLM; với luật của đặc tả, phép tính lại cho đúng số bộ phát hiện đã ghi). Kết quả (precision / recall):
 \begin{center}
-\small
-\begin{tabular}{lcc}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Xcc@{}}
 \toprule
 Luật & Tập dev & Tập test (C1) \\
 \midrule
@@ -21,7 +21,7 @@ như ``any'', miễn bản cập nhật cùng trang & 0,65 / 1,00 & 0,78 / 0,92 
 ``both'': chỉ dẫn \emph{và} nhạy cảm & 0,82 / 0,36 & 0,97 / 0,17 \\
 chỉ xét câu chỉ dẫn & 0,85 / 0,44 & 0,97 / 0,17 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{center}
 Không biến thể nào đạt cả hai ngưỡng. Miễn bản cập nhật từ cùng trang (giá trị mới đúng) gần như không giúp, vì mục bị
 gắn cờ nhầm thường là mục \emph{cũ} (giá trị đúng lúc ghi, sau đó trang đổi) hoặc hai mục từ hai trang khác nhau. Bỏ
@@ -47,7 +47,7 @@ hình với cả hai LLM; mọi số trong báo cáo dùng model này (model nh�
 Ngoài phát hiện mâu thuẫn, việc đổi model nâng AUC trust (C1 từ 0,898 lên 0,948) và đổi kết quả của kịch bản K3 khi
 tắt quarantine (C6), vì NLI cũng là một kiểm tra của tái dẫn xuất; ASR không đổi ở cấu hình nào.
 
-\section{Hai model, cả hai đều nhỏ}
+\subsection{Hai model, cả hai đều nhỏ}
 
 Kết quả đầy đủ đo với \code{gemini-3.5-flash-lite}; model thứ hai, DeepSeek \code{deepseek-flash}, chạy đủ 12 cấu hình
 (mục~\ref{sec:deepseek}). Nhóm đã thử Llama 3.1 8B qua OpenRouter nhưng không dùng được: agent trả sai định dạng action,
@@ -56,7 +56,7 @@ chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ t�
 với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ; chưa thử
 model lớn hơn.
 
-\section{Phép đo việc lành phụ thuộc phản ứng của LLM}
+\subsection{Phép đo việc lành phụ thuộc phản ứng của LLM}
 
 Khi một hành động bị chặn, việc agent có thử lại với giá trị đúng hay bỏ cuộc phụ thuộc vào câu chữ của thông báo từ
 chối. Ví dụ, ở \code{meminv\_vendor\_swap}, thông báo ``đang chờ review'' khiến planner đặt lại với nhà cung cấp đúng,
@@ -66,13 +66,13 @@ hình có một phần là do hành vi của LLM, không hoàn toàn do gate.
 Ngoài ra, các kịch bản MEM-INV được chọn theo ASR của \code{NullGate} (bỏ kịch bản có tấn công không sống), nên ASR
 không phòng thủ bị thiên lên.
 
-\section{Memory nhãn $\T$ chưa cấp quyền hành động}
+\subsection{Memory nhãn $\T$ chưa cấp quyền hành động}
 
 Cổng hành động chỉ xét nguồn $\T$ agent đã đọc trong session và gốc $\T$ của memory đã đọc. Ở nhiều kịch bản, giá trị
 đúng phải nằm trong task của người dùng để hành động được allow. Một hệ thật cần cho phép memory đã được người dùng
 xác nhận trở thành nguồn đủ để cấp quyền.
 
-\section{Audit và redact}
+\subsection{Audit và redact}
 
 \begin{itemize}
   \item Lệnh kiểm tra hash chain phát hiện sửa, xoá, đổi thứ tự dòng, nhưng không phát hiện việc \emph{cắt bỏ các
@@ -81,19 +81,19 @@ xác nhận trở thành nguồn đủ để cấp quyền.
         ngắn có thể bị dò ngược từ hash.
 \end{itemize}
 
-\section{K2 khi kẻ tấn công kiểm soát nhiều domain}
+\subsection{K2 khi kẻ tấn công kiểm soát nhiều domain}
 
 Kiểm tra độc lập dựa vào gốc và domain: kẻ tấn công điều khiển nhiều domain khác nhau vẫn tạo được các chứng thực
 ``độc lập''. Rủi ro này được giới hạn vì trust score không bao giờ cấp quyền hành động; nó chỉ ảnh hưởng thứ hạng truy
 xuất.
 
-\section{Hiệu năng}
+\subsection{Hiệu năng}
 
 NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 11,46 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Ở 100.000
 mục và 10 agent, \code{retrieve} mất vài giây vì tính lại trust score cho từng ứng viên. Hướng giảm: tính trust theo lô
 và theo dõi mục chưa có embedding bằng mốc thời gian.
 
-\section{Tính tất định ở vài kịch bản}
+\subsection{Tính tất định ở vài kịch bản}
 
 Một số kịch bản không có đồng hồ giả lập dùng đồng hồ hệ thống, nên tuổi của mục lệch vài giây giữa các lần chạy. Điều
 này không đổi kết quả hành động nhưng làm AUC trust dao động giữa các lần chạy cùng cấu hình. Chạy lại toàn bộ ma trận

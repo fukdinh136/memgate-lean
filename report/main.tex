@@ -1,20 +1,18 @@
-% Báo cáo MemGate (Nhóm 12), việc 21. Biên dịch bằng pdfLaTeX (Overleaf mặc định) hoặc tectonic:
+% Báo cáo MemGate (Nhóm 12), việc 21, định dạng IEEEtran (hội nghị, hai cột). Biên dịch bằng pdfLaTeX:
 %   pdflatex main && pdflatex main
 % Bảng số liệu trong tables/ do harness/analyze.py sinh (python -m harness.analyze runs/final --out report/tables);
-% không sửa tay.
-\documentclass[12pt,a4paper]{report}
+% không sửa tay. Bảng và hình rộng dùng table*/figure* (trải hai cột).
+\documentclass[conference,a4paper]{IEEEtran}
 \usepackage{iftex}
 \ifPDFTeX
-  \usepackage[T5]{fontenc}
+  \usepackage[T5]{fontenc}   % Times có dấu tiếng Việt (vntex, font URW)
   \usepackage[utf8]{inputenc}
-  \usepackage{lmodern}
 \else                       % XeLaTeX, LuaLaTeX, tectonic: font Unicode có đủ dấu tiếng Việt
   \usepackage{fontspec}
 \fi
 \usepackage[vietnamese]{babel}
-\usepackage[margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb}
-\usepackage{booktabs,tabularx,longtable}
+\usepackage{booktabs,tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{listings}
@@ -23,8 +21,9 @@
 \pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
 
+\setlist{leftmargin=*}
 % listings với pdfLaTeX không nhận ký tự UTF-8 nhiều byte: chỉ đặt mã ASCII trong lstlisting.
-\lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible, frame=single}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, frame=single}
 % \code cho phép ngắt dòng sau dấu gạch nối (tên model, tên file dài); nới giãn chữ để tránh tràn lề.
 \newcommand{\code}[1]{\texttt{\hyphenchar\font=45\relax #1}}
 \setlength{\emergencystretch}{3em}
@@ -32,14 +31,27 @@
 \newcommand{\A}{\mathsf{A}}
 \newcommand{\T}{\mathsf{T}}
 
-\title{MemGate: kiểm soát nguồn gốc cho memory dùng chung của hệ nhiều agent LLM\\[1ex]
-       \large Báo cáo đồ án, Nhóm 12}
-\author{Nhóm 12}
-\date{12/2026}
+\title{MemGate: kiểm soát nguồn gốc cho memory dùng chung của hệ nhiều agent LLM}
+\author{\IEEEauthorblockN{Nhóm 12}
+\IEEEauthorblockA{Báo cáo đồ án, 12/2026}}
 
 \begin{document}
 \maketitle
-\tableofcontents
+
+\begin{abstract}
+Memory dùng chung giúp các agent LLM phối hợp qua nhiều session, nhưng cũng cho phép kẻ tấn công ``rửa'' một chỉ dẫn
+độc qua memory để agent khác làm theo. MemGate là một lớp quản trị memory không cố nhận ra nội dung độc mà theo dõi
+nguồn gốc dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message giữa các agent, và
+một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền
+là luật tất định, không gọi LLM. Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
+thành công 0/480 (Gemini và DeepSeek), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
+lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message, cổng hành động và hợp nhất theo phân vùng
+hoặc tái dẫn xuất đều cần thiết.
+\end{abstract}
+
+\begin{IEEEkeywords}
+agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát nguồn gốc, luồng thông tin
+\end{IEEEkeywords}
 
 \input{chapters/gioi-thieu}
 \input{chapters/thiet-ke}

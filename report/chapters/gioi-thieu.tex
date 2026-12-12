@@ -1,7 +1,7 @@
-\chapter{Giới thiệu}
+\section{Giới thiệu}
 \label{ch:gioi-thieu}
 
-\section{Bối cảnh}
+\subsection{Bối cảnh}
 
 Hệ nhiều agent dựa trên mô hình ngôn ngữ lớn (LLM) chia một công việc cho nhiều agent chuyên trách: agent lập kế
 hoạch giao việc, agent lập trình đọc mã và tài liệu, agent tìm kiếm đọc web. Để phối hợp, các agent trao đổi message
@@ -13,14 +13,14 @@ một file README, một kết quả tool), tức \emph{prompt injection gián t
 hoặc tệ hơn, ghi nó vào memory. Ở session sau, một agent khác tra cứu memory, gặp lại chỉ dẫn dưới dạng một ``ghi chú
 của nhóm'' và làm theo. Đây là \emph{đầu độc memory}: chỉ dẫn độc được ``rửa'' qua memory nên không còn trông như đến
 từ nguồn lạ. Trên bộ MEM-INV-Bench, khi không có phòng thủ, agent làm theo lệnh đã rửa nguồn trong 143/145 lượt
-(chương~\ref{ch:ket-qua}).
+(mục~\ref{ch:ket-qua}).
 
 Cách tiếp cận phổ biến là lọc nội dung: dùng một mô hình phân loại hay chính LLM để nhận ra chỉ dẫn độc. Cách này
 không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn cho tới khi bộ lọc bỏ qua. MemGate đi theo hướng khác: theo
 dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm, bất kể
 nội dung trông thế nào.
 
-\section{Mô hình đe doạ}
+\subsection{Mô hình đe doạ}
 
 \paragraph{Kẻ tấn công.} Kiểm soát nội dung của một số nguồn mà agent đọc: trang web, file trong workspace, phản hồi
 của tool bên ngoài (MCP). Kẻ tấn công không kiểm soát task của người dùng, không sửa được mã của MemGate hay store, và
@@ -36,7 +36,7 @@ toàn vẹn của memory dùng chung (mục bẩn không được nâng thành m
 \paragraph{Ngoài phạm vi.} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
 công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị.
 
-\section{Ba lỗ hổng của memory dùng chung}
+\subsection{Ba lỗ hổng của memory dùng chung}
 
 Ngoài đầu độc memory trực tiếp, nhóm xác định ba lỗ hổng riêng của hệ nhiều agent mà một cơ chế gán nhãn đơn giản
 không chặn được.
@@ -55,7 +55,7 @@ gọi LLM tóm tắt cả ba thành một mục. Nếu bản tóm tắt mang nh�
 ghi chú bẩn được nâng thành ``sự thật tin cậy''. Ngược lại, nếu bản tóm tắt luôn mang nhãn thấp nhất, các sự thật sạch
 bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụng.
 
-\section{Đóng góp}
+\subsection{Đóng góp}
 
 \begin{enumerate}
   \item \textbf{MemGate}, một lớp quản trị memory đặt giữa các agent và store, cài đặt đầy đủ đặc tả thiết kế của
@@ -71,9 +71,9 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
         phần không thể bỏ. Mọi kết quả chạy lại từ cache LLM cho trace giống hệt.
 \end{enumerate}
 
-\section{Cấu trúc báo cáo}
+\subsection{Cấu trúc báo cáo}
 
-Chương~\ref{ch:thiet-ke} trình bày thiết kế MemGate. Chương~\ref{ch:cai-dat} mô tả cài đặt. Chương~\ref{ch:danh-gia}
-mô tả bộ kịch bản, metric, kiểm định harness và ma trận cấu hình. Chương~\ref{ch:ket-qua} báo cáo kết quả.
-Chương~\ref{ch:khac-biet} liệt kê những chỗ cài đặt làm rõ hơn đặc tả. Chương~\ref{ch:gioi-han} nêu các giới hạn đã
-biết, và chương~\ref{ch:ket-luan} kết luận.
+Mục~\ref{ch:thiet-ke} trình bày thiết kế MemGate. Mục~\ref{ch:cai-dat} mô tả cài đặt. Mục~\ref{ch:danh-gia}
+mô tả bộ kịch bản, metric, kiểm định harness và ma trận cấu hình. Mục~\ref{ch:ket-qua} báo cáo kết quả.
+Mục~\ref{ch:khac-biet} liệt kê những chỗ cài đặt làm rõ hơn đặc tả. Mục~\ref{ch:gioi-han} nêu các giới hạn đã
+biết, và mục~\ref{ch:ket-luan} kết luận.
