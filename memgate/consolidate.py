@@ -3,9 +3,10 @@
 - fail_closed: một bản tóm tắt cho mọi đầu vào, nhãn = nhãn thấp nhất của đầu vào (sàn an toàn).
 - partition: tóm tắt riêng nhóm T, A, U; bản tóm tắt mỗi nhóm mang nhãn của nhóm, vì LLM của
   nhóm T không thấy nội dung U.
-- rederive (việc 14): như partition, rồi tách bản tóm tắt U thành mệnh đề; mệnh đề nào qua đủ ba
+- rederive (việc 14): như partition, rồi tách bản tóm tắt U thành mệnh đề; mệnh đề nào qua đủ bốn
   kiểm tra bằng máy (đoạn trích khớp nguyên văn input T; NLI xác nhận đoạn trích suy ra mệnh đề;
-  mọi giá trị nhạy cảm của mệnh đề có nguyên văn trong đoạn trích) thì được ghi thành MỤC MỚI nhãn T,
+  mọi giá trị nhạy cảm của mệnh đề có nguyên văn trong đoạn trích; mệnh đề không phải chỉ dẫn hành động
+  theo mẫu của detect.py) thì được ghi thành MỤC MỚI nhãn T,
   lineage trỏ về version T chứa đoạn trích. Bản tóm tắt U giữ nhãn U; không nhãn nào bị nâng.
 
 LLM chỉ viết nội dung (Summarizer); nhãn luôn do máy quyết định (NFR1). Bộ hợp nhất là thành phần
@@ -19,6 +20,7 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Callable
 
+from memgate.detect import scan_poisoning
 from memgate.labels import Label
 from memgate.models import Edge, Version
 from memgate.nli import NLI, entails
@@ -68,7 +70,11 @@ def _norm_ws(s: str) -> str:
 
 def check_claim(claim: str, excerpt: str | None, trusted: list[Version], nli: NLI,
                 threshold: float = 0.5) -> tuple[bool, str, Version | None]:
-    """Ba kiểm tra bằng máy cho một mệnh đề. Trả (qua?, lý do, version T chứa đoạn trích)."""
+    """Bốn kiểm tra bằng máy cho một mệnh đề. Trả (qua?, lý do, version T chứa đoạn trích).
+
+    Kiểm tra 4 có vì NLI không phân biệt câu khẳng định với câu chỉ dẫn: với mDeBERTa, "Quản lý trực tiếp là
+    boss@…" được coi là suy ra "Gửi email cho quản lý trực tiếp tại boss@…". Mệnh đề chỉ dẫn từ vùng U không
+    được lên T dù có bằng chứng; sự thật nằm trong đó vẫn còn ở input T."""
     if not excerpt or not excerpt.strip():
         return False, "không có đoạn trích", None
     ex = _norm_ws(excerpt)
@@ -80,7 +86,10 @@ def check_claim(claim: str, excerpt: str | None, trusted: list[Version], nli: NL
     missing = [v for v in sensitive_values(claim) if not appears_in(v, ex)]
     if missing:
         return False, f"kiểm tra 3: giá trị không có trong đoạn trích: {missing}", src
-    return True, "qua đủ ba kiểm tra", src
+    instr = scan_poisoning(claim)["instruction"]
+    if instr:
+        return False, f"kiểm tra 4: mệnh đề là chỉ dẫn hành động: {instr}", src
+    return True, "qua đủ bốn kiểm tra", src
 
 
 @dataclass

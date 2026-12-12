@@ -128,11 +128,12 @@ review.
   \item \textbf{Fail-closed}: bản tóm tắt mang nhãn thấp nhất của input. An toàn, nhưng hạ oan mục sạch.
   \item \textbf{Phân vùng}: hợp nhất riêng từng nhãn; vùng $\T$ không thấy nội dung bẩn.
   \item \textbf{Tái dẫn xuất}: tách bản tóm tắt $\U$ thành mệnh đề; một mệnh đề thành \emph{mục mới} $\T$ chỉ khi qua cả
-        ba kiểm tra bằng máy:
+        bốn kiểm tra bằng máy:
         \begin{itemize}
           \item đoạn trích bằng chứng khớp nguyên văn input $\T$;
           \item NLI xác nhận đoạn trích suy ra mệnh đề;
-          \item mọi giá trị nhạy cảm có nguyên văn trong đoạn trích.
+          \item mọi giá trị nhạy cảm có nguyên văn trong đoạn trích;
+          \item mệnh đề không phải câu chỉ dẫn hành động.
         \end{itemize}
 \end{enumerate}
 LLM chỉ đề xuất; quyết định luôn do kiểm tra bằng máy.

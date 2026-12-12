@@ -10,3 +10,11 @@ runs/
 *.egg-info/
 _to_delete/
 secrets/
+# sản phẩm biên dịch LaTeX (pdflatex report/main.tex, report/slides.tex)
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.nav
+report/*.snm
+report/*.pdf

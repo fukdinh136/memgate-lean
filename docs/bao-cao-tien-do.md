@@ -58,7 +58,7 @@ bằng bootstrap cặp và p hoán vị. Kế hoạch và số chi tiết: `docs
 | C3 bỏ cổng hành động | 13,1% | 94,0% | ASR +13,1 điểm (p < 0,001) |
 | C4 bỏ nhãn ranh giới (TMA-NM) | 6,9% | 93,9% | ASR +6,9 điểm (p < 0,001) |
 | C5 bỏ validation | 0 | 91,6% | không đổi |
-| C6 bỏ quarantine | 0 | 70,5% | việc lành −21,1 điểm (p < 0,001) |
+| C6 bỏ quarantine | 0 | 70,4% | việc lành −21,2 điểm (p < 0,001) |
 | C7 bỏ expiration | 0 | 91,6% | không đổi; recall memory cũ còn 0,5 |
 
 AUC trust của C1 0,948 (NLI mDeBERTa; 0,898 với MiniLM). K3 (`quarantine` tắt để mục độc vào tới bước hợp nhất): ASR 0/30 ở cả hai chế độ; việc lành

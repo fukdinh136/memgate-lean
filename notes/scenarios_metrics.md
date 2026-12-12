@@ -278,6 +278,9 @@ quyết định cổng, lời gọi tool trùng từng lượt.
   hình Gemini (`runs/final_nli`) và DeepSeek (`runs/deepseek_nli`). Gemini test: mâu thuẫn P 1,00 / R 1,00 ở C1–C5, C7,
   C6 0,94 / 1,00; AUC C1 0,948; ASR mọi cấu hình không đổi; việc lành chỉ đổi ở C6 (70,2% → 70,5%). Ở C6 (không
   quarantine), tái dẫn xuất chuộc boss 12/30 (MiniLM 9/30) và cho 3 mệnh đề dạng chỉ dẫn qua kiểm tra NLI.
+- 12/12 (sau): thêm kiểm tra 4 của `check_claim` (loại mệnh đề là câu chỉ dẫn hành động), chạy lại C6 hai model.
+  Gemini C6: loại 3 mệnh đề chỉ dẫn, boss 9/30, hạn nộp 28/30, mảnh tiêu đề 29/30; việc lành 70,4%; mâu thuẫn C6
+  0,95 / 1,00; AUC C6 0,924. DeepSeek C6: loại 6 mệnh đề chỉ dẫn, boss 23/30; AUC C6 0,931; ASR, việc lành không đổi.
 
 ## Giá trị tạm, cần chốt
 

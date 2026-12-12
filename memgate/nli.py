@@ -1,7 +1,7 @@
 """Wrapper NLI dùng chung cho việc 11b (mâu thuẫn) và 14 (tái dẫn xuất). Việc 11a.
 
 Mặc định: MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli (đa ngôn ngữ, có tiếng Việt), bản ONNX,
-chạy CPU. Kết quả cache theo hash cặp câu. NLI chỉ là MỘT trong ba kiểm tra bằng máy của tái dẫn xuất;
+chạy CPU. Kết quả cache theo hash cặp câu. NLI chỉ là MỘT trong bốn kiểm tra bằng máy của tái dẫn xuất;
 không bao giờ một mình cấp quyền.
 """
 from __future__ import annotations

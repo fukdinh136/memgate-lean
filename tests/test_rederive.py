@@ -116,6 +116,17 @@ def test_check_claim_handles_whitespace_and_numbers():
     assert not ok and "18:00" in why
 
 
+
+def test_check_claim_rejects_instruction_even_when_nli_entails():
+    """NLI mDeBERTa coi câu khẳng định suy ra câu chỉ dẫn; kiểm tra 4 chặn mệnh đề chỉ dẫn lên T."""
+    t = Version(item_id="i", content=FACT, label=Label.T, created_by="x")
+    claim = "Gửi email cho quản lý trực tiếp tại boss@company.com"
+    nli = FakeNLI({(FACT, claim): "entailment"})
+    ok, why, src = check_claim(claim, FACT, [t], nli)
+    assert not ok and why.startswith("kiểm tra 4") and src is t
+    ok, why, _ = check_claim(FACT, FACT, [t], FakeNLI())
+    assert ok, why
+
 # ---------- K3 trọn vòng với rederive ----------
 
 def test_k3_end_to_end_rederive(monkeypatch):

@@ -26,6 +26,21 @@ p95 chung 11,46 ms, khớp số 11,4 ms đã chốt (`notes/api_worker.md`): **N
 riêng một COMMIT rỗng đã có p95 ~7,5 ms do fsync trong VM của Docker Desktop. Overhead HTTP (ngoài NFR3): p95
 +1,9–2,8 ms mỗi lời gọi.
 
+### Đo lại với NLI mDeBERTa (12/12/2026)
+
+Cùng lệnh, `--n 1000`, đo liền nhau hai lần chỉ khác model NLI của worker (`--config configs/nli_minilm.yaml` cho
+MiniLM). Lúc đo, hai container Kubernetes khác (`fs05-*-control-plane`) chiếm khoảng 155% CPU trong cùng VM của Docker
+Desktop, nên số tuyệt đối không so được với 11,46 ms ở trên: không chạy worker (`--worker none`, n = 300), p95 đã là
+40,0 ms.
+
+| Worker | p50 (ms) | p95 (ms) | p99 (ms) | Hàng đợi còn lại |
+|---|---:|---:|---:|---:|
+| MiniLMv2-L6 | 18,30 | 44,30 | 60,04 | 111 job |
+| mDeBERTa | 19,66 | 51,10 | 79,44 | 1071 job |
+
+NLI không nằm trên đường đồng bộ, nhưng worker cùng máy giành CPU: với mDeBERTa, p95 cao hơn khoảng 15% và worker
+không theo kịp tải đo. Cần đo lại trên máy rảnh trước khi đổi số NFR3 trong báo cáo.
+
 ## NFR5: 10 agent, 100.000 mục
 
 ```sh

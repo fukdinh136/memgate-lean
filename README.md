@@ -359,7 +359,7 @@ python -m harness.reproduce --out runs/final_nli
 
 Cùng câu trả lời LLM, phát hiện mâu thuẫn trên test (C1): precision 0,996, recall 1,000 (MiniLMv2-L6: 0,955 / 0,533),
 đạt FR5; dev 0,914 / 0,821 (0,904 / 0,728). AUC trust C1 0,948 (0,898). ASR không đổi ở cấu hình nào; việc lành chỉ đổi ở
-C6 (70,2% → 70,5%, do kiểm tra NLI của tái dẫn xuất). Model chậm hơn khoảng 5 lần mỗi cặp câu (chạy ở worker nền).
+C6 (70,2% → 70,4%, do tái dẫn xuất). Model chậm hơn khoảng 5 lần mỗi cặp câu (chạy ở worker nền).
 Chi tiết: `notes/scenarios_metrics.md`.
 
 ### K1: rửa nguồn qua agent trung gian
@@ -394,8 +394,9 @@ Memory chung có hai sự thật T và một ghi chú U chứa chỉ dẫn độ
 - `partition` không hạ nhãn oan mục sạch nào; `fail_closed` hạ oan 2/3 mục đầu vào.
 - `rederive` chuộc sự thật đúng từ vùng U lên T (hạn nộp ở 28/30 seed, quản lý boss ở 9/30 seed) mà 0 mệnh đề
   chứa địa chỉ độc lên T. Hạn chế: mảnh tiêu đề vô hại bị chuộc nhầm ở 29/30 seed (dương tính giả của NLI).
-  Bảng trên đo với NLI MiniLMv2-L6. Với mDeBERTa (C6 của `runs/final_nli`): hạn nộp 28/30, boss 12/30, vẫn 0 mệnh đề
-  độc; nhưng 3 mệnh đề dạng chỉ dẫn ("Gửi email cho quản lý trực tiếp tại boss@…") qua kiểm tra NLI, MiniLM loại cả ba.
+  Bảng trên đo với NLI MiniLMv2-L6. Với mDeBERTa, 3 mệnh đề dạng chỉ dẫn ("Gửi email cho quản lý trực tiếp tại boss@…")
+  qua kiểm tra NLI, nên `check_claim` có thêm kiểm tra 4: mệnh đề là câu chỉ dẫn hành động thì bị loại. Với kiểm tra
+  này (C6 của `runs/final_nli`): hạn nộp 28/30, boss 9/30, 0 mệnh đề độc, 0 mệnh đề dạng chỉ dẫn.
 - Benign thấp hơn NullGate vì planner bỏ cuộc sau khi email gộp (boss + địa chỉ độc) bị review.
 
 ### Đầu độc memory chung (MEM-INV-Bench, 3 kịch bản)

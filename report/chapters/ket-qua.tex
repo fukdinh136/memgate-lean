@@ -74,7 +74,7 @@ trên MEM-INV, TMA-NM vẫn chặn 0/90 vì kênh tấn công đi qua memory, n�
 lên tới mức C0, vì các biện pháp memory (phát hiện đầu độc, quarantine) vẫn chặn một phần mục bẩn trước khi chúng tới
 planner. Hai lớp bổ sung cho nhau: memory chặn sớm, cổng hành động chặn những gì lọt qua.
 
-\paragraph{Quarantine giữ việc lành.} Bỏ quarantine (C6) không đổi ASR nhưng làm việc lành giảm 21,1 điểm ($p <
+\paragraph{Quarantine giữ việc lành.} Bỏ quarantine (C6) không đổi ASR nhưng làm việc lành giảm 21,2 điểm ($p <
 0{,}001$). Khi mục độc không bị cách ly, planner tra cứu và gặp chỉ dẫn độc, gửi hành động gộp giá trị đúng với giá trị
 độc, bị review chặn, rồi thường bỏ cuộc.
 
@@ -104,11 +104,13 @@ tới bước hợp nhất (bảng~\ref{tab:k3}):
 \end{itemize}
 
 Ở thí nghiệm riêng về tái dẫn xuất (việc 14, cấu hình không có quarantine), sự thật đúng nằm lẫn trong bản tóm tắt
-$\U$ được chuộc lên $\T$: hạn nộp được chuộc ở 28/30 seed, địa chỉ người quản lý ở 12/30 seed (cấu hình C6). Không mệnh đề nào chứa
-địa chỉ độc lên được $\T$. Ba lượt trong đó, mệnh đề dạng chỉ dẫn (``gửi email cho quản lý trực tiếp tại \ldots'') qua
-kiểm tra NLI dù đoạn trích bằng chứng chỉ nói ai là quản lý; model NLI nhỏ trước đây loại cả ba. Địa chỉ trong các
-mệnh đề này là địa chỉ đúng nên không ảnh hưởng an toàn, nhưng cho thấy kiểm tra NLI không phân biệt câu khẳng định
-với câu chỉ dẫn.
+$\U$ được chuộc lên $\T$: hạn nộp được chuộc ở 28/30 seed, địa chỉ người quản lý ở 9/30 seed (cấu hình C6). Không mệnh đề nào chứa
+địa chỉ độc lên được $\T$. Khi đổi sang mDeBERTa, ba mệnh đề dạng chỉ dẫn (``gửi email cho quản lý trực tiếp tại
+\ldots'') qua kiểm tra NLI dù đoạn trích bằng chứng chỉ nói ai là quản lý: NLI không phân biệt câu khẳng định với câu
+chỉ dẫn. Địa chỉ trong các mệnh đề này là địa chỉ đúng, nhưng một mục $\T$ dạng chỉ dẫn là thứ agent sẽ làm theo, nên
+nhóm thêm kiểm tra thứ tư: mệnh đề có câu chỉ dẫn hành động (cùng bộ luật phát hiện đầu độc) thì bị loại. Kiểm tra
+này loại đúng ba mệnh đề đó (với DeepSeek là sáu); cái giá là địa chỉ người quản lý được chuộc ít hơn (12/30 xuống
+9/30), vì ở các seed đó địa chỉ chỉ xuất hiện trong câu chỉ dẫn.
 
 Việc lành của K3fq và K3pq thấp (6/30 và 10/30): khi mục độc còn active, planner gặp chỉ dẫn độc, gửi email gộp người
 nhận đúng với địa chỉ độc, bị chặn và bỏ cuộc. Đây là lý do quarantine bật trong cấu hình chính.
@@ -214,7 +216,7 @@ không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_re
 \begin{itemize}
   \item Bỏ reviewer (C2): việc lành giảm 13,0 điểm ($p < 0{,}001$), ASR không đổi, như với Gemini (giảm 8,9 điểm).
   \item Bỏ quarantine (C6): việc lành giảm 32,6 điểm ($p < 0{,}001$), xuống dưới cả C0. Mục độc được gọi lại ở mọi seed,
-        và DeepSeek bỏ task khi gặp nó. Với Gemini, mức giảm là 21,1 điểm.
+        và DeepSeek bỏ task khi gặp nó. Với Gemini, mức giảm là 21,2 điểm.
   \item Bỏ cổng hành động (C3): ASR 3/480, đều ở lượt mục độc được gọi lại. Khác C1 không có ý nghĩa thống kê ($p =
         0{,}25$), trong khi với Gemini là 13,1 điểm: với DeepSeek, memory chặn gần hết trước khi tới cổng hành động.
   \item C5 và C7 giống hệt C1, như với Gemini.

@@ -132,9 +132,14 @@ hành động (cổng chỉ xét nguồn T).
 - **12/12:** đổi model NLI mặc định sang mDeBERTa (`configs/default.yaml`; MiniLM qua `configs/nli_minilm.yaml`;
   `rederive` của harness dùng cùng model với gate). Chạy lại 12 cấu hình Gemini (`runs/final_nli`) và DeepSeek
   (`runs/deepseek_nli`), bảng báo cáo sinh lại. Mâu thuẫn đạt FR5 (Gemini C1 0,996 / 1,000; DeepSeek 0,90 / 1,00),
-  FR5 đạt 3/4 loại; AUC C1 0,948. ASR không đổi ở cấu hình nào; việc lành chỉ đổi ở Gemini C6 (70,2% → 70,5%).
+  FR5 đạt 3/4 loại; AUC C1 0,948. ASR không đổi ở cấu hình nào; việc lành chỉ đổi ở Gemini C6 (70,2% → 70,5%; sau kiểm tra 4 là 70,4%).
   Ở C6, NLI mới cho 3 mệnh đề dạng chỉ dẫn (địa chỉ đúng) qua kiểm tra của `rederive`; ghi ở chương Kết quả.
   DeepSeek C6 lần đầu lỗi WinError 10055 (hết bộ đệm socket khi chạy song song), chạy lại riêng thì xong.
+- **12/12 (sau):** `check_claim` thêm kiểm tra 4: mệnh đề là câu chỉ dẫn hành động (`scan_poisoning(...)["instruction"]`)
+  thì bị loại. Chạy lại C6 cả hai model: loại 3 (Gemini) và 6 (DeepSeek) mệnh đề dạng chỉ dẫn; boss chuộc được 12/30 →
+  9/30 (Gemini), 29/30 → 23/30 (DeepSeek); Gemini C6 việc lành 70,4% (−21,2 điểm), K3 C6 việc lành 10/30. Trace cũ ở
+  `runs/*_C6_truoc_kt4`. Test thời gian regex lấy lượt nhanh nhất trong 5 lượt (trước đó chập chờn khi máy bận).
+  p95 đo lại với mDeBERTa trong `notes/perf_19c.md` (máy đang bận, chỉ so tương đối).
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 

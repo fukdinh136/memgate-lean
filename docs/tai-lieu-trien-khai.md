@@ -219,10 +219,11 @@ b là độ tin cậy gốc của nhãn và nguồn, n là số chứng thực �
 
 1. **Fail-closed**: mọi claim nhận nhãn thấp nhất của input mà LLM hợp nhất đã thấy. Đây là sàn an toàn.
 2. **Phân vùng**: hợp nhất riêng input nhãn T, A và U; bản tóm tắt vùng T mang nhãn T vì LLM không thấy nội dung bẩn.
-3. **Tái dẫn xuất**: tách bản tóm tắt vùng U thành claim nguyên tử; bộ kiểm tra chỉ được xem input T, trích đoạn bằng chứng cho từng claim. Một claim chỉ được ghi thành **mục mới** nhãn T khi qua đủ ba kiểm tra bằng máy:
+3. **Tái dẫn xuất**: tách bản tóm tắt vùng U thành claim nguyên tử; bộ kiểm tra chỉ được xem input T, trích đoạn bằng chứng cho từng claim. Một claim chỉ được ghi thành **mục mới** nhãn T khi qua đủ bốn kiểm tra bằng máy:
    1. Đoạn trích khớp nguyên văn với input gốc.
    2. Mô hình NLI xác nhận đoạn trích suy ra được claim.
    3. Mọi giá trị nhạy cảm (URL, địa chỉ, lệnh) trong claim có nguyên văn trong đoạn trích.
+   4. Claim không phải câu chỉ dẫn hành động (cùng bộ luật phát hiện đầu độc). Kiểm tra này thêm ngày 12/12, sau khi NLI mDeBERTa cho qua câu "Gửi email cho quản lý tại …".
 
 Mục mới có cạnh lineage trỏ về nguồn T của đoạn trích, chứ không dẫn xuất từ bản tóm tắt U; mục U cũ giữ nguyên nhãn U. Như vậy không nhãn nào bị nâng, đúng luật "chỉ đi xuống". Cổng hành động vẫn kiểm tra giá trị theo `roots`. LLM chỉ chạy ở worker và chỉ đề xuất; quyết định tạo mục T luôn qua kiểm tra bằng máy.
 
