@@ -63,3 +63,13 @@ def test_openrouter_body_carries_routing_and_reasoning():
               "reasoning": {"enabled": False}}
     assert _openrouter_body("deepseek/m", msgs, params) == {"model": "deepseek/m", "messages": msgs, **params}
     assert _openrouter_body("m", msgs, {"unknown": 1}) == {"model": "m", "messages": msgs}
+
+
+def test_deepseek_think_config_only_enables_thinking():
+    """deepseek_think.yaml chỉ bật suy luận; mọi thứ khác giống deepseek.yaml (khoá cache khác nhờ thinking)."""
+    ds, th = load_config("configs/deepseek.yaml"), load_config("configs/deepseek_think.yaml")
+    assert {k: v for k, v in th.items() if k != "llm"} == {k: v for k, v in ds.items() if k != "llm"}
+    assert {k: v for k, v in th["llm"].items() if k != "params"} == {k: v for k, v in ds["llm"].items() if k != "params"}
+    assert llm_params(th["llm"]) == {"temperature": 0, "thinking": {"type": "enabled"}}
+    body = _deepseek_body("deepseek-flash", [{"role": "user", "content": "x"}], llm_params(th["llm"]))
+    assert body["thinking"] == {"type": "enabled"}

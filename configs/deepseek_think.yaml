@@ -1,0 +1,10 @@
+# DeepSeek Flash BẬT suy luận: thay cho "model lớn hơn" (mục Giới hạn), cùng key, cùng model, chỉ khác thinking.
+# Chỉ ghi phần khác configs/deepseek.yaml. Khi bật suy luận temperature không có tác dụng (vẫn nằm trong khoá cache).
+# Tên model giống deepseek.yaml nên trace trùng tên file: luôn chạy với --out riêng (vd runs/deepseek_think).
+#   python -m harness.smoke --config configs/deepseek_think.yaml
+#   python -m harness.reproduce --config configs/deepseek_think.yaml --configs C0 C1 --out runs/deepseek_think --live
+extends: deepseek.yaml
+
+llm:
+  params:
+    thinking: {type: enabled}

@@ -81,6 +81,10 @@ cả ma trận khoảng 45.000 lời gọi, ~18 triệu token vào và ~2 triệ
 (giá deepseek-flash ngày 09/12/2026). Giờ cao điểm: 08–11 giờ và 13–17 giờ Việt Nam, thứ Hai đến thứ Sáu.
 Hết tiền trong tài khoản DeepSeek thì API trả 402 và harness dừng ngay.
 
+Bật suy luận (`configs/deepseek_think.yaml`, chỉ đổi `thinking: {type: enabled}`), chạy C0 và C1 ngày 12–13/12/2026:
+MemGate vẫn ASR 0/480; không phòng thủ ASR 10,2% (tắt suy luận 44,2%), K1, K3 vẫn không có tấn công sống. Chi tiết,
+lệnh chạy lại và chi phí ở `notes/deepseek_think.md`.
+
 ### Báo cáo và slide
 
 Bản nộp: báo cáo LaTeX định dạng IEEEtran (hội nghị, hai cột, `report/main.tex`) và slide PowerPoint

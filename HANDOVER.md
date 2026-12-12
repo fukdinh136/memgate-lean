@@ -143,6 +143,9 @@ hành động (cổng chỉ xét nguồn T).
 - **12/12 (định dạng nộp):** chốt IEEEtran + PowerPoint. `report/main.tex` chuyển sang `IEEEtran` (hội nghị, hai cột,
   14 trang; chương thành mục, bảng/hình rộng thành `table*`/`figure*`, thêm tóm tắt và từ khoá). Slide
   `report/slides.pptx` (20 slide) sinh bằng `report/pptx/build_slides.js`; `slides.tex` (Beamer) là bản cũ.
+- **13/12 (DeepSeek bật suy luận):** `configs/deepseek_think.yaml`, chạy C0, C1 tập test (`runs/deepseek_think`,
+  7.348 lời gọi). C1 ASR 0/480; C0 ASR 10,2% (tắt suy luận 44,2%), việc lành C0 78,6% / C1 83,2%; mâu thuẫn C1 recall
+  0,705 (chưa điều tra). Báo cáo chưa cập nhật. Chi tiết `notes/deepseek_think.md`.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
