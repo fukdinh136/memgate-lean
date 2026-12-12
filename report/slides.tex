@@ -225,13 +225,13 @@ Tái dẫn xuất chuộc hạn nộp ở 28/30 seed; 0 mệnh đề độc lên
 
 \vspace{0.5em}
 \textbf{K2}: $n = 0$ ở cả 360 mục bẩn. Bản hỏng đếm theo agent: $n = 2$, mục bẩn lên top-1.
-AUC trust 0,898 (yêu cầu $\geq 0{,}85$).
+AUC trust 0,948 (yêu cầu $\geq 0{,}85$).
 \end{frame}
 
 \begin{frame}{Phát hiện, hiệu năng, tái lập}
 \begin{itemize}
-  \item \textbf{Phát hiện (FR5)}: memory cũ, trái phép đạt (P = R = 1,0). Đầu độc P 0,78 / R 0,92; mâu thuẫn P 0,96 /
-        R 0,53: chưa đạt.
+  \item \textbf{Phát hiện (FR5)}: memory cũ, trái phép, mâu thuẫn đạt (P, R $\approx$ 1,0; mâu thuẫn nhờ
+        model NLI mDeBERTa). Đầu độc P 0,78 / R 0,92: chưa đạt.
   \item \textbf{NFR3}: p95 đường đồng bộ 11,46 ms, chưa đạt 10 ms (fsync trong VM của Docker Desktop).
   \item \textbf{NFR5}: 100.000 mục, 10 agent $\times$ 100 vòng, không lỗi.
   \item \textbf{NFR8}: chạy lại 12 cấu hình từ cache: 4.680/4.680 dòng giống hệt, 0 lời gọi LLM.
@@ -252,7 +252,7 @@ AUC trust 0,898 (yêu cầu $\geq 0{,}85$).
 \begin{frame}{Giới hạn}
 \begin{itemize}
   \item Precision đầu độc 0,78: luật ``any'' của đặc tả gắn cờ cả giá trị đúng từ nguồn $\U$.
-  \item Recall mâu thuẫn 0,53: model NLI coi câu thông báo thay đổi là suy ra câu cũ.
+  \item NLI mDeBERTa đạt FR5 mâu thuẫn nhưng chậm $\sim$5 lần (600 so với 120 ms/cặp, chạy ở worker nền).
   \item Hai model nhỏ (Gemini, DeepSeek); với DeepSeek, K1 và K3 không còn tấn công để đo.
   \item Việc lành phụ thuộc phản ứng của LLM với thông báo từ chối.
   \item Memory nhãn $\T$ chưa cấp quyền hành động; audit chưa neo hash ra ngoài.

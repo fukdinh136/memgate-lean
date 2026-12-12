@@ -33,6 +33,8 @@ memgate:
   # Việc 10: quét quan hệ bằng NLI (spec 7.5), kiểm tra độc lập (spec 7.2), trust score (spec 7.3).
   relations:
     nli: onnx               # onnx: OnnxNLI (việc 11a); bỏ trống: không quét
+    # Đổi 11/12 (MiniLMv2-L6 trước đó, configs/nli_minilm.yaml): mâu thuẫn test R 0,533 -> 1,000. ONNX 1,1 GB.
+    nli_model: MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
     k: 5                    # số mục gần nhất cùng scope để so
     min_cosine: 0.60        # chỉ cặp tương đồng cao (spec 7.5). Chỉnh trên dev 05/12: R mâu thuẫn ổn định ở 0,50-0,62, 0,65 sót cặp ví
     entail: 0.5

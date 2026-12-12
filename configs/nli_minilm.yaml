@@ -1,0 +1,8 @@
+# Model NLI trước 11/12: multilingual-MiniLMv2-L6-mnli-xnli (nhỏ, nhanh hơn ~5 lần, XNLI vi 0,723). Chỉ ghi phần khác
+# configs/default.yaml; dùng để so với mDeBERTa mặc định (mâu thuẫn test: P 0,955 / R 0,533 so với 0,996 / 1,000).
+#   python -m harness.reproduce --config configs/nli_minilm.yaml --configs C1 --out runs/nli_minilm
+extends: default.yaml
+
+memgate:
+  relations:
+    nli_model: MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli

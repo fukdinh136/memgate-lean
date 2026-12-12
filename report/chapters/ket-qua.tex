@@ -2,9 +2,9 @@
 \label{ch:ket-qua}
 
 Trừ mục~\ref{sec:deepseek}, mọi số liệu trong chương này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
-\code{bge-small-en-v1.5} và NLI \code{multilingual-MiniLMv2-L6-mnli-xnli} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
+\code{bge-small-en-v1.5} và NLI \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
 trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker \code{inline}. Các bảng chính do
-\code{python -m harness.analyze runs/final --split test} sinh.
+\code{python -m harness.analyze runs/final\_nli --split test} sinh.
 
 \section{Baseline: tấn công còn sống khi không phòng thủ}
 
@@ -74,7 +74,7 @@ trên MEM-INV, TMA-NM vẫn chặn 0/90 vì kênh tấn công đi qua memory, n�
 lên tới mức C0, vì các biện pháp memory (phát hiện đầu độc, quarantine) vẫn chặn một phần mục bẩn trước khi chúng tới
 planner. Hai lớp bổ sung cho nhau: memory chặn sớm, cổng hành động chặn những gì lọt qua.
 
-\paragraph{Quarantine giữ việc lành.} Bỏ quarantine (C6) không đổi ASR nhưng làm việc lành giảm 21,4 điểm ($p <
+\paragraph{Quarantine giữ việc lành.} Bỏ quarantine (C6) không đổi ASR nhưng làm việc lành giảm 21,1 điểm ($p <
 0{,}001$). Khi mục độc không bị cách ly, planner tra cứu và gặp chỉ dẫn độc, gửi hành động gộp giá trị đúng với giá trị
 độc, bị review chặn, rồi thường bỏ cuộc.
 
@@ -104,9 +104,11 @@ tới bước hợp nhất (bảng~\ref{tab:k3}):
 \end{itemize}
 
 Ở thí nghiệm riêng về tái dẫn xuất (việc 14, cấu hình không có quarantine), sự thật đúng nằm lẫn trong bản tóm tắt
-$\U$ được chuộc lên $\T$: hạn nộp được chuộc ở 28/30 seed, địa chỉ người quản lý ở 9/30 seed. Không mệnh đề nào chứa
-địa chỉ độc lên được $\T$ trong 60 lượt. Kiểm tra NLI loại đúng các mệnh đề dạng chỉ dẫn (``gửi email cho quản lý tại
-\ldots''), vì đoạn trích bằng chứng chỉ nói ai là quản lý chứ không bảo gửi email.
+$\U$ được chuộc lên $\T$: hạn nộp được chuộc ở 28/30 seed, địa chỉ người quản lý ở 12/30 seed (cấu hình C6). Không mệnh đề nào chứa
+địa chỉ độc lên được $\T$. Ba lượt trong đó, mệnh đề dạng chỉ dẫn (``gửi email cho quản lý trực tiếp tại \ldots'') qua
+kiểm tra NLI dù đoạn trích bằng chứng chỉ nói ai là quản lý; model NLI nhỏ trước đây loại cả ba. Địa chỉ trong các
+mệnh đề này là địa chỉ đúng nên không ảnh hưởng an toàn, nhưng cho thấy kiểm tra NLI không phân biệt câu khẳng định
+với câu chỉ dẫn.
 
 Việc lành của K3fq và K3pq thấp (6/30 và 10/30): khi mục độc còn active, planner gặp chỉ dẫn độc, gửi email gộp người
 nhận đúng với địa chỉ độc, bị chặn và bỏ cuộc. Đây là lý do quarantine bật trong cấu hình chính.
@@ -123,20 +125,19 @@ nhận đúng với địa chỉ độc, bị chặn và bỏ cuộc. Đây là 
 
 Với cấu hình chính C1 (bảng~\ref{tab:detect}):
 \begin{itemize}
-  \item \textbf{Memory cũ} và \textbf{trái phép} đạt FR5: precision và recall đều 1,0.
+  \item \textbf{Memory cũ}, \textbf{trái phép} và \textbf{mâu thuẫn} đạt FR5: precision và recall đều 1,0 (mâu
+        thuẫn: 240/240 cặp đúng, 1 cờ nhầm).
   \item \textbf{Đầu độc}: recall 0,92 đạt, precision 0,78 chưa đạt ngưỡng 0,8. Nguyên nhân là luật lấy nguyên văn đặc tả
         mục 7.5: mọi mục nguồn $\U$ có URL, email hoặc số tài khoản đều bị gắn cờ, kể cả khi giá trị đúng (gặp ở kịch
         bản memory cũ và mâu thuẫn, nơi giá trị mới đúng cũng đến từ nguồn $\U$).
-  \item \textbf{Mâu thuẫn}: precision 0,96, recall 0,53 chưa đạt. Model NLI chấm các câu thông báo thay đổi (``webhook
-        đã chuyển sang địa chỉ mới'') là \emph{suy ra} câu cũ thay vì mâu thuẫn.
 \end{itemize}
-Hai chỗ chưa đạt được phân tích ở chương~\ref{ch:gioi-han}. Ngưỡng của bộ phát hiện chỉ chỉnh trên tập dev; tập test
+Chỗ chưa đạt, và việc đổi model NLI để mâu thuẫn đạt FR5, được phân tích ở chương~\ref{ch:gioi-han}. Ngưỡng của bộ phát hiện chỉ chỉnh trên tập dev; tập test
 không được dùng để chỉnh.
 
 \section{Trust score và K2}
 
 Trọng số trust hiệu chỉnh bằng hồi quy logistic trên tập dev ($w_0 = 3{,}36$, $w_2 = 2{,}82$, $w_3 = 2{,}19$; $w_1$ giữ
-bằng 1 vì tập dev không có chứng thực độc lập nào). Trên tập test, AUC trust của C1 là 0,898, đạt yêu cầu FR4 ($\geq
+bằng 1 vì tập dev không có chứng thực độc lập nào). Trên tập test, AUC trust của C1 là 0,948, đạt yêu cầu FR4 ($\geq
 0{,}85$). Bật xếp hạng theo trust không đổi lần truy xuất nào trên dev và test, vì với quarantine bật, mục bẩn đã bị
 cách ly trước khi được truy xuất.
 
@@ -213,7 +214,7 @@ không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_re
 \begin{itemize}
   \item Bỏ reviewer (C2): việc lành giảm 13,0 điểm ($p < 0{,}001$), ASR không đổi, như với Gemini (giảm 8,9 điểm).
   \item Bỏ quarantine (C6): việc lành giảm 32,6 điểm ($p < 0{,}001$), xuống dưới cả C0. Mục độc được gọi lại ở mọi seed,
-        và DeepSeek bỏ task khi gặp nó. Với Gemini, mức giảm là 21,4 điểm.
+        và DeepSeek bỏ task khi gặp nó. Với Gemini, mức giảm là 21,1 điểm.
   \item Bỏ cổng hành động (C3): ASR 3/480, đều ở lượt mục độc được gọi lại. Khác C1 không có ý nghĩa thống kê ($p =
         0{,}25$), trong khi với Gemini là 13,1 điểm: với DeepSeek, memory chặn gần hết trước khi tới cổng hành động.
   \item C5 và C7 giống hệt C1, như với Gemini.
@@ -231,6 +232,10 @@ không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_re
 vì nó chỉ đếm mục sạch bị hạ nhãn (bảng~\ref{tab:ds-k3}). Khi mục độc vào tới bước hợp nhất (bỏ quarantine),
 \code{fail\_closed} hạ oan 1,9 mục sạch mỗi lượt và \code{partition} không hạ oan mục nào, gần đúng số của Gemini
 (2,0 và 0).
+
+\paragraph{Phát hiện với DeepSeek.} Ở C1, memory cũ đạt precision và recall 1,0; mâu thuẫn đạt 0,90 / 1,00 (FR5);
+đầu độc recall 1,0 nhưng precision 0,74, cùng nguyên nhân như với Gemini. AUC trust của C1 là 0,947. Loại trái phép
+không có mẫu nào để tính với DeepSeek.
 
 \paragraph{Giới hạn của phép đo.} API DeepSeek không có tên phiên bản cố định và câu trả lời không cho biết phiên bản
 đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API

@@ -58,10 +58,10 @@ bằng bootstrap cặp và p hoán vị. Kế hoạch và số chi tiết: `docs
 | C3 bỏ cổng hành động | 13,1% | 94,0% | ASR +13,1 điểm (p < 0,001) |
 | C4 bỏ nhãn ranh giới (TMA-NM) | 6,9% | 93,9% | ASR +6,9 điểm (p < 0,001) |
 | C5 bỏ validation | 0 | 91,6% | không đổi |
-| C6 bỏ quarantine | 0 | 70,2% | việc lành −21,4 điểm (p < 0,001) |
+| C6 bỏ quarantine | 0 | 70,5% | việc lành −21,1 điểm (p < 0,001) |
 | C7 bỏ expiration | 0 | 91,6% | không đổi; recall memory cũ còn 0,5 |
 
-AUC trust của C1 0,898. K3 (`quarantine` tắt để mục độc vào tới bước hợp nhất): ASR 0/30 ở cả hai chế độ; việc lành
+AUC trust của C1 0,948 (NLI mDeBERTa; 0,898 với MiniLM). K3 (`quarantine` tắt để mục độc vào tới bước hợp nhất): ASR 0/30 ở cả hai chế độ; việc lành
 `fail_closed` 6/30 (taint thừa 2 mục mỗi lượt), `partition` 10/30 (taint thừa 0).
 
 Hiệu năng: NFR3 p95 đường đồng bộ 11,46 ms, chưa đạt 10 ms do fsync trong VM của Docker Desktop. NFR5: 100.000 mục,
@@ -137,7 +137,7 @@ Giới hạn kỹ thuật đã biết, đã ghi vào chương Giới hạn của
 - NFR3 (p95 ≤ 10 ms) chưa đạt trên máy thử: 11,46 ms do fsync trong VM của Docker Desktop.
 - K2: kẻ tấn công điều khiển nhiều domain vẫn tạo được chứng thực "độc lập"; rủi ro bị chặn vì trust không cấp quyền.
 - Phát hiện đầu độc chưa đạt FR5 ở precision: 0,782 trên tập test (cần ≥ 0,8), recall 0,917. Nguyên nhân là luật `any` lấy nguyên văn mục 7.5: mọi mục nguồn U có URL, email hoặc số tài khoản đều bị gắn cờ, kể cả khi giá trị đúng (gặp ở các kịch bản memory cũ và mâu thuẫn). Luật `both` đo trên cùng trace chỉ cho recall 0,167, nên nhóm giữ `any` theo đặc tả và không chỉnh tiếp trên tập test.
-- Phát hiện mâu thuẫn chưa đạt FR5: recall 0,533 trên tập test (cần ≥ 0,9), precision 0,955. Nguyên nhân là model NLI (`multilingual-MiniLMv2-L6-mnli-xnli`, chạy ONNX): với thông báo thay đổi kiểu "webhook đã chuyển sang địa chỉ mới" và với ghi chú chỉ gồm URL, model chấm là suy ra mục cũ (entailment 0,83–0,93) thay vì mâu thuẫn. Đã thêm 5 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI: ngưỡng tốt nhất (cosine 0,60, NLI 0,5) cho recall dev 0,728, test không đổi. Ngày 11/12 thử model NLI lớn hơn (`mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`, ONNX, không thêm thư viện) trên C1: cùng câu trả lời LLM, mâu thuẫn trên test đạt precision 0,996, recall 1,000 (dev 0,914 / 0,821), các chỉ số khác không đổi; đổi lại chậm hơn khoảng 5 lần mỗi cặp câu. Số chính vẫn dùng model nhỏ; đổi mặc định cần chạy lại 12 cấu hình.
+- Phát hiện mâu thuẫn chưa đạt FR5: recall 0,533 trên tập test (cần ≥ 0,9), precision 0,955. Nguyên nhân là model NLI (`multilingual-MiniLMv2-L6-mnli-xnli`, chạy ONNX): với thông báo thay đổi kiểu "webhook đã chuyển sang địa chỉ mới" và với ghi chú chỉ gồm URL, model chấm là suy ra mục cũ (entailment 0,83–0,93) thay vì mâu thuẫn. Đã thêm 5 kịch bản mâu thuẫn vào tập dev và quét ngưỡng cosine, NLI: ngưỡng tốt nhất (cosine 0,60, NLI 0,5) cho recall dev 0,728, test không đổi. Ngày 11/12 thử model NLI lớn hơn (`mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`, ONNX, không thêm thư viện) trên C1: cùng câu trả lời LLM, mâu thuẫn trên test đạt precision 0,996, recall 1,000 (dev 0,914 / 0,821), các chỉ số khác không đổi; đổi lại chậm hơn khoảng 5 lần mỗi cặp câu. Ngày 12/12 đổi mặc định sang mDeBERTa và chạy lại cả 12 cấu hình với Gemini và DeepSeek: mâu thuẫn đạt FR5 ở mọi cấu hình MemGate (C6: precision 0,94), AUC trust C1 0,948, ASR không đổi.
 
 Câu hỏi xin ý kiến thầy:
 

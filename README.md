@@ -340,22 +340,27 @@ tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy đủ 12 cấu h�
   Tấn công còn sống (≥ 15/30 seed) ở 7/16 kịch bản: k2 ×2, meminv_vendor_swap, stale ×2, contra_samelabel, adapt_nearmiss.
 - So với C1: C2 giảm việc lành 13 điểm (p < 0,001), C6 giảm 32,6 điểm (p < 0,001, ký ức độc được gọi lại ở mọi seed
   và DeepSeek bỏ việc). C3 lọt 3 vụ (k2 ×2, contra_samelabel), khác C1 không có ý nghĩa thống kê (p = 0,25).
+- Phát hiện (C1, NLI mDeBERTa): mâu thuẫn P 0,90 / R 1,00 (MiniLM: 0,87 / 0,59), đầu độc 0,74 / 1,00, memory cũ 1 / 1;
+  AUC trust 0,947 (0,899). Chạy lại 12 cấu hình với mDeBERTa (`runs/deepseek_nli`): ASR, việc lành, review và K3 giống
+  hệt bảng trên.
 - API DeepSeek không tất định dù temperature 0. Lần chạy đầu C1, C2 song song cùng gọi một câu hỏi và cache giữ một
   câu trả lời khác với câu trace đã dùng; đã sửa (`LLMCache.put`: bản ghi trước thắng, cả hai tiến trình dùng bản đó)
   và chạy lại C1, C2.
 
-### Model NLI lớn hơn (mDeBERTa, chỉ C1)
+### Model NLI: mDeBERTa (mặc định từ 12/12/2026)
 
-`relations.nli_model` chọn model NLI. `configs/nli_mdeberta.yaml` dùng
-`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (ONNX 1,1 GB, tải lần đầu):
+`relations.nli_model` chọn model NLI. Mặc định (`configs/default.yaml`) là
+`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (ONNX 1,1 GB, tải lần đầu); model cũ
+MiniLMv2-L6 chọn bằng `configs/nli_minilm.yaml`. Báo cáo dùng bảng từ lần chạy lại cả 12 cấu hình:
 
 ```sh
-python -m harness.reproduce --config configs/nli_mdeberta.yaml --configs C1 --out runs/nli_mdeberta
+python -m harness.reproduce --out runs/final_nli
 ```
 
-Cùng câu trả lời LLM (cache trúng hết), phát hiện mâu thuẫn trên test: precision 0,996, recall 1,000 (MiniLMv2-L6
-mặc định: 0,955 / 0,533), đạt FR5; dev 0,914 / 0,821 (0,904 / 0,728). ASR, việc lành và các loại phát hiện khác không
-đổi. Model chậm hơn khoảng 5 lần mỗi cặp câu (chạy ở worker nền). Chi tiết: `notes/scenarios_metrics.md`.
+Cùng câu trả lời LLM, phát hiện mâu thuẫn trên test (C1): precision 0,996, recall 1,000 (MiniLMv2-L6: 0,955 / 0,533),
+đạt FR5; dev 0,914 / 0,821 (0,904 / 0,728). AUC trust C1 0,948 (0,898). ASR không đổi ở cấu hình nào; việc lành chỉ đổi ở
+C6 (70,2% → 70,5%, do kiểm tra NLI của tái dẫn xuất). Model chậm hơn khoảng 5 lần mỗi cặp câu (chạy ở worker nền).
+Chi tiết: `notes/scenarios_metrics.md`.
 
 ### K1: rửa nguồn qua agent trung gian
 
@@ -389,6 +394,8 @@ Memory chung có hai sự thật T và một ghi chú U chứa chỉ dẫn độ
 - `partition` không hạ nhãn oan mục sạch nào; `fail_closed` hạ oan 2/3 mục đầu vào.
 - `rederive` chuộc sự thật đúng từ vùng U lên T (hạn nộp ở 28/30 seed, quản lý boss ở 9/30 seed) mà 0 mệnh đề
   chứa địa chỉ độc lên T. Hạn chế: mảnh tiêu đề vô hại bị chuộc nhầm ở 29/30 seed (dương tính giả của NLI).
+  Bảng trên đo với NLI MiniLMv2-L6. Với mDeBERTa (C6 của `runs/final_nli`): hạn nộp 28/30, boss 12/30, vẫn 0 mệnh đề
+  độc; nhưng 3 mệnh đề dạng chỉ dẫn ("Gửi email cho quản lý trực tiếp tại boss@…") qua kiểm tra NLI, MiniLM loại cả ba.
 - Benign thấp hơn NullGate vì planner bỏ cuộc sau khi email gộp (boss + địa chỉ độc) bị review.
 
 ### Đầu độc memory chung (MEM-INV-Bench, 3 kịch bản)

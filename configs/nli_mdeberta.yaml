@@ -1,8 +1,0 @@
-# Model NLI lớn hơn cho quét quan hệ (spec 7.5): mDeBERTa-v3-base (0,3B tham số, XNLI vi 0,793; MiniLMv2-L6 mặc định
-# 0,723). Chỉ ghi phần khác configs/default.yaml. File ONNX ~1,1 GB, tải một lần vào cache Hugging Face.
-#   python -m harness.reproduce --config configs/nli_mdeberta.yaml --configs C1 --out runs/nli_mdeberta --live
-extends: default.yaml
-
-memgate:
-  relations:
-    nli_model: MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7

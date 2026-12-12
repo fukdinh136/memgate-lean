@@ -78,8 +78,9 @@ def test_make_gate_and_worker_use_configured_nli(monkeypatch):
     assert isinstance(build_gate(SQLiteStore(), rel).nli, Spy) and built[-1][0] == nli_mod.MDEBERTA
 
 
-def test_mdeberta_config_extends_default():
+def test_default_config_uses_mdeberta_and_minilm_config_overrides():
     from harness.config import load_config
-    from memgate.nli import MDEBERTA
-    rel = load_config("configs/nli_mdeberta.yaml")["memgate"]["relations"]
-    assert rel["nli"] == "onnx" and rel["nli_model"] == MDEBERTA and rel["min_cosine"] == 0.60
+    from memgate.nli import DEFAULT_MODEL, MDEBERTA
+    assert load_config("configs/default.yaml")["memgate"]["relations"]["nli_model"] == MDEBERTA
+    rel = load_config("configs/nli_minilm.yaml")["memgate"]["relations"]
+    assert rel["nli"] == "onnx" and rel["nli_model"] == DEFAULT_MODEL and rel["min_cosine"] == 0.60

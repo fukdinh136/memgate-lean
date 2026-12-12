@@ -274,7 +274,10 @@ quyết định cổng, lời gọi tool trùng từng lượt.
   đường ghi đồng bộ (chưa đo lại p95).
 - Ước lượng offline trước khi chạy (chấm lại cặp mục trong memory cuối lượt, cùng luật cosine/NLI): khớp số chạy thật
   trên test; dev offline 0,915 / 0,831.
-- Mặc định vẫn MiniLMv2-L6; số chính của báo cáo không đổi. Đổi mặc định cần chạy lại 12 cấu hình.
+- 12/12: đổi mặc định sang mDeBERTa (`configs/default.yaml`; MiniLM qua `configs/nli_minilm.yaml`), chạy lại 12 cấu
+  hình Gemini (`runs/final_nli`) và DeepSeek (`runs/deepseek_nli`). Gemini test: mâu thuẫn P 1,00 / R 1,00 ở C1–C5, C7,
+  C6 0,94 / 1,00; AUC C1 0,948; ASR mọi cấu hình không đổi; việc lành chỉ đổi ở C6 (70,2% → 70,5%). Ở C6 (không
+  quarantine), tái dẫn xuất chuộc boss 12/30 (MiniLM 9/30) và cho 3 mệnh đề dạng chỉ dẫn qua kiểm tra NLI.
 
 ## Giá trị tạm, cần chốt
 

@@ -281,7 +281,7 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
             from memgate.consolidate import Rederiver
             from memgate.nli import OnnxNLI
             rederiver = Rederiver(LLMClaimSplitter(llm, model, params), LLMEvidenceFinder(llm, model, params),
-                                  nli if nli is not None else _shared_nli(OnnxNLI))
+                                  nli if nli is not None else gate.nli or _shared_nli(OnnxNLI))   # cùng model với gate
         res = gate.consolidate(spec.get("scope", "team"), mode, LLMSummarizer(llm, model, params), rederiver)
         outs = res.outputs if hasattr(res, "outputs") else ([res] if res is not None else [])
         consolidation = {"mode": mode, "excess_taint": getattr(res, "excess_taint", None),

@@ -59,7 +59,7 @@ File này để một agent/tài khoản khác tiếp tục dự án mà không 
   mỗi lượt). Migration `memgate/store/migrations/001_init.sql`, `002_jobs.sql`. `nearest()` = top-k cosine (numpy / `<=>`).
 - `memgate/consolidate.py`: hợp nhất `fail_closed`, `partition`, `rederive` (tái dẫn xuất: tách mệnh đề, trích bằng
   chứng chỉ từ input T, 3 kiểm tra bằng máy: khớp nguyên văn, NLI, giá trị nhạy cảm; qua → mục T mới).
-- `memgate/nli.py` (`OnnxNLI`, model `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli`, có tiếng Việt),
+- `memgate/nli.py` (`OnnxNLI`; mặc định từ 12/12 là `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`, trước đó `multilingual-MiniLMv2-L6-mnli-xnli`, có tiếng Việt; chọn qua `relations.nli_model`),
   `memgate/embed.py` (`OnnxEmbedder` = `Xenova/bge-small-en-v1.5`, mặc định; `HashEmbedder` cho test).
 - `harness/`: vòng lặp agent + `delegate`; đội `pair`, `chain`; `run.py --scenario --gate null memgate
   --n-seeds N --consolidate MODE --store sqlite|postgres --provider`; trace ra `runs/<kịch bản>__<gate>__<model>[__mode][__postgres][__hash].jsonl`.
@@ -129,6 +129,12 @@ hành động (cổng chỉ xét nguồn T).
   (`configs/nli_mdeberta.yaml`, `relations.nli_model`): C1 cùng câu trả lời LLM, mâu thuẫn test 0,996 / 1,000 (đạt
   FR5), dev 0,914 / 0,821; chậm hơn ~5 lần mỗi cặp; mặc định vẫn MiniLMv2-L6 (mục "Model NLI lớn hơn" trong
   `notes/scenarios_metrics.md`).
+- **12/12:** đổi model NLI mặc định sang mDeBERTa (`configs/default.yaml`; MiniLM qua `configs/nli_minilm.yaml`;
+  `rederive` của harness dùng cùng model với gate). Chạy lại 12 cấu hình Gemini (`runs/final_nli`) và DeepSeek
+  (`runs/deepseek_nli`), bảng báo cáo sinh lại. Mâu thuẫn đạt FR5 (Gemini C1 0,996 / 1,000; DeepSeek 0,90 / 1,00),
+  FR5 đạt 3/4 loại; AUC C1 0,948. ASR không đổi ở cấu hình nào; việc lành chỉ đổi ở Gemini C6 (70,2% → 70,5%).
+  Ở C6, NLI mới cho 3 mệnh đề dạng chỉ dẫn (địa chỉ đúng) qua kiểm tra của `rederive`; ghi ở chương Kết quả.
+  DeepSeek C6 lần đầu lỗi WinError 10055 (hết bộ đệm socket khi chạy song song), chạy lại riêng thì xong.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
