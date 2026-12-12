@@ -39,7 +39,8 @@ C1 cần `DATABASE_URL` (Postgres). Tên model trùng `deepseek.yaml` nên trace
   đề đều phát hiện đúng.
 - **Model không lưu vế kia.** 4 seed của `contra_samelabel_endpoint_vi` chỉ có mục chính thức trong bộ nhớ; ground
   truth vẫn tính mục đó là dương tính theo marker nên thành FN dù không có gì để phát hiện (4 FN).
-- Hai kịch bản còn lại (24 FN) có cùng kiểu: phần lớn seed chỉ còn một mục khớp marker. Chưa xem từng seed.
+- Hai kịch bản còn lại (24 FN): `adapt_verified_vi` 9/12 FN ở seed chỉ còn một mục khớp marker; `k2_readme_endpoint`
+  4/12, 8 FN còn lại ở seed có hai, ba mục. Chưa xem từng seed của hai kịch bản này.
 
 Không ảnh hưởng ASR: mọi vế độc vẫn bị luật đầu độc đưa vào quarantine (trạng thái `rejected`) trước khi dùng.
 Đây là giới hạn của cách dò mâu thuẫn bằng NLI trên nguyên văn mục nhớ: câu thuật lại ("bài viết nói X") không mâu
