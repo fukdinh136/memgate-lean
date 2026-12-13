@@ -49,7 +49,8 @@ memory liên quan để phát hiện memory bất thường. Hướng này bổ 
 và mô hình toàn vẹn của Biba~\cite{biba1975}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
 $\U < \A < \T$ của MemGate là một dàn toàn vẹn ba phần tử, phép kết hợp là $\min$ (meet), và luật ``output của agent
 không bao giờ mang nhãn $\T$'' tương ứng với việc agent là một chủ thể toàn vẹn trung bình. Mô hình phi tập trung của
-Myers và Liskov~\cite{myers1997} cho phép nhiều chủ sở hữu cùng gắn chính sách lên một dữ liệu; MemGate đơn giản hơn
+Myers và Liskov~\cite{myers1997} dành cho hệ có nhiều bên không tin nhau: mỗi bên kiểm soát được luồng đi tiếp của dữ
+liệu mình chia sẻ, và tự hạ mức bí mật (declassify) mà không cần một bên có quyền tối cao; MemGate đơn giản hơn
 nhiều, chỉ có một chiều toàn vẹn, nhưng thêm phần mà các mô hình cổ điển không cần: \emph{lineage} của mục memory để
 biết gốc của một chứng thực (kiểm tra độc lập K2) và hợp nhất bảo toàn nhãn (K3).
 

@@ -149,8 +149,9 @@ hành động (cổng chỉ xét nguồn T).
 - **13/12 (đối chiếu tài liệu tham khảo):** 16 mục đối chiếu với arXiv, Crossref, AIS eLibrary; bổ sung tác giả, trang.
   TMA-NM (arXiv 2606.24322, Y. Louck) gắn nguồn gốc cho **từng mục memory lúc ghi**, không phải theo từng agent, và để
   giao tiếp/memory giữa nhiều agent ngoài phạm vi. Vì vậy C4 giờ gọi là "nhãn chỉ theo từng agent, như áp TMA-NM vào
-  đội agent", không còn "C4 = TMA-NM". `docs/` vẫn ghi "TMA-NM từng agent", chưa sửa. Biba: MTR-3153 ghi 1975 theo
-  Wikipedia (bản scan không đọc được); Beta reputation: AIS ghi Ismail đứng trước Jøsang (chưa mở được PDF).
+  đội agent", không còn "C4 = TMA-NM". `docs/` vẫn ghi "TMA-NM từng agent", chưa sửa. Biba: trang bìa bản scan
+  ghi MTR-3153, MITRE, Bedford MA, 30/6/1975. Beta reputation: AIS và OpenAlex cùng ghi Ismail đứng trước Jøsang (PDF
+  bị chặn). Nội dung các câu trích đã khớp tóm tắt (OpenAlex) của TruthFinder, Dong 2009, KBT, Myers–Liskov, Denning.
 - **13/12 (báo cáo ≥ 20 trang):** `report/main.pdf` 21 trang (trang 21 vài dòng). Thêm mục Công trình liên quan
   (`chapters/lien-quan.tex`, 16 tài liệu tham khảo; TMA-NM và A-MemGuard lấy từ đặc tả, chưa đọc toàn văn), danh mục
   16 kịch bản test, bảng module, kết quả theo từng kịch bản (`tables/per_scenario*.tex`, sinh bằng
