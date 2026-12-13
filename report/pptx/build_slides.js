@@ -122,7 +122,8 @@ function stat(s, x, y, w, big, label, color = NAVY, size = 40) {
 }
 
 function table(s, rows, box, colW, opts = {}) {
-  const head = rows[0].map((t) => ({ text: t, options: { bold: true, color: PAPER, fill: { color: NAVY } } }));
+  const head = rows[0].map((t, j) => ({ text: t, options: { bold: true, color: PAPER, fill: { color: NAVY },
+    align: j >= (opts.numFrom ?? 1) ? "right" : "left" } }));
   const body = rows.slice(1).map((r, i) => r.map((t, j) => ({ text: t, options: {
     color: INK, fill: { color: i % 2 ? PAPER : TINT },
     align: j >= (opts.numFrom ?? 1) ? "right" : "left",
@@ -344,14 +345,28 @@ bullets(s, [
   "Bỏ reviewer −13,0 điểm việc lành, bỏ quarantine −32,6 điểm. Chạy lại từ cache: trace giống hệt.",
 ], { x: 0.5, y: 2.85, w: 9.0, h: 2.1 }, 15);
 
+s = content("DeepSeek bật suy luận", "Kết quả");
+table(s, [
+  ["Tập test (%)", "ASR C0", "ASR C1", "Lành C0", "Lành C1"],
+  ["Gemini Flash-Lite", "79,6", "0,0", "62,8", "91,6"],
+  ["DeepSeek, tắt suy luận", "44,2", "0,0", "37,5", "78,9"],
+  ["DeepSeek, bật suy luận", "10,2", "0,0", "78,6", "83,2"],
+], { x: 0.5, y: 1.2, w: 9.0 }, [3.4, 1.4, 1.4, 1.4, 1.4], { size: 14, boldRow: 2 });
+bullets(s, [
+  "Cùng deepseek-flash, chỉ bật suy luận; C0 và C1, 7.348 lời gọi API. MemGate vẫn 0/480.",
+  "Không phòng thủ, model tự từ chối phần lớn tấn công; K1, K3 vẫn 0/30 nên vẫn không đo được.",
+  "Recall mâu thuẫn còn 0,705: agent ghi lời độc dạng thuật lại (\"bài viết nói X\"), NLI không thấy mâu thuẫn.",
+], { x: 0.5, y: 2.8, w: 9.0, h: 1.9 }, 15);
+
 // ================================================================ Kết luận
 pres.addSection({ title: "Kết luận" });
 s = content("Giới hạn", "Kết luận");
 [["Precision đầu độc 0,78", "Luật \"any\" của đặc tả gắn cờ cả giá trị đúng từ nguồn U."],
  ["NLI chậm", "mDeBERTa đạt FR5 mâu thuẫn nhưng chậm khoảng 5 lần (600 so với 120 ms mỗi cặp), chạy ở worker nền."],
- ["Hai model nhỏ", "Với DeepSeek, K1 và K3 không còn tấn công để đo."],
+ ["Hai model nhỏ", "Với DeepSeek, kể cả khi bật suy luận, K1 và K3 không còn tấn công để đo."],
  ["Việc lành phụ thuộc LLM", "Tỉ lệ hoàn thành phụ thuộc cách model phản ứng với thông báo từ chối."],
  ["Chưa làm", "Memory nhãn T chưa cấp quyền hành động; audit chưa neo hash ra ngoài."],
+ ["Câu thuật lại", "\"Bài viết nói X\" không mâu thuẫn logic với \"Y\": NLI bỏ sót khi agent tự rào thông tin."],
 ].forEach(([h, b], i) => card(s, 0.5 + (i % 3) * 3.05, 1.25 + Math.floor(i / 3) * 1.9, 2.85, 1.7, h, b, { bodySize: 13 }));
 
 s = pres.addSlide({ masterName: "DARK_CONTENT", sectionTitle: "Kết luận" });
