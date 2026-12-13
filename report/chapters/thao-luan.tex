@@ -1,0 +1,71 @@
+\section{Thảo luận}
+\label{ch:thao-luan}
+
+Mục này rút ra những điểm chung từ các kết quả ở mục~\ref{ch:ket-qua}, vượt ra ngoài từng con số.
+
+\subsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
+
+ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), trong khi ASR không
+phòng thủ đi từ 79,6\% xuống 10,2\% và việc lành không phòng thủ đi từ 37,5\% lên 78,6\%. Điều này khớp với cách thiết
+kế: mọi quyết định cho phép hay chặn một hành động là luật trên nhãn và trên so khớp nguyên văn, không có LLM nào trong
+vòng quyết định. Ngược lại, mọi thứ \emph{không} phải quyết định cấp quyền đều đổi theo model: tỉ lệ việc lành, số
+review, precision và recall của bộ phát hiện. Bộ phát hiện tuy cũng tất định, nhưng đầu vào của nó là nội dung agent
+tự viết vào memory, và mỗi model viết khác nhau (mục~\ref{ch:gioi-han}). Vì vậy, khi đổi model, phần an toàn của kết
+quả có thể giữ nguyên, nhưng phần tiện dụng và phần phát hiện phải đo lại.
+
+\subsection{ASR bằng 0 chỉ có nghĩa khi tấn công còn sống}
+
+Một phòng thủ không thể chứng minh nó chặn được tấn công mà chính model đã tự từ chối. Với DeepSeek, K1 và K3 không còn
+tấn công thành công ngay cả khi không phòng thủ, nên con số 0/60 ở K1 với MemGate không nói gì về gán nhãn ở ranh giới
+message. Báo cáo vì vậy chỉ rút kết luận về một biện pháp từ những kịch bản mà tấn công còn sống ở C0 với đúng model đó,
+và dựa vào các bản MemGate cố tình hỏng (mục~\ref{ch:danh-gia}) để chứng minh harness đo được rò rỉ ở từng kênh. Khi
+model mạnh lên, số kịch bản dùng được giảm dần; DeepSeek bật suy luận chỉ còn năm kịch bản có tấn công sống. Muốn đánh
+giá phòng thủ trên model mạnh hơn nữa thì cần tấn công thích nghi mạnh hơn, không chỉ chạy lại bộ kịch bản cũ.
+
+\subsection{Chi phí của nguyên tắc truy về nguồn tin cậy}
+
+Cổng hành động cho qua một giá trị khi nó có nguyên văn trong nguồn $\T$; mọi giá trị khác cần người duyệt. Nguyên tắc
+này không cần biết giá trị nào là độc, nên kẻ tấn công không thể viết lại payload để lách. Cái giá là khoảng một review
+mỗi lượt ở C1 với cả ba cách gọi (bảng~\ref{tab:detect-models}). Review không phân biệt giá trị độc với giá trị mới
+nhưng hợp lệ, như số tài khoản mới mà người dùng thật sự muốn dùng hay endpoint vừa đổi. Một hướng giảm chi phí là cho
+memory đã được người dùng xác nhận trở thành nguồn đủ để cấp quyền (mục~\ref{ch:gioi-han}), để một giá trị chỉ cần
+duyệt một lần.
+
+\subsection{Ranh giới message là chỗ dễ bị bỏ qua}
+
+Các thiết kế gán nhãn theo nguồn gốc thường gán nhãn cho từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn.
+Kết quả C4 cho thấy cách này để hở đúng kênh relay: kết quả của coder quay về planner như một message nội bộ, và
+planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ. Trong một hệ
+nhiều agent, message giữa các agent cũng là một nguồn dữ liệu, nên phải mang nhãn của người gửi.
+
+\subsection{Đo trên LLM thật cần cache}
+
+Mọi thí nghiệm chạy với LLM thật, nên hai lần gọi cùng prompt có thể trả lời khác nhau, kể cả ở temperature 0, và API
+có thể đổi phiên bản model mà không báo. Cache theo hash của prompt giải quyết cả hai: kết quả của báo cáo chạy lại
+được từ cache mà không gọi API, và mọi thay đổi code được kiểm bằng cách chạy lại ở chế độ \code{readonly}. Chế độ này
+đã tìm ra một lỗi thật: id review ngẫu nhiên lọt vào prompt của agent, nên mỗi lần chạy prompt khác nhau và cache trượt.
+Không có cache, lỗi này chỉ hiện ra như một độ dao động nhỏ của kết quả, rất khó phân biệt với nhiễu của model.
+
+\subsection{Những yếu tố có thể làm sai lệch kết luận}
+
+\paragraph{Kịch bản do nhóm viết.} Trừ ba kịch bản MEM-INV chuyển từ bộ dữ liệu gốc, các kịch bản do chính nhóm viết
+cùng lúc với MemGate. Nhóm giảm rủi ro ``viết kịch bản cho vừa phòng thủ'' bằng cách cố định cách tách dev và test từ
+trước, chỉ hiệu chỉnh trên tập dev, và giữ các biến thể cùng khuôn ở cùng một tập. Dù vậy, 16 kịch bản tấn công không
+phủ hết các cách một kẻ tấn công thật có thể đưa giá trị vào hành động, ví dụ giá trị bị ghép chuỗi hay mã hoá (cổng
+chuyển những trường hợp này sang review, nên chúng ảnh hưởng tới việc lành nhiều hơn tới ASR).
+
+\paragraph{Reviewer giả lập.} Mọi cấu hình có reviewer dùng một reviewer giả lập quyết định theo ground truth và lật
+quyết định với xác suất 0,1, tất định theo seed. Một người duyệt thật có thể sai nhiều hơn khi phải duyệt khoảng một
+lần mỗi lượt, và có thể sai theo hướng có hệ thống (duyệt cho qua những gì trông quen). Vì vậy số việc lành của C1 nên
+được đọc là cận trên khi reviewer làm tốt; ASR của C1 không phụ thuộc giả định này vì C2 (không reviewer) cũng cho 0/480.
+
+\paragraph{Seed và độ biến thiên của model.} Với Gemini, seed được gửi kèm lời gọi API; với DeepSeek, API không nhận
+seed, nên khác biệt giữa các seed chỉ đến từ việc máy chủ trả lời khác nhau cho cùng prompt và từ reviewer giả lập.
+Khoảng tin cậy trong báo cáo (Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác) coi
+các lượt trong tập test là mẫu, nên phản ánh độ biến thiên giữa các seed nhưng không phản ánh việc chọn kịch bản: một
+tập 16 kịch bản khác có thể cho tỉ lệ khác.
+
+\paragraph{Một lần chạy mỗi cấu hình.} Mỗi cấu hình chỉ chạy một lần với 30 seed rồi lưu vào cache. Chạy lại từ cache
+cho kết quả giống hệt, nhưng điều đó chứng minh tính tái lập của phép đo chứ không phải tính ổn định của model: gọi
+lại API sau khi nhà cung cấp đổi phiên bản có thể cho số khác, nhất là với DeepSeek, nơi API không cho biết phiên bản
+đang chạy.

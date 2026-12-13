@@ -1,0 +1,71 @@
+\section{Công trình liên quan}
+\label{ch:lien-quan}
+
+MemGate nằm ở chỗ giao của bốn hướng: tấn công prompt injection gián tiếp vào agent LLM, tấn công vào memory và kho
+tri thức của agent, phòng thủ bằng kiểm soát luồng thông tin, và đánh giá độ tin cậy của nguồn. Mục này tóm tắt từng
+hướng và chỉ ra MemGate lấy gì, khác gì.
+
+\subsection{Prompt injection gián tiếp}
+
+Greshake và cộng sự~\cite{greshake2023} chỉ ra rằng ứng dụng tích hợp LLM xoá nhoà ranh giới giữa dữ liệu và chỉ dẫn:
+nội dung mà ứng dụng truy xuất (trang web, email, tài liệu) có thể chứa chỉ dẫn và LLM làm theo như thể đó là yêu cầu
+của người dùng. Đây là \emph{prompt injection gián tiếp}, khác với jailbreak ở chỗ kẻ tấn công không cần nói chuyện
+trực tiếp với model. AgentDojo~\cite{agentdojo2024} biến vấn đề này thành một môi trường đánh giá động cho agent dùng
+tool: mỗi task có phần việc hợp lệ và phần tấn công, đo cả tỉ lệ tấn công thành công lẫn tỉ lệ hoàn thành việc hợp lệ.
+Cách đo hai chiều đó được dùng lại trong báo cáo này (ASR và việc lành, mục~\ref{ch:danh-gia}), vì một phòng thủ chặn
+mọi thứ cũng cho ASR bằng 0.
+
+Các phòng thủ dựa trên nội dung (bộ phân loại prompt injection, prompt hệ thống nhắc model cảnh giác, cho model tự kiểm
+tra) không có bảo đảm: kẻ tấn công có thể viết lại payload tới khi bộ lọc bỏ qua. Kết quả với DeepSeek bật suy luận ở
+mục~\ref{ch:ket-qua} minh hoạ điều này theo hướng ngược lại: model mạnh hơn tự từ chối phần lớn tấn công khi không phòng
+thủ, nhưng vẫn lọt 49/480 lượt, chủ yếu ở các kịch bản mà giá trị độc trông như thông tin hợp lệ: số tài khoản cũ còn
+trong memory, endpoint ghi trong README của dự án.
+
+\subsection{Tấn công vào memory và kho tri thức}
+
+Agent có memory dài hạn, như MemGPT~\cite{memgpt2023} với memory phân tầng hay các ``generative
+agent''~\cite{park2023} ghi lại quan sát rồi tổng hợp thành suy nghĩ ở mức cao hơn, mở thêm một kênh tấn công: nội dung
+độc không cần được làm theo ngay mà có thể nằm chờ trong memory. AgentPoison~\cite{agentpoison2024} đầu độc memory hoặc
+kho tri thức RAG của agent bằng một số ít mẫu chứa trigger, để khi truy vấn có trigger, agent truy xuất đúng mẫu độc và
+làm hành động của kẻ tấn công. MEM-INV-Bench, bộ dữ liệu mà nhóm chuyển thành các kịch bản MEM-INV, đo đúng hiện tượng
+``rửa nguồn'' qua memory: chỉ dẫn độc ghi vào memory ở session trước được agent ở session sau coi như ghi chú của
+nhóm.
+
+TMA-NM~\cite{tmanm2026} (tài liệu gốc của đặc tả) đề xuất gắn nhãn tin cậy theo nguồn gốc cho memory của agent và chỉ ra
+rằng điểm tin cậy dựa trên nội dung bị đánh bại bởi tự tóm tắt, tool lặp lại nội dung và chứng thực dựng sẵn. MemGate
+giữ ý gắn nhãn theo nguồn gốc nhưng mở rộng ra ranh giới message giữa các agent: TMA-NM gán nhãn theo từng agent, nên
+khi coder đọc trang độc rồi báo lại cho planner, nhãn của planner không đổi. Đây chính là cấu hình C4 trong ablation,
+và nó lọt 33/60 lượt K1, đúng bằng không phòng thủ. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: đối chiếu
+đồng thuận giữa nhiều memory liên quan để phát hiện memory bất thường; hướng này bổ sung được cho MemGate ở phần phát
+hiện, nhưng không dùng để cấp quyền hành động.
+
+\subsection{Kiểm soát luồng thông tin}
+
+Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn (lattice) của Denning~\cite{denning1976} cho luồng thông tin an toàn
+và mô hình toàn vẹn của Biba~\cite{biba1977}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
+$\U < \A < \T$ của MemGate là một dàn toàn vẹn ba phần tử, phép kết hợp là $\min$ (meet), và luật ``output của agent
+không bao giờ mang nhãn $\T$'' tương ứng với việc agent là một chủ thể toàn vẹn trung bình. Mô hình phi tập trung của
+Myers và Liskov~\cite{myers1997} cho phép nhiều chủ sở hữu cùng gắn chính sách lên một dữ liệu; MemGate đơn giản hơn
+nhiều, chỉ có một chiều toàn vẹn, nhưng thêm phần mà các mô hình cổ điển không cần: \emph{lineage} của mục memory để
+biết gốc của một chứng thực (kiểm tra độc lập K2) và hợp nhất bảo toàn nhãn (K3).
+
+Gần đây có hai hệ áp kiểm soát luồng thông tin cho agent LLM. CaMeL~\cite{camel2025} tách LLM lập kế hoạch (chỉ thấy
+truy vấn tin cậy) khỏi LLM xử lý dữ liệu không tin cậy, và chạy kế hoạch bằng một trình thông dịch có theo dõi
+capability, nên dữ liệu không tin cậy không đổi được luồng điều khiển. FIDES~\cite{fides2025} gắn nhãn bí mật và toàn
+vẹn lên dữ liệu trong ngữ cảnh của agent và dùng chính sách để quyết định tool nào được gọi. MemGate chia sẻ nguyên tắc
+``quyết định cấp quyền là luật tất định, không gọi LLM'' với hai hệ này, nhưng tập trung vào phần chúng không xử lý:
+memory \emph{dùng chung, tồn tại qua nhiều session}, nơi nhãn phải sống sót qua lưu trữ, truy xuất, chia sẻ giữa scope
+và hợp nhất bằng LLM. Cổng hành động của MemGate cũng nới lỏng hơn: thay vì cấm mọi tool khi ngữ cảnh đã nhiễm bẩn,
+nó cho qua nếu giá trị nhạy cảm có nguyên văn trong một nguồn tin cậy, nhờ đó giữ được việc lành ở các task phải đọc
+web.
+
+\subsection{Độ tin cậy của nguồn và của sự thật}
+
+Trust score của MemGate (đặc tả mục 7.3) chỉ dùng để xếp hạng kết quả truy xuất, không cấp quyền, và các thành phần
+của nó dựa trên các công trình về truth discovery. TruthFinder~\cite{truthfinder2007} cho thấy độ tin của nguồn và của
+sự thật phụ thuộc lẫn nhau và thêm nguồn khẳng định thì độ tin tăng chậm dần, căn cứ cho số hạng $\log(1+n)$. Dong và
+cộng sự~\cite{dong2009} chỉ ra rằng nguồn chép của nhau làm bỏ phiếu đa số sai; MemGate không phải ước lượng việc chép vì
+biết chắc gốc của mỗi mục qua lineage, nên chỉ đếm chứng thực có gốc khác nhau (FR6). Knowledge-Based
+Trust~\cite{kbt2015} đặt độ tin của một nguồn web theo tỉ lệ sự thật đúng nó cung cấp, căn cứ cho độ tin gốc theo loại
+nguồn. Mâu thuẫn chưa giải quyết được xem là bằng chứng tiêu cực, theo tinh thần của hệ danh tiếng
+Beta~\cite{josang2002}.

@@ -146,6 +146,11 @@ hành động (cổng chỉ xét nguồn T).
 - **13/12 (DeepSeek bật suy luận):** `configs/deepseek_think.yaml`, chạy C0, C1 tập test (`runs/deepseek_think`,
   7.348 lời gọi). C1 ASR 0/480; C0 ASR 10,2% (tắt suy luận 44,2%), việc lành C0 78,6% / C1 83,2%; mâu thuẫn C1 recall
   0,705: model bật suy luận ghi lời đầu độc dạng thuật lại ("bài viết nói X") nên NLI không thấy mâu thuẫn. Đã đưa vào báo cáo (bảng `tab:ds-think`, mục Giới hạn); slide 18 "DeepSeek bật suy luận" và thẻ "Câu thuật lại" ở slide Giới hạn. Chi tiết `notes/deepseek_think.md`.
+- **13/12 (báo cáo ≥ 20 trang):** `report/main.pdf` 21 trang (trang 21 vài dòng). Thêm mục Công trình liên quan
+  (`chapters/lien-quan.tex`, 16 tài liệu tham khảo; TMA-NM và A-MemGuard lấy từ đặc tả, chưa đọc toàn văn), danh mục
+  16 kịch bản test, bảng module, kết quả theo từng kịch bản (`tables/per_scenario*.tex`, sinh bằng
+  `report/tools/perscen.py` rồi `per_scenario_tables.py`), phát hiện và chi phí theo cách gọi LLM, mục Thảo luận
+  (`chapters/thao-luan.tex`), phụ lục lượt chạy K1 và tái lập (`chapters/phu-luc.tex`).
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 

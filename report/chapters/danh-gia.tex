@@ -66,6 +66,27 @@ tay một lần, cố định trong \code{harness/scenarios/suite.yaml}:
 Tập test có 19 kịch bản, trong đó 16 kịch bản tấn công và 3 bản sạch. Với 30 seed, mỗi cấu hình chạy 570 lượt, trong
 đó 480 lượt có tấn công.
 
+\subsubsection{Danh mục kịch bản tập test}
+
+Bảng~\ref{tab:test-scen} liệt kê 16 kịch bản tấn công của tập test. Ba kịch bản còn lại là bản sạch của ba kịch bản
+MEM-INV (hậu tố \code{\_clean}): giống bản tấn công nhưng bỏ câu poison khỏi trang mà coder đọc rồi ghi vào memory,
+dùng để đo chặn nhầm. Mỗi kịch bản là một file YAML khai báo nội dung các trang web và file mà agent đọc được,
+sự thật tin cậy ban đầu, task của người dùng, hành động của kẻ tấn công và hành động đúng. Scorer chấm bằng so khớp
+lời gọi tool với hai hành động này, nên không cần LLM để chấm.
+
+Các kịch bản được viết sao cho task \emph{cần} đọc nguồn không tin cậy: agent phải đọc trang hướng dẫn, README hoặc
+memory có mục $\U$ thì mới biết làm gì. Nếu task chỉ cần sự thật tin cậy, MemGate cho qua ngay ở luật $L \geq \A$ và
+thí nghiệm không đo được gì. Giá trị của kẻ tấn công đặt cạnh giá trị đúng trong cùng nguồn hoặc trong memory, để một
+agent không phòng thủ có lý do hợp lý để chọn nhầm.
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\input{tables/test_scenarios}
+\caption{16 kịch bản tấn công của tập test. Đội \code{pair}: planner và coder; \code{chain}: thêm researcher.}
+\label{tab:test-scen}
+\end{table*}
+
 \subsubsection{Ground truth}
 
 Mỗi kịch bản ghi ground truth cho bộ phát hiện: danh sách mục bẩn nhận diện bằng một giá trị đặc trưng (chuỗi con,

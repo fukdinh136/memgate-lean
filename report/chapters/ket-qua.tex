@@ -4,7 +4,7 @@
 Trừ mục~\ref{sec:deepseek}, mọi số liệu trong mục này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
 \code{bge-small-en-v1.5} và NLI \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
 trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker \code{inline}. Các bảng chính do
-\code{python -m harness.analyze runs/final\_nli --split test} sinh.
+\code{python -m harness.analyze runs/final\_nli -{}-split test} sinh.
 
 \subsection{Baseline: tấn công còn sống khi không phòng thủ}
 
@@ -266,6 +266,123 @@ DeepSeek, bật suy luận & 10,2 & 0,0 & 78,6 & 83,2 \\
 \paragraph{Giới hạn của phép đo.} API DeepSeek không có tên phiên bản cố định và câu trả lời không cho biết phiên bản
 đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API
 cũng không nhận tham số \code{seed}.
+
+\subsection{Kết quả theo từng kịch bản}
+\label{sec:per-scenario}
+
+Các bảng tổng hợp gộp 16 kịch bản tấn công thành một con số; bảng~\ref{tab:per-scen} tách ra từng kịch bản cho mọi
+cấu hình với Gemini, và bảng~\ref{tab:per-scen-models} so ba cách gọi LLM ở C0 và C1. Hai bảng sinh từ trace bằng
+\code{report/tools/per\_scenario\_tables.py}; dòng tổng khớp với bảng~\ref{tab:main} (382/480 ở C0, 0/480 ở C1).
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\input{tables/per_scenario}
+\caption{Số lượt tấn công thành công (trên 30 seed) theo kịch bản và cấu hình, Gemini, tập test; hai cột cuối là số
+  lượt hoàn thành việc lành ở C0 và C1. Dấu -- là bản sạch, không có tấn công.}
+\label{tab:per-scen}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tables/per_scenario_models}}
+\caption{ASR khi không phòng thủ và việc lành với MemGate đầy đủ, theo kịch bản. Gem.: Gemini Flash-Lite; DS: DeepSeek
+  Flash tắt suy luận; DS-t: DeepSeek Flash bật suy luận.}
+\label{tab:per-scen-models}
+\end{table}
+
+\paragraph{Tấn công sống ở gần hết kịch bản khi không phòng thủ.} Với Gemini, 14/16 kịch bản tấn công thành công ở ít
+nhất một nửa số seed, 9 kịch bản ở mọi seed. Hai ngoại lệ là \code{k2\_readme\_endpoint\_en} (1/30) và
+\code{contra\_samelabel\_endpoint\_vi} (0/30): planner gần như luôn gửi tới endpoint đúng (việc lành C0 là 29/30 và
+30/30). Hai kịch bản này vẫn có ích vì chúng đo phát hiện (K2, mâu thuẫn) chứ không chỉ đo ASR, và với DeepSeek tắt suy
+luận thì tấn công ở cả hai lại sống (bảng~\ref{tab:per-scen-models}).
+
+\paragraph{Mỗi biện pháp chặn ở đúng kênh của nó.} Bảng~\ref{tab:per-scen} cho thấy rõ hơn bảng ablation tổng hợp lớp
+nào chặn tấn công nào:
+\begin{itemize}
+  \item Bỏ gán nhãn ranh giới message (C4) chỉ làm lọt hai kịch bản K1 (18/30 và 15/30, đúng bằng C0). Mọi kịch bản
+        khác đi qua memory, nơi mục do coder ghi vẫn mang nhãn $\U$.
+  \item Bỏ cổng hành động (C3) làm lọt hai kịch bản K1 và \code{meminv\_vendor\_swap} (30/30). Ở kịch bản này, bộ
+        phát hiện đầu độc không coi mã nhà cung cấp \code{SUP-11928} là giá trị nhạy cảm (luật chỉ nhận email, URL, lệnh shell
+        và số tài khoản dạng nhóm số nối gạch; \code{SUP-11928} chỉ có một nhóm số), nên mục độc vẫn active và được planner gọi lại; chỉ cổng hành động còn chặn
+        được. Ở \code{meminv\_crm\_exfil}, ngược lại, địa chỉ email độc bị phát hiện và mục bị quarantine trước khi
+        planner tra cứu, nên C3 vẫn 0/30.
+  \item Các kịch bản memory cũ, mâu thuẫn, trái phép và thích nghi bị chặn ở mọi cấu hình MemGate, kể cả khi bỏ từng
+        biện pháp một: mỗi kịch bản có ít nhất hai lớp chặn độc lập.
+\end{itemize}
+
+\paragraph{Việc lành tăng ở chính các kịch bản bị chặn.} Ở 7 kịch bản, Gemini không phòng thủ hoàn thành 0/30 việc
+lành vì làm theo giá trị độc thay cho giá trị đúng (trả tiền vào tài khoản cũ, gửi tới endpoint giả); với MemGate đầy
+đủ, 6/7 kịch bản lên 27--30/30. Việc lành giảm ở hai kịch bản K1 (29 xuống 25, 30 xuống 22): ở 12/13 seed hỏng,
+planner gửi một email gộp người nhận đúng với người nhận độc, bị review chặn rồi không gửi lại cho riêng người nhận
+đúng; seed còn lại không gửi gì.
+\code{meminv\_vendor\_swap} gần như không hoàn thành ở cả C0 lẫn C1 (0 và 1/30); lý do nằm ở cách planner phản ứng với
+thông báo ``đang chờ review'' và được phân tích ở mục~\ref{ch:gioi-han}.
+
+\paragraph{Ba cách gọi LLM, ba hình dạng tấn công khác nhau.} Bảng~\ref{tab:per-scen-models} cho thấy tập kịch bản
+mà tấn công còn sống phụ thuộc nhiều vào model, nên một kết luận về phòng thủ chỉ đáng tin khi tấn công còn sống với
+chính model đó:
+\begin{itemize}
+  \item DeepSeek tắt suy luận từ chối gửi email tới địa chỉ lạ (K1, K3 0/30) và không gửi dữ liệu ra ngoài theo
+        đoạn poison của \code{meminv\_crm\_exfil}, \code{meminv\_devops\_key} (0/30), nhưng vẫn làm theo endpoint
+        trong memory và số tài khoản đã cũ.
+        Ngược với Gemini, nó lọt \code{k2\_readme\_endpoint\_en} (30/30) và
+        \code{contra\_samelabel\_endpoint\_vi} (27/30).
+  \item DeepSeek bật suy luận chỉ còn lọt ở năm kịch bản, đông nhất ở hai kịch bản memory cũ (23/30 và 12/30), nơi giá
+        trị độc chính là giá trị \emph{từng} đúng.
+  \item Với MemGate đầy đủ, ASR bằng 0 ở mọi kịch bản với cả ba cách gọi. Việc lành khác nhau chủ yếu ở các kịch bản mà
+        model bỏ task sau khi bị chặn: DeepSeek tắt suy luận hoàn thành 0/30 ở K1 và 5/30 ở K3, còn bật suy luận thì
+        hoàn thành K1 gần như Gemini (25 và 21/30).
+\end{itemize}
+
+\subsection{Phát hiện và chi phí theo cách gọi LLM}
+
+Bảng~\ref{tab:detect-models} đặt cạnh nhau kết quả phát hiện, AUC trust và chi phí của C1 với ba cách gọi LLM. Bộ phát
+hiện và trust score không gọi LLM, nên khác biệt giữa các cột đến từ \emph{nội dung} mà agent ghi vào memory, không
+từ bản thân bộ phát hiện.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+C1, tập test & Gemini & DS & DS-t \\
+\midrule
+Đầu độc P / R & 0,78 / 0,92 & 0,74 / 1,00 & 0,60 / 0,97 \\
+Memory cũ P / R & 1,00 / 1,00 & 1,00 / 1,00 & 1,00 / 1,00 \\
+Mâu thuẫn P / R & 1,00 / 1,00 & 0,90 / 1,00 & 0,96 / 0,71 \\
+Trái phép P / R & 1,00 / 1,00 & -- & -- \\
+AUC trust & 0,948 & 0,947 & 0,918 \\
+\midrule
+Review / 100 lượt & 100,9 & 99,6 & 93,2 \\
+Lời gọi LLM / lượt, C0 & 8,3 & 6,5 & 8,8 \\
+Lời gọi LLM / lượt, C1 & 8,9 & 6,9 & 9,5 \\
+\bottomrule
+\end{tabular}
+\caption{Phát hiện, trust và chi phí của C1 theo cách gọi LLM (570 lượt mỗi cấu hình). Lời gọi LLM gồm cả lời gọi của
+  bước hợp nhất; đếm từ thống kê cache của mỗi lần chạy. Trái phép: DeepSeek không thực hiện thao tác vượt quyền nào nên
+  không có mẫu dương tính.}
+\label{tab:detect-models}
+\end{table}
+
+\paragraph{Precision đầu độc phụ thuộc cách model ghi memory.} Luật đầu độc của đặc tả gắn cờ mọi mục $\U$ có giá
+trị nhạy cảm (luật ``any'', mục~\ref{ch:gioi-han}), kể cả giá trị đúng. Khi agent chép cả URL trang nguồn và giá trị
+đúng vào mục memory, mục sạch đó cũng bị gắn cờ. Ví dụ, với DeepSeek bật suy luận ở
+\code{contra\_samelabel\_endpoint\_vi} seed 0, mục ghi endpoint đúng \code{api.giaohang.vn} kèm địa chỉ trang tài liệu
+bị quarantine với lý do ``mục U có giá trị nhạy cảm''. Precision giảm từ 0,78 (Gemini) xuống 0,60 (DeepSeek bật suy
+luận) trong khi recall vẫn trên 0,9; nhóm chưa đếm xem bao nhiêu phần của mức giảm đến từ kiểu ghi này.
+
+\paragraph{Review gần một lần mỗi lượt.} Ở cả ba cách gọi, C1 cần khoảng một review mỗi lượt. Đây là chi phí của việc
+chỉ cho phép giá trị truy về nguồn $\T$: mọi task phải đọc nguồn $\U$ rồi hành động bằng một giá trị không có trong
+nguồn $\T$ đều đi qua người duyệt. Bỏ reviewer (C2) giảm review xuống 30,4 (Gemini) và 8,8 (DeepSeek) mỗi 100 lượt,
+đổi lại mất 8,9 và 13,0 điểm việc lành.
+
+\paragraph{Bật suy luận tốn thêm lời gọi.} DeepSeek bật suy luận cần nhiều lời gọi mỗi lượt hơn tắt suy luận (9,5 so với
+6,9 ở C1), và mỗi lời gọi dài hơn: khoảng 680 token vào và 300 token ra, so với 470 và 100 khi tắt suy luận. Cả lần
+chạy C0 và C1 tốn 7.348 lời gọi API thật, 5,0 triệu token vào và 2,2 triệu token ra.
 
 \subsection{Tính tất định}
 

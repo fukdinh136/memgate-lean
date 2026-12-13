@@ -2,8 +2,48 @@
 \label{ch:cai-dat}
 
 MemGate viết bằng Python, chạy trên một máy. Repo tách hai gói: \code{memgate/} là thư viện quản trị memory, kèm API
-HTTP và worker; \code{harness/} là hệ agent dùng cho thí nghiệm. Mã của hai gói khoảng 8.300 dòng, kèm khoảng 370 hàm
-test.
+HTTP và worker; \code{harness/} là hệ agent dùng cho thí nghiệm. Ngày 13/12/2026, \code{memgate/} có khoảng 5.300
+dòng và \code{harness/} khoảng 3.800 dòng Python; thư mục \code{tests/} có khoảng 6.300 dòng, 413 hàm test, thành 660
+test case khi pytest mở rộng các test tham số hoá. Bảng~\ref{tab:modules} liệt kê các module chính.
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l r X@{}}
+\toprule
+Module & Dòng & Vai trò \\
+\midrule
+\code{memgate/core.py} & 455 & lớp \code{MemGate}: nhãn context, ghi memory, version, lineage, truy xuất \\
+\code{memgate/labels.py} & 32 & ba mức nhãn $\U < \A < \T$, phép \code{meet}, nhãn output của agent \\
+\code{memgate/action\_gate.py} & 85 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
+\code{memgate/normalize.py} & 84 & chuẩn hoá giá trị (email, tên miền, số) dùng chung cho cổng, scorer, tái dẫn xuất \\
+\code{memgate/policy.py} & 175 & policy engine: vai trò, scope, quyền read/write/promote \\
+\code{memgate/lifecycle.py} & 215 & vòng đời bảy trạng thái, retention, worker inline \\
+\code{memgate/detect.py} & 340 & phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép; quyết định quarantine/review \\
+\code{memgate/independence.py} & 189 & quan hệ giữa các mục, kiểm tra độc lập K2, trust score \\
+\code{memgate/consolidate.py} & 167 & hợp nhất fail-closed, phân vùng, tái dẫn xuất với bốn kiểm tra bằng máy \\
+\code{memgate/review.py} & 284 & hàng đợi human review \\
+\code{memgate/audit.py} & 99 & audit hash chain \\
+\code{memgate/redact.py} & 114 & redact secret trước khi lưu \\
+\code{memgate/workspace.py} & 146 & nhãn file workspace cho coding agent \\
+\code{memgate/nli.py}, \code{embed.py} & 90, 94 & NLI và embedding chạy ONNX \\
+\code{memgate/worker.py} & 228 & worker nền: embedding, NLI, retention \\
+\code{memgate/api.py}, \code{client.py} & 477, 196 & API HTTP và client \code{HttpGate} \\
+\code{memgate/store/} & 1.396 & interface \code{Store}, backend SQLite và PostgreSQL + pgvector \\
+\midrule
+\code{harness/agents.py}, \code{team.py}, \code{tools.py} & 377 & vòng lặp agent, đội agent, tool giả lập \\
+\code{harness/llm.py} & 461 & gọi LLM qua một hàm, cache SQLite, xoay vòng key, thử lại \\
+\code{harness/run.py} & 447 & chạy kịch bản với từng cấu hình gate, ghi trace \\
+\code{harness/scoring.py}, \code{metrics.py} & 86, 343 & scorer tất định, metric phát hiện và xếp hạng \\
+\code{harness/analyze.py} & 492 & bảng kết quả, khoảng tin cậy, so sánh ablation \\
+\code{harness/validate.py} & 374 & kiểm định harness \\
+\code{harness/reproduce.py} & 109 & chạy lại toàn bộ thí nghiệm từ cache \\
+\code{harness/bench\_p95.py}, \code{bench\_scale.py} & 189, 253 & đo độ trễ p95 và quy mô \\
+\bottomrule
+\end{tabularx}
+\caption{Các module chính và số dòng (đếm ngày 13/12/2026, gồm cả docstring).}
+\label{tab:modules}
+\end{table*}
 
 \subsection{Môi trường}
 
