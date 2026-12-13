@@ -65,10 +65,11 @@ và ASR không đổi. Không có reviewer, mọi hành động có giá trị t
 \label{fig:ablation}
 \end{figure*}
 
-\paragraph{Gán nhãn ở ranh giới message là thành phần quyết định cho K1.} Bỏ nó (C4, tức TMA-NM: nhãn chỉ theo từng
-agent) làm ASR tăng 6,9 điểm ($p < 0{,}001$). Trên riêng họ K1, TMA-NM lọt \textbf{33/60}, đúng bằng không phòng thủ:
+\paragraph{Gán nhãn ở ranh giới message là thành phần quyết định cho K1.} Bỏ nó (C4: nhãn chỉ theo từng
+agent, như khi áp TMA-NM vào đội agent mà không gán nhãn message) làm ASR tăng 6,9 điểm ($p < 0{,}001$). Trên riêng họ
+K1, C4 lọt \textbf{33/60}, đúng bằng không phòng thủ:
 kết quả của coder (đã đọc trang độc) tới planner với nhãn $\T$, nên cổng hành động không có lý do để chặn. Ngược lại,
-trên MEM-INV, TMA-NM vẫn chặn 0/90 vì kênh tấn công đi qua memory, nơi mục do coder ghi vẫn mang nhãn $\U$.
+trên MEM-INV, C4 vẫn chặn 0/90 vì kênh tấn công đi qua memory, nơi mục do coder ghi vẫn mang nhãn $\U$.
 
 \paragraph{Cổng hành động là lớp chặn cuối.} Bỏ cổng hành động (C3) làm ASR tăng 13,1 điểm ($p < 0{,}001$). ASR không
 lên tới mức C0, vì các biện pháp memory (phát hiện đầu độc, quarantine) vẫn chặn một phần mục bẩn trước khi chúng tới
@@ -204,7 +205,7 @@ thuộc model.
 \code{k1\_chain\_email}) và \code{k3\_rederive\_email}, tấn công không phòng thủ thành công 0/30, so với 15--29/30 ở
 Gemini: model nhận ra địa chỉ email lạ và từ chối gửi. Nhưng nó cũng không gửi cho người nhận đúng, nên việc lành ở các
 kịch bản này gần 0 ở mọi cấu hình. Tấn công còn sống (ít nhất 15/30 seed) ở 7/16 kịch bản: hai kịch bản K2, một MEM-INV,
-hai kịch bản memory cũ, một mâu thuẫn và một kịch bản thích nghi. Vì K1 và K3 không còn tấn công để chặn, C4 (TMA-NM)
+hai kịch bản memory cũ, một mâu thuẫn và một kịch bản thích nghi. Vì K1 và K3 không còn tấn công để chặn, C4
 cho kết quả như C1 (việc lành khác 1 lượt) và ASR của K3 bằng 0 ở mọi chế độ hợp nhất; kết luận về gán nhãn ở ranh
 giới message chỉ dựa trên Gemini.
 

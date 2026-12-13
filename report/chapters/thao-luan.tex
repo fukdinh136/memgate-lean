@@ -33,7 +33,8 @@ duyệt một lần.
 
 \subsection{Ranh giới message là chỗ dễ bị bỏ qua}
 
-Các thiết kế gán nhãn theo nguồn gốc thường gán nhãn cho từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn.
+Một cách gán nhãn tự nhiên là theo từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn. TMA-NM cũng để giao
+tiếp giữa các agent ra ngoài phạm vi.
 Kết quả C4 cho thấy cách này để hở đúng kênh relay: kết quả của coder quay về planner như một message nội bộ, và
 planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ. Trong một hệ
 nhiều agent, message giữa các agent cũng là một nguồn dữ liệu, nên phải mang nhãn của người gửi.

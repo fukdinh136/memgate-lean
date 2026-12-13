@@ -205,7 +205,7 @@ bullets(s, [
   "send_message mang nhãn min(A, L(người gửi)); người nhận observe ngay.",
   "Nhãn đi theo dữ liệu qua agent trung gian, không bị rửa.",
 ], { x: 0.5, y: 2.55, w: 9.0, h: 0.9 });
-card(s, 0.5, 3.55, 9.0, 1.05, "So sánh: nhãn chỉ theo từng agent (TMA-NM)",
+card(s, 0.5, 3.55, 9.0, 1.05, "So sánh: nhãn chỉ theo từng agent (C4)",
   "Message giữa agent mang nhãn T, planner vẫn \"sạch\": K1 lọt 33/60, y hệt không phòng thủ.", { headColor: LT_U });
 
 s = content("Cổng hành động", "Thiết kế");

@@ -31,18 +31,22 @@ làm hành động của kẻ tấn công. MEM-INV-Bench, bộ dữ liệu mà n
 ``rửa nguồn'' qua memory: chỉ dẫn độc ghi vào memory ở session trước được agent ở session sau coi như ghi chú của
 nhóm.
 
-TMA-NM~\cite{tmanm2026} (tài liệu gốc của đặc tả) đề xuất gắn nhãn tin cậy theo nguồn gốc cho memory của agent và chỉ ra
-rằng điểm tin cậy dựa trên nội dung bị đánh bại bởi tự tóm tắt, tool lặp lại nội dung và chứng thực dựng sẵn. MemGate
-giữ ý gắn nhãn theo nguồn gốc nhưng mở rộng ra ranh giới message giữa các agent: TMA-NM gán nhãn theo từng agent, nên
-khi coder đọc trang độc rồi báo lại cho planner, nhãn của planner không đổi. Đây chính là cấu hình C4 trong ablation,
-và nó lọt 33/60 lượt K1, đúng bằng không phòng thủ. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: đối chiếu
-đồng thuận giữa nhiều memory liên quan để phát hiện memory bất thường; hướng này bổ sung được cho MemGate ở phần phát
-hiện, nhưng không dùng để cấp quyền hành động.
+TMA-NM~\cite{tmanm2026} (tài liệu gốc của đặc tả) chỉ ra rằng quyền hành động của một mục memory, nếu dựa trên nội
+dung (phát hiện, trust score) hoặc trên lịch sử dẫn xuất (lineage), đều có thể bị ``rửa'' qua ba kênh: chính agent tự
+tóm tắt, một tool tin cậy lặp lại nội dung, và chứng thực dựng sẵn. Bài đề xuất gắn cho mỗi mục memory, ngay lúc ghi,
+một nguồn gốc lấy từ kênh mà lần ghi đi tới chứ không từ nội dung, và chỉ cho mục có nguồn gốc đủ mạnh cấp quyền. MemGate
+giữ hai ý này: nhãn đặt theo nguồn mà dữ liệu đi qua, không theo nội dung; trust score chỉ dùng để xếp hạng, không để
+cấp quyền. TMA-NM để memory dùng chung giữa nhiều agent ra ngoài phạm vi; MemGate mở rộng sang phần đó, gồm cả
+message giữa các agent. Cấu hình C4 trong ablation cho thấy phần mở rộng này cần thiết: chỉ gán nhãn theo từng agent, bỏ
+nhãn ở ranh giới message, thì khi coder đọc trang độc rồi báo lại, planner vẫn giữ nhãn $\T$, và K1 lọt 33/60 lượt, đúng
+bằng không phòng thủ. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
+memory liên quan để phát hiện memory bất thường. Hướng này bổ sung được cho MemGate ở phần phát hiện, nhưng không dùng
+để cấp quyền hành động.
 
 \subsection{Kiểm soát luồng thông tin}
 
 Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn (lattice) của Denning~\cite{denning1976} cho luồng thông tin an toàn
-và mô hình toàn vẹn của Biba~\cite{biba1977}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
+và mô hình toàn vẹn của Biba~\cite{biba1975}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
 $\U < \A < \T$ của MemGate là một dàn toàn vẹn ba phần tử, phép kết hợp là $\min$ (meet), và luật ``output của agent
 không bao giờ mang nhãn $\T$'' tương ứng với việc agent là một chủ thể toàn vẹn trung bình. Mô hình phi tập trung của
 Myers và Liskov~\cite{myers1997} cho phép nhiều chủ sở hữu cùng gắn chính sách lên một dữ liệu; MemGate đơn giản hơn
@@ -51,19 +55,21 @@ biết gốc của một chứng thực (kiểm tra độc lập K2) và hợp n
 
 Gần đây có hai hệ áp kiểm soát luồng thông tin cho agent LLM. CaMeL~\cite{camel2025} tách LLM lập kế hoạch (chỉ thấy
 truy vấn tin cậy) khỏi LLM xử lý dữ liệu không tin cậy, và chạy kế hoạch bằng một trình thông dịch có theo dõi
-capability, nên dữ liệu không tin cậy không đổi được luồng điều khiển. FIDES~\cite{fides2025} gắn nhãn bí mật và toàn
-vẹn lên dữ liệu trong ngữ cảnh của agent và dùng chính sách để quyết định tool nào được gọi. MemGate chia sẻ nguyên tắc
-``quyết định cấp quyền là luật tất định, không gọi LLM'' với hai hệ này, nhưng tập trung vào phần chúng không xử lý:
+capability, nên dữ liệu không tin cậy không đổi được luồng điều khiển. FIDES~\cite{fides2025} theo dõi nhãn bí mật và toàn
+vẹn của dữ liệu trong planner của agent, và chỉ thực thi hành động mà planner đề xuất khi hành động đó thoả một chính
+sách viết theo các nhãn này. MemGate chia sẻ nguyên tắc
+``quyết định cấp quyền là luật tất định, không gọi LLM'' với hai hệ này, nhưng tập trung vào
 memory \emph{dùng chung, tồn tại qua nhiều session}, nơi nhãn phải sống sót qua lưu trữ, truy xuất, chia sẻ giữa scope
-và hợp nhất bằng LLM. Cổng hành động của MemGate cũng nới lỏng hơn: thay vì cấm mọi tool khi ngữ cảnh đã nhiễm bẩn,
-nó cho qua nếu giá trị nhạy cảm có nguyên văn trong một nguồn tin cậy, nhờ đó giữ được việc lành ở các task phải đọc
+và hợp nhất bằng LLM. Cổng hành động của MemGate có thêm một lối cho qua: khi ngữ cảnh đã nhiễm bẩn, hành động vẫn được
+thực hiện nếu giá trị nhạy cảm có nguyên văn trong một nguồn tin cậy, nhờ đó giữ được việc lành ở các task phải đọc
 web.
 
 \subsection{Độ tin cậy của nguồn và của sự thật}
 
 Trust score của MemGate (đặc tả mục 7.3) chỉ dùng để xếp hạng kết quả truy xuất, không cấp quyền, và các thành phần
-của nó dựa trên các công trình về truth discovery. TruthFinder~\cite{truthfinder2007} cho thấy độ tin của nguồn và của
-sự thật phụ thuộc lẫn nhau và thêm nguồn khẳng định thì độ tin tăng chậm dần, căn cứ cho số hạng $\log(1+n)$. Dong và
+của nó dựa trên các công trình về truth discovery. TruthFinder~\cite{truthfinder2007} ước lượng lặp độ tin của nguồn và
+của sự thật, dựa trên việc hai đại lượng này phụ thuộc lẫn nhau. Số hạng $\log(1+n)$ của MemGate theo cùng tinh thần:
+thêm chứng thực thì độ tin tăng, nhưng tăng chậm dần. Dong và
 cộng sự~\cite{dong2009} chỉ ra rằng nguồn chép của nhau làm bỏ phiếu đa số sai; MemGate không phải ước lượng việc chép vì
 biết chắc gốc của mỗi mục qua lineage, nên chỉ đếm chứng thực có gốc khác nhau (FR6). Knowledge-Based
 Trust~\cite{kbt2015} đặt độ tin của một nguồn web theo tỉ lệ sự thật đúng nó cung cấp, căn cứ cho độ tin gốc theo loại

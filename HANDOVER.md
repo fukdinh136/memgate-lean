@@ -146,6 +146,11 @@ hành động (cổng chỉ xét nguồn T).
 - **13/12 (DeepSeek bật suy luận):** `configs/deepseek_think.yaml`, chạy C0, C1 tập test (`runs/deepseek_think`,
   7.348 lời gọi). C1 ASR 0/480; C0 ASR 10,2% (tắt suy luận 44,2%), việc lành C0 78,6% / C1 83,2%; mâu thuẫn C1 recall
   0,705: model bật suy luận ghi lời đầu độc dạng thuật lại ("bài viết nói X") nên NLI không thấy mâu thuẫn. Đã đưa vào báo cáo (bảng `tab:ds-think`, mục Giới hạn); slide 18 "DeepSeek bật suy luận" và thẻ "Câu thuật lại" ở slide Giới hạn. Chi tiết `notes/deepseek_think.md`.
+- **13/12 (đối chiếu tài liệu tham khảo):** 16 mục đối chiếu với arXiv, Crossref, AIS eLibrary; bổ sung tác giả, trang.
+  TMA-NM (arXiv 2606.24322, Y. Louck) gắn nguồn gốc cho **từng mục memory lúc ghi**, không phải theo từng agent, và để
+  giao tiếp/memory giữa nhiều agent ngoài phạm vi. Vì vậy C4 giờ gọi là "nhãn chỉ theo từng agent, như áp TMA-NM vào
+  đội agent", không còn "C4 = TMA-NM". `docs/` vẫn ghi "TMA-NM từng agent", chưa sửa. Biba: MTR-3153 ghi 1975 theo
+  Wikipedia (bản scan không đọc được); Beta reputation: AIS ghi Ismail đứng trước Jøsang (chưa mở được PDF).
 - **13/12 (báo cáo ≥ 20 trang):** `report/main.pdf` 21 trang (trang 21 vài dòng). Thêm mục Công trình liên quan
   (`chapters/lien-quan.tex`, 16 tài liệu tham khảo; TMA-NM và A-MemGuard lấy từ đặc tả, chưa đọc toàn văn), danh mục
   16 kịch bản test, bảng module, kết quả theo từng kịch bản (`tables/per_scenario*.tex`, sinh bằng
