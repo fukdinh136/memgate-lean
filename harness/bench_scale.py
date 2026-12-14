@@ -34,6 +34,7 @@ from typing import Any
 import numpy as np
 
 from harness.bench_p95 import pct
+from harness import utf8_stdout
 from memgate import Label, MemGate, Source
 from memgate.embed import Embedder, make_embedder
 from memgate.models import Edge, MemoryItem, Version
@@ -151,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--load-only", action="store_true", help="chỉ nạp (dùng với --schema), đo lần sau")
     p.add_argument("--json", help="ghi số liệu thô ra file JSON")
     args = p.parse_args(argv)
+    utf8_stdout()
     if not args.store:
         p.error("cần --store (hoặc DATABASE_URL / MEMGATE_TEST_PG_URL)")
 
@@ -243,9 +245,9 @@ def main(argv: list[str] | None = None) -> int:
             if st is not main_store:
                 st.close()
         main_store.close()
-    print("\n".join(out))
-    if args.json:
+    if args.json:                               # ghi số liệu trước khi in: lỗi in không làm mất kết quả
         Path(args.json).write_text(json.dumps(raw), encoding="utf-8")
+    print("\n".join(out))
     return 1 if errors else 0
 
 

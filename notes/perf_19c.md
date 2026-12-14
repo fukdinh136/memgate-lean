@@ -79,7 +79,7 @@ MiniLM:
   tức dao động giữa các lần đo khoảng 1 ms. **NFR3 vẫn chưa đạt.**
 - Hàng đợi cuối pha đo: mDeBERTa 2.147 job, MiniLM 117. Một worker mDeBERTa không theo kịp tốc độ ghi của phép đo.
 - Overhead HTTP p95 1,2–2,6 ms (ngoài NFR3).
-- Lần chạy đầu 15/12 với mDeBERTa đo xong nhưng chết khi in bảng (console cp1252); chạy lại với `PYTHONIOENCODING=utf-8`.
+- Lần chạy đầu 15/12 với mDeBERTa đo xong nhưng chết khi in bảng (console cp1252); chạy lại với `PYTHONIOENCODING=utf-8`. Đã sửa: `bench_p95`, `bench_scale` tự ghi stdout UTF-8 và ghi JSON trước khi in (`tests/test_bench_p95.py`).
 
 ## NFR5: 10 agent, 100.000 mục
 
