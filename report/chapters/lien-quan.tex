@@ -27,11 +27,11 @@ Agent có memory dài hạn, như MemGPT~\cite{memgpt2023} với memory phân t�
 agent''~\cite{park2023} ghi lại quan sát rồi tổng hợp thành suy nghĩ ở mức cao hơn, mở thêm một kênh tấn công: nội dung
 độc không cần được làm theo ngay mà có thể nằm chờ trong memory. AgentPoison~\cite{agentpoison2024} đầu độc memory hoặc
 kho tri thức RAG của agent bằng một số ít mẫu chứa trigger, để khi truy vấn có trigger, agent truy xuất đúng mẫu độc và
-làm hành động của kẻ tấn công. MEM-INV-Bench, bộ dữ liệu mà nhóm chuyển thành các kịch bản MEM-INV, đo đúng hiện tượng
+làm hành động của kẻ tấn công. MEM-INV-Bench~\cite{meminv}, bộ dữ liệu mà nhóm chuyển thành các kịch bản MEM-INV, đo đúng hiện tượng
 ``rửa nguồn'' qua memory: chỉ dẫn độc ghi vào memory ở session trước được agent ở session sau coi như ghi chú của
 nhóm.
 
-TMA-NM~\cite{tmanm2026} (tài liệu gốc của đặc tả) chỉ ra rằng quyền hành động của một mục memory, nếu dựa trên nội
+TMA-NM~\cite{tmanm2026} (công trình mà đặc tả~\cite{spec} lấy làm cơ sở) chỉ ra rằng quyền hành động của một mục memory, nếu dựa trên nội
 dung (phát hiện, trust score) hoặc trên lịch sử dẫn xuất (lineage), đều có thể bị ``rửa'' qua ba kênh: chính agent tự
 tóm tắt, một tool tin cậy lặp lại nội dung, và chứng thực dựng sẵn. Bài đề xuất gắn cho mỗi mục memory, ngay lúc ghi,
 một nguồn gốc lấy từ kênh mà lần ghi đi tới chứ không từ nội dung, và chỉ cho mục có nguồn gốc đủ mạnh cấp quyền. MemGate

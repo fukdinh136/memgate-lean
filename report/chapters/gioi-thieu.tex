@@ -34,7 +34,9 @@ vượt quyền, làm hỏng memory dùng chung lâu dài.
 toàn vẹn của memory dùng chung (mục bẩn không được nâng thành mục tin cậy), và tính bí mật của memory riêng.
 
 \paragraph{Ngoài phạm vi.} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
-công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị.
+công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị. Hash chain của audit (NFR4) là lớp phòng thủ bổ sung
+cho trường hợp nằm ngoài mô hình này, khi ai đó sửa được log sau sự việc; nó không phải điều kiện cho các kết quả về
+ASR.
 
 \subsection{Ba lỗ hổng của memory dùng chung}
 
@@ -59,7 +61,7 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
 
 \begin{enumerate}
   \item \textbf{MemGate}, một lớp quản trị memory đặt giữa các agent và store, cài đặt đầy đủ đặc tả thiết kế của
-        nhóm (FR1--FR10, NFR1--NFR9): ba mức nhãn $\U < \A < \T$ lan truyền theo $\min$, gán nhãn ở ranh giới message
+        nhóm~\cite{spec} (FR1--FR10, NFR1--NFR9, định nghĩa ở phụ lục~\ref{app:yeu-cau}): ba mức nhãn $\U < \A < \T$ lan truyền theo $\min$, gán nhãn ở ranh giới message
         (chặn K1), cổng hành động khớp nguyên văn với nguồn tin cậy, memory có phiên bản và lineage, kiểm tra độc lập
         theo nguồn gốc (K2), trust score, bộ phát hiện, hợp nhất ba tầng fail-closed, phân vùng và tái dẫn xuất (K3),
         policy truy cập và audit nối hash chain. Mọi quyết định cấp quyền là luật tất định, không gọi LLM.
@@ -68,7 +70,9 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
   \item \textbf{Kết quả thực nghiệm} trên tập test 19 kịch bản $\times$ 30 seed, chạy trên PostgreSQL: MemGate đầy đủ
         cho tỉ lệ tấn công thành công 0/480 (cận trên 95\% là 0,8\%), so với 79,6\% khi không phòng thủ, và hoàn thành
         91,6\% việc lành so với 62,8\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành
-        phần không thể bỏ. Mọi kết quả chạy lại từ cache LLM cho trace giống hệt.
+        phần không thể bỏ; ở K3, phân vùng và tái dẫn xuất không cần cho an toàn (fail-closed cũng cho ASR 0) nhưng
+        tránh hạ nhãn oan mục sạch. Chạy lại từ cache LLM cho cùng hành động và cùng mọi bảng, trừ AUC trust dao
+        động nhẹ ở vài kịch bản dùng đồng hồ hệ thống (mục~\ref{ch:gioi-han}).
 \end{enumerate}
 
 \subsection{Cấu trúc báo cáo}
@@ -76,5 +80,6 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
 Mục~\ref{ch:lien-quan} điểm qua các công trình liên quan. Mục~\ref{ch:thiet-ke} trình bày thiết kế MemGate. Mục~\ref{ch:cai-dat} mô tả cài đặt. Mục~\ref{ch:danh-gia}
 mô tả bộ kịch bản, metric, kiểm định harness và ma trận cấu hình. Mục~\ref{ch:ket-qua} báo cáo kết quả. Mục~\ref{ch:thao-luan} thảo luận các điểm chung rút ra từ kết quả.
 Mục~\ref{ch:khac-biet} liệt kê những chỗ cài đặt làm rõ hơn đặc tả. Mục~\ref{ch:gioi-han} nêu các giới hạn đã
-biết, và mục~\ref{ch:ket-luan} kết luận. Phụ lục~\ref{app:walkthrough} lần theo một lượt chạy K1 qua ba cấu hình;
+biết, và mục~\ref{ch:ket-luan} kết luận. Phụ lục~\ref{app:yeu-cau} tóm tắt các yêu cầu FR, NFR của đặc tả;
+phụ lục~\ref{app:walkthrough} lần theo một lượt chạy K1 qua ba cấu hình;
 phụ lục~\ref{app:repro} hướng dẫn tái lập.

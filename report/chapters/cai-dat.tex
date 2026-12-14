@@ -93,7 +93,9 @@ trả rỗng mà không đọc context, nên nhãn của người đọc không 
 active; cách mới giữ chi phí mỗi lần truy xuất theo số mục mới, không theo kích thước store.
 
 \paragraph{Đồng hồ.} TTL, retention, quarantine 30 ngày và tuổi $t$ của trust score đều nhận một đối tượng
-\code{Clock} truyền vào. Test và thí nghiệm dùng đồng hồ giả lập, nên chạy lại cho kết quả giống hệt.
+\code{Clock} truyền vào. Test và các kịch bản có khai báo đồng hồ (K2, memory cũ, mâu thuẫn, trái phép, thích nghi)
+dùng đồng hồ giả lập; các kịch bản K1, K3 và MEM-INV dùng đồng hồ hệ thống, nên tuổi của mục, và qua đó AUC trust, lệch nhẹ giữa các lần chạy
+(mục~\ref{ch:gioi-han}). Hành động và quyết định của cổng không phụ thuộc tuổi đo bằng giây nên không đổi.
 
 \subsection{Worker}
 

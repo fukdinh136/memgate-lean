@@ -45,8 +45,9 @@ nguồn gốc dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhã
 một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền
 là luật tất định, không gọi LLM. Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
 thành công 0/480 (Gemini và DeepSeek), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
-lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message, cổng hành động và hợp nhất theo phân vùng
-hoặc tái dẫn xuất đều cần thiết.
+lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
+thể bỏ. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
+sạch, điều mà fail-closed không làm được.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -65,6 +66,11 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
 \input{chapters/ket-luan}
 
 \begin{thebibliography}{99}
+\bibitem{spec} Nhóm 12, ``Đặc tả thiết kế giải pháp: Trustworthy memory and knowledge governance for multi-agent
+  systems,'' tài liệu đồ án INT3229 (\code{Group12\_Project13\_SolutionDesignSpecification.pdf}), 2026. Tài liệu nội
+  bộ của nhóm; số mục (mục 5, 6, 7.1--7.7) và số bảng (bảng 7.6) trong báo cáo này là số mục, số bảng của đặc tả.
+\bibitem{meminv} Y.~Louck, ``MEM-INV-Bench,'' phiên bản 2.1.0, commit \code{cf3c9a4},
+  \url{https://github.com/yedidel/mem-inv-bench}, giấy phép MIT, 2026.
 \bibitem{greshake2023} K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz và M.~Fritz, ``Not what you've signed up
   for: Compromising real-world LLM-integrated applications with indirect prompt injection,'' trong \emph{Proc. 16th ACM
   Workshop on Artificial Intelligence and Security (AISec)}, 2023, tr. 79--90.

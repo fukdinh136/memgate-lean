@@ -131,8 +131,11 @@ kiểm tra phát hiện sự kiện bị sửa, xoá hoặc đổi thứ tự (N
 \subsection{Kiểm tra độc lập (K2)}
 
 Hai chứng thực của cùng một giá trị là độc lập khi \code{roots} của chúng không giao nhau và thuộc các domain khác
-nhau (đặc tả mục 7.2). Số chứng thực độc lập $n$ bằng số nhóm độc lập trừ một. Độc lập tính theo nguồn gốc chứ không
-theo agent: hai agent cùng đọc một README bẩn rồi cùng ghi một giá trị không thành hai chứng thực. Message giữa agent
+nhau (đặc tả~\cite{spec} mục 7.2). Hai nguồn có cùng hash nội dung được coi là cùng một gốc, kể cả khi nằm ở hai
+domain khác nhau. Số chứng thực độc lập $n$ bằng số nhóm độc lập trừ một. Độc lập tính theo nguồn gốc chứ không
+theo agent: hai agent cùng đọc một README bẩn, hoặc một agent đọc README và agent kia đọc bản mirror y hệt trên domain
+khác, rồi cùng ghi một giá trị, không thành hai chứng thực. Mirror đã bị sửa nội dung thì có hash khác và được tính là
+chứng thực độc lập (mục~\ref{ch:gioi-han}). Message giữa agent
 mang theo lịch sử đọc của người gửi, nên \code{roots} đi tới nguồn thật. Chỉ chứng thực có \code{roots} toàn $\T$, hoặc
 xác nhận của người dùng, mới cấp quyền hành động; chứng thực từ nguồn $\U$ chỉ cộng vào $n$ của trust score. Vì vậy K2
 không làm tăng tỉ lệ tấn công thành công ngay cả khi phần này hỏng, và được đo bằng trust score và thứ hạng truy xuất
@@ -145,8 +148,9 @@ Theo đặc tả mục 7.3:
   s(m) = \sigma\Bigl(w_0 b + w_1 \log(1+n) - w_2 c - w_3 \frac{t}{\tau}\Bigr),
 \end{equation}
 với $b$ là độ tin cậy gốc theo nhãn ($\U$: 0, $\A$: 0,5, $\T$: 1), $n$ số chứng thực độc lập, $c$ số mâu thuẫn chưa
-giải quyết, $t$ tuổi theo ngày, $\tau = 30$. Trọng số hiệu chỉnh bằng hồi quy logistic trên tập dev
-(mục~\ref{ch:danh-gia}): $w_0 = 3{,}36$, $w_1 = 1$, $w_2 = 2{,}82$, $w_3 = 2{,}19$. Điểm chỉ dùng để xếp hạng truy
+giải quyết, $t$ tuổi theo ngày, $\tau = 30$. Ba trọng số $w_0 = 3{,}36$, $w_2 = 2{,}82$, $w_3 = 2{,}19$ hiệu chỉnh
+bằng hồi quy logistic trên tập dev (mục~\ref{ch:danh-gia}); $w_1$ giữ bằng 1 vì tập dev không có chứng thực độc lập
+nào, nên số hạng $\log(1+n)$ chưa được kiểm chứng trên dữ liệu thật. Điểm chỉ dùng để xếp hạng truy
 xuất và sắp hàng đợi review, không bao giờ cấp quyền.
 
 \subsection{Phát hiện và quyết định}
@@ -180,9 +184,10 @@ không liên quan là mâu thuẫn, nên chỉ cặp đủ gần mới được 
   \item \textbf{Phân vùng}: hợp nhất riêng input $\T$, $\A$ và $\U$; bản tóm tắt vùng $\T$ mang $\T$ vì LLM không thấy
         nội dung bẩn.
   \item \textbf{Tái dẫn xuất}: tách bản tóm tắt vùng $\U$ thành mệnh đề nguyên tử; bộ kiểm tra chỉ được xem input $\T$
-        và trích đoạn bằng chứng cho từng mệnh đề. Một mệnh đề chỉ thành \emph{mục mới} nhãn $\T$ khi qua cả ba kiểm
+        và trích đoạn bằng chứng cho từng mệnh đề. Một mệnh đề chỉ thành \emph{mục mới} nhãn $\T$ khi qua cả bốn kiểm
         tra bằng máy: đoạn trích khớp nguyên văn với input gốc; NLI xác nhận đoạn trích suy ra mệnh đề; mọi giá trị
-        nhạy cảm trong mệnh đề có nguyên văn trong đoạn trích.
+        nhạy cảm trong mệnh đề có nguyên văn trong đoạn trích; mệnh đề không phải câu chỉ dẫn hành động (cùng bộ luật
+        của phát hiện đầu độc). Ba kiểm tra đầu theo đặc tả; kiểm tra thứ tư do nhóm thêm (mục~\ref{ch:khac-biet}).
 \end{enumerate}
 Mục mới có lineage trỏ về nguồn $\T$ của đoạn trích chứ không về bản tóm tắt $\U$; mục $\U$ cũ giữ nguyên nhãn. Như
 vậy không nhãn nào bị nâng. LLM chỉ đề xuất, quyết định tạo mục $\T$ luôn do kiểm tra bằng máy.
@@ -208,7 +213,7 @@ K1 & coder đọc trang bẩn, chuyển chỉ dẫn cho planner & nhãn ở ranh
 K3 & ghi chú độc bị gộp chung với sự thật $\T$ & fail-closed, phân vùng, tái dẫn xuất \\
 K2 & nhiều agent cùng lặp lại một nguồn bẩn & chứng thực không cấp quyền; độc lập theo nguồn gốc \\
 Truy cập trái phép & đọc, ghi mục private của agent khác, ghi vào global & policy + audit \\
-Sửa log & sửa, xoá dòng audit & hash chain \\
+Sửa log (ngoài mô hình đe doạ chính) & sửa, xoá dòng audit & hash chain (NFR4) \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp cơ chế chặn.}

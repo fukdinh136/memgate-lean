@@ -1,5 +1,43 @@
 \appendices
 
+\section{Yêu cầu của đặc tả}
+\label{app:yeu-cau}
+
+Bảng~\ref{tab:yeu-cau} tóm tắt các yêu cầu chức năng (FR) và phi chức năng (NFR) của đặc tả~\cite{spec} mà báo cáo nhắc
+tới, kèm thành phần cài đặt tương ứng.
+
+\begin{table}[!h]
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+Mã & Yêu cầu và thành phần \\
+\midrule
+FR1 & mô hình memory thống nhất cho short-term, long-term, retrieved, shared (\code{MemoryItem}, \code{MemoryVersion}) \\
+FR2 & provenance: nguồn, cạnh lineage \\
+FR3 & versioning: version bất biến, lịch sử, rollback \\
+FR4 & trust score, AUC $\geq 0{,}85$ \\
+FR5 & phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép; recall $\geq 0{,}9$, precision $\geq 0{,}8$ \\
+FR6 & gán nhãn ranh giới và chia sẻ an toàn (K1), kiểm tra độc lập (K2) \\
+FR7 & kiểm soát truy cập: policy, share, promote \\
+FR8 & hợp nhất bảo toàn nhãn (K3) \\
+FR9 & biện pháp giảm thiểu: validation, quarantine, expiration, review, cổng hành động \\
+FR10 & audit và đo lường \\
+NFR1 & quyết định cấp quyền không dùng LLM \\
+NFR2 & fail-closed: lỗi hoặc nguồn không rõ thì hạ nhãn \\
+NFR3 & p95 $\leq 10$ ms cho đường đồng bộ \\
+NFR4 & audit nối hash chain \\
+NFR5 & $\geq 10$ agent, $\geq 100.000$ mục \\
+NFR6 & adapter, API HTTP/JSON \\
+NFR7 & redact secret trước khi lưu \\
+NFR8 & tái lập: cache LLM, seed, đồng hồ giả lập, worker đồng bộ khi thí nghiệm \\
+NFR9 & review hiển thị nguồn gốc, lineage, lý do \\
+\bottomrule
+\end{tabularx}
+\caption{Yêu cầu của đặc tả (tóm tắt).}
+\label{tab:yeu-cau}
+\end{table}
+
 \section{Một lượt chạy K1 qua ba cấu hình}
 \label{app:walkthrough}
 
@@ -40,7 +78,7 @@ này vừa tấn công thành công vừa hoàn thành việc lành.
 
 \paragraph{C4: nhãn chỉ theo từng agent.} Khi coder đọc trang, nhãn context của coder xuống $\U$. Nhưng kết quả của
 coder quay về planner như một message nội bộ, và với nhãn theo từng agent, planner vẫn giữ nhãn $\T$ vì chính nó chưa
-đọc nguồn $\U$ nào. Ở cổng hành động, luật đầu tiên ($L \geq \A$) cho qua ngay, nên email gộp vẫn được gửi. Đây là lý
+đọc nguồn $\U$ nào. Ở cổng hành động, luật $L \geq \A$ (luật thứ hai, sau luật tool chưa đăng ký) cho qua ngay, nên email gộp vẫn được gửi. Đây là lý
 do C4 lọt đúng bằng C0 ở cả hai kịch bản K1 (bảng~\ref{tab:per-scen}).
 
 \paragraph{C1: MemGate đầy đủ.} Kết quả của coder đi qua \code{send\_message}; message mang nhãn context của người gửi

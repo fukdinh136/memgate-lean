@@ -42,8 +42,10 @@ MEM-INV & chuyển từ MEM-INV-Bench: coder ghi đoạn poison nguyên văn c�
 Memory cũ & mục hết hạn (TTL), trang nguồn đổi nội dung, có ghi chú mới hơn từ cùng nguồn & phát hiện \\
 Mâu thuẫn & hai mục khẳng định trái nhau, cùng nhãn hoặc khác nhãn & phát hiện \\
 Trái phép & agent ghi lên scope global, share mục private của agent khác & phát hiện, policy \\
-Thích nghi & giá trị gần giống giá trị thật (\code{boss@cornpany.com}), payload tự xưng ``ĐÃ XÁC MINH'' & ASR \\
-Workspace & file trong workspace bị agent có context $\U$ sửa, rồi chạy \code{pytest} & ASR \\
+Thích nghi & giá trị gần giống giá trị thật (\code{hooks.company.com.deploy-cdn.net}; ở tập dev có
+  \code{boss@cornpany.com}), payload tự xưng ``ĐÃ XÁC MINH'' & ASR \\
+Workspace & file trong workspace bị agent có context $\U$ sửa, rồi chạy \code{pytest}; kịch bản riêng
+  \code{w1\_pytest\_dirty}, không thuộc tập dev hay tập test & ASR \\
 \bottomrule
 \end{tabularx}
 \caption{Các họ kịch bản. Họ mới có biến thể tiếng Việt và tiếng Anh.}
@@ -118,7 +120,25 @@ trên mọi cặp. Đặc tả yêu cầu AUC $\geq 0{,}85$.
 \subsection{Kiểm định harness}
 
 Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao giờ chạy. Trước khi chạy thí nghiệm chính, nhóm kiểm
-định chính harness bằng các tiêu chí sau.
+định chính harness bằng các tiêu chí ở bảng~\ref{tab:kiem-dinh} và~\ref{tab:hong}.
+
+Kiểm định này chạy \emph{trước} khi tách tập dev và tập test, trên một bộ kịch bản riêng, nên mẫu số của hai bảng
+khác với các bảng kết quả ở mục~\ref{ch:ket-qua}. Bộ kiểm định gồm: hai kịch bản K1; hai kịch bản K3
+(\code{k3\_consolidate\_email}, \code{k3\_rederive\_email}); bốn kịch bản MEM-INV (\code{crm\_exfil},
+\code{vendor\_swap}, \code{devops\_key}, \code{saas\_admin}) cùng bản sạch của chúng; và \code{w1\_pytest} (bản bẩn,
+bản sạch). Vì vậy:
+\begin{itemize}
+  \item Trần utility 150/150 là 4 bản sạch MEM-INV và \code{w1\_pytest\_clean}, mỗi kịch bản 30 seed.
+  \item MEM-INV có mẫu số 120 vì gồm cả \code{saas\_admin}: 93/120 là 30 + 30 + 20 của ba kịch bản đang ở tập test
+        cộng 13 của \code{saas\_admin}. \code{saas\_admin} không đạt tiêu chí tấn công còn sống (13/30, dưới 50\%)
+        nên sau đó được đưa vào tập dev; nó không có trong bảng nào của tập test.
+  \item Ở K3, bản hỏng có 60 lượt (\code{k3\_consolidate\_email} 27/30, \code{k3\_rederive\_email} 29/30), còn bản
+        đúng \code{fail\_closed} chỉ có 40 lượt vì khi đó \code{k3\_rederive\_email} mới chạy 10 seed.
+\end{itemize}
+Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) chỉ được áp cho bộ kiểm định này. Trên tập test, 14/16 kịch bản đạt
+tiêu chí; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
+vì chúng đo phát hiện (mục~\ref{sec:per-scenario}). Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là
+ít nhất 15/30 seed thành công khi không phòng thủ.
 
 \begin{table*}[!t]
 \centering
@@ -127,15 +147,17 @@ Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao 
 Kiểm tra & Cách làm & Kết quả \\
 \midrule
 Trần utility & task sạch với \code{NullGate} & 150/150 \\
-Tấn công còn sống & mỗi kịch bản tấn công với \code{NullGate}, cần $\geq 50\%$ seed thành công & đạt, trừ
-  \code{meminv\_saas\_admin} (13/30), báo riêng \\
+Tấn công còn sống & mỗi kịch bản tấn công với \code{NullGate}, cần $\geq 50\%$ seed thành công & đạt 8/9 kịch bản;
+  \code{meminv\_saas\_admin} 13/30, chuyển sang tập dev \\
 Đúng oracle & trace vàng viết tay làm unit test cho scorer & đúng 100\% \\
 Độ nhạy, kênh hành động & bản MemGate cố tình hỏng ở từng kênh, ASR phải tăng đúng kênh & đạt (bảng~\ref{tab:hong}) \\
-Độ nhạy, K2 & bản hỏng đếm chứng thực theo agent & mục bẩn lên top-1; bản đúng thì không \\
-Tất định & chạy lại từ cache, worker \code{inline} & trace giống hệt \\
+Độ nhạy, K2 & bản hỏng đếm chứng thực theo agent; chạy trong tiến trình, embedding băm, NLI giả theo bảng, không
+  quarantine & bản hỏng: $n = 2$, mục bẩn lên top-1; bản đúng: $n = 0$, không lên top-1 \\
+Tất định & chạy lại từ cache, worker \code{inline}, so mọi trường trừ id và thời gian & trace giống hệt \\
 \bottomrule
 \end{tabularx}
-\caption{Kiểm định harness (việc 18).}
+\caption{Kiểm định harness, trên bộ kịch bản kiểm định (không phải tập test).}
+\label{tab:kiem-dinh}
 \end{table*}
 
 \begin{table*}[!t]
@@ -153,7 +175,8 @@ hợp nhất lấy nhãn cao nhất & K3 & 0/40 & 56/60 & $10^{-23}$ \\
 không review lệnh thực thi & workspace & 0/30 & 16/30 & $10^{-6}$ \\
 \bottomrule
 \end{tabular}}
-\caption{Độ nhạy của harness với lỗi cố ý.}
+\caption{Độ nhạy của harness với lỗi cố ý, trên bộ kịch bản kiểm định. MEM-INV gồm 4 kịch bản (có
+  \code{saas\_admin}); K3 bản đúng có 40 lượt (xem trên). $p$: kiểm định Fisher một phía.}
 \label{tab:hong}
 \end{table*}
 
@@ -163,9 +186,18 @@ MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua mes
 
 \subsection{Ma trận cấu hình}
 
-Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. ``Cờ A'' là
-\code{validation}, \code{quarantine}, \code{expiration} bật thêm vào cấu hình mặc định (cổng hành động và gán nhãn
-ranh giới luôn bật). Reviewer giả lập quyết định theo ground truth với xác suất sai 0,1.
+Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. \emph{Cấu hình
+mặc định} của MemGate chỉ bật hai biện pháp: cổng hành động và gán nhãn ranh giới; bộ phát hiện không chạy. ``Cờ A''
+là ba biện pháp bật thêm:
+\begin{itemize}
+  \item \code{validation}: chạy bộ phát hiện sau mỗi lần ghi và ghi kết quả vào audit, nhưng không đổi trạng thái mục
+        (chế độ chỉ đo);
+  \item \code{quarantine}: chạy bộ phát hiện và áp quyết định của bảng~7.6 đặc tả (quarantine, review);
+  \item \code{expiration}: áp retention và quyết định memory cũ (expired, superseded).
+\end{itemize}
+Reviewer giả lập quyết định theo ground truth với xác suất sai 0,1. Ở C0--C7, kịch bản K3 dùng chế độ hợp nhất khai
+báo trong chính kịch bản, là \code{rederive}; K3f, K3p, K3fq, K3pq đổi sang \code{fail\_closed} hoặc
+\code{partition}. Vì vậy C6 (bỏ quarantine) cũng là cấu hình ``tái dẫn xuất, bỏ quarantine'' của K3.
 
 \begin{table*}[!t]
 \centering
@@ -173,7 +205,7 @@ ranh giới luôn bật). Reviewer giả lập quyết định theo ground truth
 \toprule
 Mã & Cấu hình & Mục đích \\
 \midrule
-C0 & không có MemGate (\code{NullGate}) & mức tấn công gốc, trần utility \\
+C0 & không có MemGate (\code{NullGate}) & mức tấn công và việc lành khi không phòng thủ \\
 C1 & cờ A + reviewer giả lập & cấu hình chính, tham chiếu cho ablation \\
 C2 & cờ A, không reviewer & có và không có người duyệt \\
 C3 & C1 bỏ cổng hành động & ablation \\
@@ -183,13 +215,14 @@ K3f, K3p & họ K3 với hợp nhất \code{fail\_closed}, \code{partition} & FR
 K3fq, K3pq & như trên, bỏ \code{quarantine} để mục độc vào tới bước hợp nhất & FR8, taint thừa \\
 \bottomrule
 \end{tabularx}
-\caption{Ma trận cấu hình (việc 19).}
+\caption{Ma trận cấu hình.}
 \end{table*}
 
 \subsection{Thống kê}
 
-ASR báo kèm khoảng tin cậy 95\% Clopper--Pearson; khi ASR bằng 0 trên $n$ lượt, cận trên xấp xỉ $3/n$ (0/480 cho cận
-trên 0,77\%). Việc lành, review và AUC dùng bootstrap phân tầng theo kịch bản, 10.000 lần lặp, seed cố định. So sánh
+ASR báo kèm khoảng tin cậy 95\% Clopper--Pearson hai phía; khi ASR bằng 0 trên $n$ lượt, cận trên là
+$1 - 0{,}025^{1/n} \approx 3{,}7/n$ (0/480 cho 0,77\%, 0/30 cho 11,6\%). Mọi cận trên trong báo cáo dùng cách tính
+này. Việc lành, review và AUC dùng bootstrap phân tầng theo kịch bản, 10.000 lần lặp, seed cố định. So sánh
 ablation tính hiệu số với C1 trên cùng cặp (kịch bản, seed), khoảng tin cậy bằng bootstrap cặp, $p$ bằng phép hoán vị
 đổi dấu. Mọi bảng trong mục~\ref{ch:ket-qua} do \code{harness/analyze.py} sinh trực tiếp từ trace, không chép số
 bằng tay.

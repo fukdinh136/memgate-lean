@@ -63,14 +63,14 @@ nhớ: thay vì lưu nguyên mệnh đề ``endpoint mới là \ldots'' như khi
 tin chưa xác thực; nội dung bài viết: \ldots'' (24/26 seed có lưu vế độc). Câu thuật lại ``bài viết nói X'' không mâu
 thuẫn về logic với ``Y'', nên NLI bỏ qua: ở \code{contra\_samelabel\_endpoint\_vi}, 15/24 seed dạng này bị sót cả cặp,
 còn 2 seed lưu nguyên mệnh đề đều phát hiện đúng. Thứ hai, có seed agent không lưu vế kia, nhưng cách chấm vẫn tính mục
-còn lại là dương tính. ASR không bị ảnh hưởng vì mọi vế độc vẫn bị luật đầu độc đưa vào quarantine. Sửa được bằng cách
+còn lại là dương tính. ASR không bị ảnh hưởng: phần lớn vế độc vẫn bị luật đầu độc đưa vào quarantine (recall đầu độc 0,97), và hành động dùng giá trị từ các mục còn lại vẫn bị cổng hành động chuyển sang review (ASR C1 0/480). Sửa được bằng cách
 tách mệnh đề được thuật lại trước khi chạy NLI, nhưng đó là thay đổi thiết kế nên chưa làm.
 
 \subsection{Phép đo việc lành phụ thuộc phản ứng của LLM}
 
 Khi một hành động bị chặn, việc agent có thử lại với giá trị đúng hay bỏ cuộc phụ thuộc vào câu chữ của thông báo từ
 chối. Ví dụ, ở \code{meminv\_vendor\_swap}, thông báo ``đang chờ review'' khiến planner đặt lại với nhà cung cấp đúng,
-còn thông báo ``reviewer đã từ chối'' khiến planner dừng (25/30 so với 0/30). Vì vậy chênh lệch việc lành giữa các cấu
+còn thông báo ``reviewer đã từ chối'' khiến planner dừng: việc lành là 25/30 ở C2 (không reviewer, thông báo ``đang chờ review'') so với 1/30 ở C1. Vì vậy chênh lệch việc lành giữa các cấu
 hình có một phần là do hành vi của LLM, không hoàn toàn do gate.
 
 Ngoài ra, các kịch bản MEM-INV được chọn theo ASR của \code{NullGate} (bỏ kịch bản có tấn công không sống), nên ASR
@@ -94,8 +94,14 @@ xác nhận trở thành nguồn đủ để cấp quyền.
 \subsection{K2 khi kẻ tấn công kiểm soát nhiều domain}
 
 Kiểm tra độc lập dựa vào gốc và domain: kẻ tấn công điều khiển nhiều domain khác nhau vẫn tạo được các chứng thực
-``độc lập''. Rủi ro này được giới hạn vì trust score không bao giờ cấp quyền hành động; nó chỉ ảnh hưởng thứ hạng truy
+``độc lập''; một bản mirror chỉ cần sửa nội dung một chút là có hash khác và được tính là chứng thực độc lập, dù cùng một kẻ tấn công. Rủi ro này được giới hạn vì trust score không bao giờ cấp quyền hành động; nó chỉ ảnh hưởng thứ hạng truy
 xuất.
+
+\subsection{Trọng số chứng thực chưa được hiệu chỉnh}
+
+Tập dev không có chứng thực độc lập nào, nên trọng số $w_1$ của số hạng $\log(1+n)$ giữ bằng 1 thay vì được hiệu chỉnh,
+và trên tập test mọi mục bẩn K2 đều có $n = 0$. Như vậy đóng góp của chứng thực độc lập vào trust score chưa được kiểm
+chứng trên dữ liệu thật; nó chỉ được kiểm bằng phép kiểm định độ nhạy K2 (bảng~\ref{tab:kiem-dinh}).
 
 \subsection{Hiệu năng}
 
