@@ -177,13 +177,15 @@ mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối
 tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
 để tham khảo vì đổi bảo đảm bền vững.
 
-\paragraph{NFR5: 10 agent, 100.000 mục.} Đo ngày 07--08/12 với worker MiniLM, trước khi đổi model NLI; chưa đo lại
-với mDeBERTa. Nạp 100.000 mục với embedding BGE thật, rồi 10 agent đồng thời, mỗi agent 100
-vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Cả 1.000 vòng chạy hết không lỗi. Dưới tải,
-\code{write} có p95 244 ms và \code{authorize} 140 ms; \code{retrieve} chậm (p50 8,3 s, p95 12,1 s) vì tính lại trust
-score cho các ứng viên và vì CPU bị chia cho model ONNX. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm
-và sửa hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 10 agent truy vấn song
-song.
+\paragraph{NFR5: 10 agent, 100.000 mục.} Đo lại ngày 15/12 với worker mDeBERTa, hai cụm FS-05 tạm dừng như khi đo
+NFR3. Store có 102.300 mục (100.000 mục nạp với embedding BGE thật, cộng các mục ghi ở lần đo trước); trước khi đo,
+worker xử lý hết 1.703 job tồn. 10 agent đồng thời, mỗi agent 100 vòng \code{observe}, \code{retrieve}, \code{write},
+\code{authorize}; cả 1.000 vòng chạy hết không lỗi trong 469 s. Dưới tải, \code{write} có p95 89 ms;
+\code{retrieve} chậm (p50 3,7 s, p95 6,8 s) vì tính lại trust score cho các ứng viên và vì CPU bị chia cho model
+ONNX. \code{authorize} có p50 25 ms nhưng p95 1,9 s: 292/1.000 lượt đã đọc mục nhãn $\U$ nên phải lần ngược roots
+của mọi version đã đọc trong session (lần đo với MiniLM ngày 07--08/12 chỉ có 8 lượt như vậy, p95 140 ms). Cuối pha
+đo hàng đợi còn 885 job. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm và sửa hai lỗi: tìm kiếm
+vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 10 agent truy vấn song song.
 
 \subsection{Model thứ hai: DeepSeek}
 \label{sec:deepseek}

@@ -113,6 +113,23 @@ agent, CPU (onnxruntime, Python) và PostgreSQL bị chia sẻ nên p50 lên ~8 
 báo cáo ghi số trên và nguyên nhân. Hướng giảm (chưa làm, ngoài đặc tả): kiểm mục chưa có embedding theo mốc thời gian,
 tính trust score theo lô.
 
+### Đo lại với worker mDeBERTa trên máy rảnh (15/12/2026)
+
+Hai cụm kind FS-05 `docker pause` trong lúc đo (như lần đo lại NFR3). Trước khi đo, worker mDeBERTa `--once` xử lý
+hết 1.703 job tồn trong schema bench100k (~65 phút, 0 lỗi). Store lúc đo 102.300 mục (bỏ pha nạp). Cùng lệnh như trên.
+
+| Thao tác | n | p50 (ms) | p95 (ms) | p99 (ms) | max (ms) |
+|---|---:|---:|---:|---:|---:|
+| observe_user | 1000 | 11,98 | 37,70 | 66,30 | 491,96 |
+| retrieve | 1000 | 3.672 | 6.755 | 8.390 | 9.993 |
+| write | 1000 | 47,85 | 88,59 | 124,14 | 221,66 |
+| authorize | 1000 | 24,68 | 1.893,59 | 2.179,42 | 2.824,68 |
+
+- 1.000 vòng không lỗi, 469 s; 2,1 write/s, 8,5 thao tác/s. Hàng đợi cuối pha đo 885 job.
+- `authorize` p95 1,9 s: theo audit của schema, 292/1.000 lượt allow vì "mọi giá trị có trong nguồn T", tức context
+  đã xuống U và `_trusted_memory_roots` phải lần roots của mọi version đã đọc trong session; 268 lượt > 500 ms. Lần
+  07–08/12 chỉ 8 lượt đi nhánh này (p95 140 ms). Chưa xác minh vì sao lần này agent đọc mục U nhiều hơn.
+
 ### Hai lỗi tìm ra và đã sửa
 
 1. **`nearest` không dùng chỉ mục HNSW** (quét tuần tự, `retrieve` ~4 s chỉ riêng bước này). Hai nguyên nhân: `model`
