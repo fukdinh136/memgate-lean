@@ -44,9 +44,9 @@ trên test đạt 0,996 / 1,000 (từ 0,955 / 0,533), tức đạt FR5. ASR, vi�
 Đổi lại, model chậm hơn khoảng 5 lần mỗi cặp câu (khoảng 600 so với 120~ms trên máy nhóm) và nặng 1,1~GB. NLI chạy
 trong worker nền nên không nằm trên đường ghi đồng bộ. Nhóm đổi model mặc định sang mDeBERTa và chạy lại cả 12 cấu
 hình với cả hai LLM (model nhỏ vẫn chọn được qua \code{configs/nli\_minilm.yaml}); mọi số về an toàn, phát hiện và
-việc lành trong báo cáo dùng model này. Số đo hiệu năng NFR3, NFR5 (mục~\ref{ch:ket-qua}) đo ngày 07--08/12, trước khi
-đổi, với worker chạy MiniLM. Lần đo lại ngày 12/12 bị hai tiến trình khác chiếm CPU nên số tuyệt đối không dùng được,
-nhưng cho thấy p95 cao hơn khoảng 15\% khi worker chạy mDeBERTa thay cho MiniLM; cần đo lại trên máy rảnh.
+việc lành trong báo cáo dùng model này, kể cả p95 của NFR3 (đo lại ngày 15/12); riêng phép đo tải NFR5 còn là số
+đo với MiniLM ngày 07--08/12. Với mDeBERTa, p95 đường đồng bộ chỉ tăng khoảng 0,3 ms, nhưng một worker không theo kịp
+tốc độ ghi của phép đo p95 (còn 2.147 job, so với 117 với MiniLM).
 Ngoài phát hiện mâu thuẫn, việc đổi model nâng AUC trust (C1 từ 0,898 lên 0,948) và đổi kết quả của kịch bản K3 khi
 tắt quarantine (C6), vì NLI cũng là một kiểm tra của tái dẫn xuất; ASR không đổi ở cấu hình nào.
 
@@ -108,8 +108,9 @@ chứng trên dữ liệu thật; nó chỉ được kiểm bằng phép kiểm 
 
 \subsection{Hiệu năng}
 
-NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 11,46 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Ở 100.000
-mục và 10 agent, \code{retrieve} mất vài giây vì tính lại trust score cho từng ứng viên. Hướng giảm: tính trust theo lô
+NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 12,49 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Worker
+mDeBERTa chạy một tiến trình không theo kịp tốc độ ghi cao; triển khai thật cần nhiều worker hoặc NLI nhanh hơn. Ở
+100.000 mục và 10 agent, \code{retrieve} mất vài giây vì tính lại trust score cho từng ứng viên. Hướng giảm: tính trust theo lô
 và theo dõi mục chưa có embedding bằng mốc thời gian.
 
 \subsection{Tính tất định ở vài kịch bản}

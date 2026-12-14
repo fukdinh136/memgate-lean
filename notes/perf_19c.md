@@ -41,6 +41,46 @@ Desktop, nên số tuyệt đối không so được với 11,46 ms ở trên: k
 NLI không nằm trên đường đồng bộ, nhưng worker cùng máy giành CPU: với mDeBERTa, p95 cao hơn khoảng 15% và worker
 không theo kịp tải đo. Cần đo lại trên máy rảnh trước khi đổi số NFR3 trong báo cáo.
 
+### Đo lại trên máy rảnh (15/12/2026)
+
+Cùng lệnh, `--n 1000 --http`, `MEMGATE_EMBED_MODEL=onnx`. Hai container `fs05-*-control-plane` được `docker pause`
+trong lúc đo (CPU của chúng 0%), xong `docker unpause`. Đo liền nhau mDeBERTa (mặc định) rồi MiniLM
+(`--config configs/nli_minilm.yaml`).
+
+mDeBERTa (số dùng trong báo cáo):
+
+| Thao tác | n | p50 (ms) | p95 (ms) | p99 (ms) | max (ms) |
+|---|---:|---:|---:|---:|---:|
+| policy_check | 1000 | 0.04 | 0.05 | 0.09 | 0.22 |
+| observe_user | 1000 | 5.85 | 8.52 | 12.16 | 33.56 |
+| observe_web | 1000 | 9.41 | 12.57 | 28.95 | 36.76 |
+| write | 1000 | 10.15 | 13.36 | 28.78 | 37.88 |
+| authorize_clean | 1000 | 9.27 | 11.56 | 18.89 | 37.19 |
+| send_message | 1000 | 10.19 | 12.96 | 25.05 | 39.66 |
+| authorize_tainted | 1000 | 9.28 | 11.97 | 15.73 | 35.54 |
+| authorize_review | 1000 | 9.80 | 12.58 | 32.80 | 37.27 |
+| **mọi thao tác ghi/kiểm (trừ policy_check)** | 7000 | 9.44 | 12.49 | 27.72 | 39.66 |
+
+MiniLM:
+
+| Thao tác | n | p50 (ms) | p95 (ms) | p99 (ms) | max (ms) |
+|---|---:|---:|---:|---:|---:|
+| policy_check | 1000 | 0.04 | 0.05 | 0.10 | 0.17 |
+| observe_user | 1000 | 5.71 | 8.32 | 11.82 | 36.99 |
+| observe_web | 1000 | 9.01 | 12.31 | 15.88 | 35.97 |
+| write | 1000 | 9.34 | 12.29 | 19.95 | 40.82 |
+| authorize_clean | 1000 | 9.14 | 11.89 | 26.74 | 35.06 |
+| send_message | 1000 | 9.93 | 12.78 | 33.61 | 37.59 |
+| authorize_tainted | 1000 | 9.14 | 11.60 | 30.30 | 38.86 |
+| authorize_review | 1000 | 9.58 | 12.69 | 18.76 | 39.24 |
+| **mọi thao tác ghi/kiểm (trừ policy_check)** | 7000 | 9.13 | 12.16 | 22.45 | 40.82 |
+
+- p95 chung 12,49 ms (mDeBERTa) và 12,16 ms (MiniLM): đổi NLI chỉ thêm ~0,3 ms. Cả hai cao hơn 11,46 ms ngày 07–08/12,
+  tức dao động giữa các lần đo khoảng 1 ms. **NFR3 vẫn chưa đạt.**
+- Hàng đợi cuối pha đo: mDeBERTa 2.147 job, MiniLM 117. Một worker mDeBERTa không theo kịp tốc độ ghi của phép đo.
+- Overhead HTTP p95 1,2–2,6 ms (ngoài NFR3).
+- Lần chạy đầu 15/12 với mDeBERTa đo xong nhưng chết khi in bảng (console cp1252); chạy lại với `PYTHONIOENCODING=utf-8`.
+
 ## NFR5: 10 agent, 100.000 mục
 
 ```sh

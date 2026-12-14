@@ -164,15 +164,21 @@ lượt nào (0/30).
 
 \subsection{Hiệu năng}
 
-\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} ngày 07--08/12, trên PostgreSQL trong Docker Desktop, worker nền chạy NLI MiniLM (trước khi đổi sang mDeBERTa, mục~\ref{ch:gioi-han}), 1.000
-vòng $\times$ 7 thao tác, worker nền chạy song song. Bảy thao tác là bốn hàm của giao diện ở các nhánh khác nhau:
-\code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message}, \code{authorize} (allow vì $L \geq \A$,
-allow vì có nguyên văn trong nguồn $\T$, review). p95 chung là 11,46 ms (p50 8,21 ms), \textbf{chưa đạt} ngưỡng 10
-ms. Riêng một COMMIT rỗng đã có p95 khoảng 7,5 ms do fsync trong máy ảo của Docker Desktop, nên phần lớn độ trễ nằm ở
+\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} ngày 15/12 trên PostgreSQL trong Docker
+Desktop, 1.000 vòng $\times$ 7 thao tác sau 100 vòng khởi động, worker nền chạy song song với cấu hình của báo cáo
+(NLI mDeBERTa); các container khác trong máy ảo Docker được tạm dừng trong lúc đo. Bảy thao tác là bốn hàm của giao
+diện ở các nhánh khác nhau: \code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message},
+\code{authorize} (allow vì $L \geq \A$, allow vì có nguyên văn trong nguồn $\T$, review). p95 chung là 12,49 ms (p50
+9,44 ms), \textbf{chưa đạt} ngưỡng 10 ms; thao tác chậm nhất là \code{write} (p95 13,36 ms). Đo liền sau đó với worker
+MiniLM cho 12,16 ms, nên đổi model NLI chỉ thêm khoảng 0,3 ms vào p95. Hai số này cao hơn lần đo ngày 07--08/12 với
+MiniLM (11,46 ms) trên cùng máy, tức độ trễ dao động khoảng 1 ms giữa các lần đo. Điểm khác đáng kể là worker: với
+mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối pha đo còn 2.147 job NLI và embedding chưa xử lý
+(MiniLM: 117). Đường đồng bộ không chờ các job này, nhưng mục mới chậm được truy xuất hơn. Riêng một COMMIT rỗng đã có p95 khoảng 7,5 ms do fsync trong máy ảo của Docker Desktop, nên phần lớn độ trễ nằm ở
 tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
 để tham khảo vì đổi bảo đảm bền vững.
 
-\paragraph{NFR5: 10 agent, 100.000 mục.} Đo cùng đợt, cùng worker MiniLM. Nạp 100.000 mục với embedding BGE thật, rồi 10 agent đồng thời, mỗi agent 100
+\paragraph{NFR5: 10 agent, 100.000 mục.} Đo ngày 07--08/12 với worker MiniLM, trước khi đổi model NLI; chưa đo lại
+với mDeBERTa. Nạp 100.000 mục với embedding BGE thật, rồi 10 agent đồng thời, mỗi agent 100
 vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Cả 1.000 vòng chạy hết không lỗi. Dưới tải,
 \code{write} có p95 244 ms và \code{authorize} 140 ms; \code{retrieve} chậm (p50 8,3 s, p95 12,1 s) vì tính lại trust
 score cho các ứng viên và vì CPU bị chia cho model ONNX. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm
