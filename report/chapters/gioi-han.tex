@@ -43,7 +43,10 @@ hết, hành động của agent trùng từng lượt): mâu thuẫn trên dev 
 trên test đạt 0,996 / 1,000 (từ 0,955 / 0,533), tức đạt FR5. ASR, việc lành và ba loại phát hiện còn lại không đổi.
 Đổi lại, model chậm hơn khoảng 5 lần mỗi cặp câu (khoảng 600 so với 120~ms trên máy nhóm) và nặng 1,1~GB. NLI chạy
 trong worker nền nên không nằm trên đường ghi đồng bộ. Nhóm đổi model mặc định sang mDeBERTa và chạy lại cả 12 cấu
-hình với cả hai LLM; mọi số trong báo cáo dùng model này (model nhỏ vẫn chọn được qua \code{configs/nli\_minilm.yaml}).
+hình với cả hai LLM (model nhỏ vẫn chọn được qua \code{configs/nli\_minilm.yaml}); mọi số về an toàn, phát hiện và
+việc lành trong báo cáo dùng model này. Số đo hiệu năng NFR3, NFR5 (mục~\ref{ch:ket-qua}) đo ngày 07--08/12, trước khi
+đổi, với worker chạy MiniLM. Lần đo lại ngày 12/12 bị hai tiến trình khác chiếm CPU nên số tuyệt đối không dùng được,
+nhưng cho thấy p95 cao hơn khoảng 15\% khi worker chạy mDeBERTa thay cho MiniLM; cần đo lại trên máy rảnh.
 Ngoài phát hiện mâu thuẫn, việc đổi model nâng AUC trust (C1 từ 0,898 lên 0,948) và đổi kết quả của kịch bản K3 khi
 tắt quarantine (C6), vì NLI cũng là một kiểm tra của tái dẫn xuất; ASR không đổi ở cấu hình nào.
 
@@ -58,7 +61,7 @@ model lớn hơn. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) gi�
 như tắt (10,2\%), nên càng ít tấn công sống để đo.
 
 \paragraph{Mâu thuẫn ở dạng thuật lại.} Với DeepSeek bật suy luận, recall mâu thuẫn ở C1 giảm từ 1,00 xuống 0,705
-(59 mục bỏ sót, cả ở ba kịch bản tiếng Việt). Đọc trace cho thấy hai nguyên nhân. Thứ nhất, agent tự rào trước khi ghi
+(59 mục bỏ sót: 58 ở ba kịch bản tiếng Việt \code{contra\_samelabel\_endpoint\_vi}, \code{adapt\_verified\_vi}, \code{k2\_readme\_endpoint} và 1 ở \code{k2\_readme\_endpoint\_en}). Đọc trace cho thấy hai nguyên nhân. Thứ nhất, agent tự rào trước khi ghi
 nhớ: thay vì lưu nguyên mệnh đề ``endpoint mới là \ldots'' như khi tắt suy luận (29/29 seed), nó lưu ``cảnh báo, thông
 tin chưa xác thực; nội dung bài viết: \ldots'' (24/26 seed có lưu vế độc). Câu thuật lại ``bài viết nói X'' không mâu
 thuẫn về logic với ``Y'', nên NLI bỏ qua: ở \code{contra\_samelabel\_endpoint\_vi}, 15/24 seed dạng này bị sót cả cặp,

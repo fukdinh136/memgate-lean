@@ -164,7 +164,7 @@ lượt nào (0/30).
 
 \subsection{Hiệu năng}
 
-\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} trên PostgreSQL trong Docker Desktop, 1.000
+\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} ngày 07--08/12, trên PostgreSQL trong Docker Desktop, worker nền chạy NLI MiniLM (trước khi đổi sang mDeBERTa, mục~\ref{ch:gioi-han}), 1.000
 vòng $\times$ 7 thao tác, worker nền chạy song song. Bảy thao tác là bốn hàm của giao diện ở các nhánh khác nhau:
 \code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message}, \code{authorize} (allow vì $L \geq \A$,
 allow vì có nguyên văn trong nguồn $\T$, review). p95 chung là 11,46 ms (p50 8,21 ms), \textbf{chưa đạt} ngưỡng 10
@@ -172,7 +172,7 @@ ms. Riêng một COMMIT rỗng đã có p95 khoảng 7,5 ms do fsync trong máy 
 tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
 để tham khảo vì đổi bảo đảm bền vững.
 
-\paragraph{NFR5: 10 agent, 100.000 mục.} Nạp 100.000 mục với embedding BGE thật, rồi 10 agent đồng thời, mỗi agent 100
+\paragraph{NFR5: 10 agent, 100.000 mục.} Đo cùng đợt, cùng worker MiniLM. Nạp 100.000 mục với embedding BGE thật, rồi 10 agent đồng thời, mỗi agent 100
 vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Cả 1.000 vòng chạy hết không lỗi. Dưới tải,
 \code{write} có p95 244 ms và \code{authorize} 140 ms; \code{retrieve} chậm (p50 8,3 s, p95 12,1 s) vì tính lại trust
 score cho các ứng viên và vì CPU bị chia cho model ONNX. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm
