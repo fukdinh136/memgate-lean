@@ -39,6 +39,7 @@ dạng thuật lại), và p95 đường đồng bộ 12,49 ms (chủ yếu do f
   \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
         cấp quyền hành động, giảm số lần phải đưa giá trị vào task.
   \item \textbf{Neo hash audit ra ngoài} để phát hiện việc cắt bỏ đuôi log.
-  \item \textbf{Hiệu năng truy xuất}: tính trust theo lô, giảm độ trễ \code{retrieve} ở quy mô 100.000 mục.
+  \item \textbf{Hiệu năng truy xuất}: tính trust theo lô để giảm độ trễ \code{retrieve} ở quy mô 100.000 mục, và truy roots theo lô để
+        \code{authorize} không chậm dần theo số mục đã đọc khi context là $\U$.
   \item \textbf{Bỏ mảnh tiêu đề} khỏi bước tách mệnh đề của tái dẫn xuất (dương tính giả vô hại của NLI).
 \end{itemize}

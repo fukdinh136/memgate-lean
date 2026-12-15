@@ -71,3 +71,77 @@ def test_schema_reuse_skips_load(monkeypatch, capsys):
         st = open_store(PG_URL, schema=schema)
         st.conn.run(f'DROP SCHEMA "{schema}" CASCADE')
         st.conn.close()
+
+
+def test_writes_and_sessions_do_not_collide_between_runs(monkeypatch, tmp_path):
+    notes = [bench_scale.note(run, a, i) for run in ("r1", "r2") for a in range(3) for i in range(50)]
+    assert len(set(notes)) == len(notes)
+    assert bench_scale.note("r1", 0, 0) == notes[0]
+    seen = []
+
+    class Spy:
+        def observe(self, agent, s, source): seen.append(("session", s))
+        def retrieve(self, agent, s, q, k): seen.append(("query", q))
+        def write(self, agent, s, type, scope, content): seen.append(("write", content))
+        def context_label(self, agent, s): return Label.U
+        def authorize(self, agent, s, tool, args): pass
+
+    import threading
+    from collections import defaultdict
+    runs = []
+    for run in ("r1", "r2"):
+        seen.clear()
+        samples, errors = defaultdict(list), []
+        bench_scale.agent_loop(Spy(), "agent0", run, 4, 2, 0, samples, threading.Lock(), errors)
+        assert not errors and len(samples["authorize"]) == len(samples["authorize, context U"]) == 4
+        runs.append(list(seen))
+    by = [{k: {v for kk, v in r if kk == k} for k in ("session", "query", "write")} for r in runs]
+    assert len(by[0]["session"]) == 2 and not by[0]["session"] & by[1]["session"]
+    assert not by[0]["write"] & by[1]["write"]
+    assert by[0]["query"] == by[1]["query"]                              # cùng truy vấn: các lần chạy so được với nhau
+    assert not any(q in w for q in by[0]["query"] for w in by[0]["write"])     # write không chép câu truy vấn
+
+
+def test_observe_web_puts_every_authorize_in_context_u(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("MEMGATE_EMBED_MODEL", "hash")
+    rc = bench_scale.main(["--store", str(tmp_path / "w.db"), "--items", "40", "--agents", "1", "--rounds", "6",
+                           "--ops-per-session", "3", "--worker", "none", "--observe-web"])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert "| authorize, context U | 6 |" in out and "context A/T" not in out
+
+
+@pytest.mark.skipif(not PG_URL, reason="đặt MEMGATE_TEST_PG_URL để chạy test PostgreSQL")
+def test_from_schema_copies_only_loaded_items(monkeypatch, capsys):
+    import uuid
+    monkeypatch.setenv("MEMGATE_EMBED_MODEL", "hash")
+    schema = f"t_bench_{uuid.uuid4().hex[:8]}"
+    small = ["--items", "50", "--agents", "2", "--rounds", "2", "--worker", "none"]
+    try:
+        assert bench_scale.main(["--store", PG_URL, "--schema", schema, "--items", "50", "--load-only"]) == 0
+        assert bench_scale.main(["--store", PG_URL, "--schema", schema, *small]) == 0      # làm bẩn: thêm 4 mục
+        capsys.readouterr()
+        assert bench_scale.main(["--store", PG_URL, "--schema", schema, *small]) == 0
+        assert "CẢNH BÁO: schema có 4 mục ngoài số nạp" in capsys.readouterr().out
+        dst = open_store(PG_URL, temp=True)
+        try:
+            bench_scale.copy_loaded(dst, schema, 50, datetime.now(timezone.utc))
+            assert len(dst.active_versions(["private", "team", "global"], agent="agent0")) == 50
+            for t in ("context_reads", "audit_events", "jobs"):
+                assert dst.conn.run(f"SELECT count(*) FROM {t}")[0][0] == 0
+            with pytest.raises(SystemExit):
+                bench_scale.copy_loaded(dst, schema, 51, datetime.now(timezone.utc))
+        finally:
+            dst.close()
+        assert bench_scale.main(["--store", PG_URL, "--from-schema", schema, *small]) == 0
+        out = capsys.readouterr().out
+        assert "Chép 50 mục nạp" in out and "| retrieve | 4 |" in out and "CẢNH BÁO" not in out
+        src = open_store(PG_URL, schema=schema)
+        try:
+            assert src.conn.run("SELECT count(*) FROM items")[0][0] == 58       # schema nguồn không đổi
+        finally:
+            src.close()
+    finally:
+        s = open_store(PG_URL, schema=schema)
+        s.conn.run(f'DROP SCHEMA "{schema}" CASCADE')
+        s.close()

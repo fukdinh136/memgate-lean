@@ -109,8 +109,11 @@ chứng trên dữ liệu thật; nó chỉ được kiểm bằng phép kiểm 
 
 NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 12,49 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Worker
 mDeBERTa chạy một tiến trình không theo kịp tốc độ ghi cao; triển khai thật cần nhiều worker hoặc NLI nhanh hơn. Ở
-100.000 mục và 10 agent, \code{retrieve} mất vài giây vì tính lại trust score cho từng ứng viên. Phép đo NFR5 cho \code{authorize} p95 khoảng 2 s, nhưng con số này bị phóng đại do chính bộ đo (store lẫn mục bench ghi từ các lần trước, session trùng tên); chưa đo lại trên store sạch với session mới. Hướng giảm: tính trust theo lô
-và theo dõi mục chưa có embedding bằng mốc thời gian.
+100.000 mục và 10 agent, \code{retrieve} mất khoảng 2 s vì tính lại trust score cho từng ứng viên. Cổng hành động cũng
+chậm khi context đã xuống $\U$: \code{authorize} có p95 786 ms và tăng theo số version session đã đọc, vì roots của từng
+version được truy vấn riêng; phép đo NFR3 không gọi \code{retrieve} trong session, tức không có version nào đã đọc, nên không gồm chi phí này. Hướng giảm: tính
+trust và truy roots theo lô, lưu tập roots theo version (version bất biến nên tập này không đổi), và theo dõi mục chưa
+có embedding bằng mốc thời gian.
 
 \subsection{Tính tất định ở vài kịch bản}
 \label{sec:tat-dinh}

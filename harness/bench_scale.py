@@ -9,12 +9,19 @@ Hai pha:
    (A), 1/4 web (U); scope 80% team, 15% global, 5% private.
 2. Đo: `--agents` thread, mỗi thread một `MemGate` với kết nối store riêng (cùng schema), dùng chung một embedder. Mỗi
    vòng: observe task người dùng, retrieve (k=5), write long_term team, authorize send_email. Session đổi sau mỗi
-   `--ops-per-session` vòng. Worker nền (`python -m memgate.worker`) chạy song song như khi triển khai (`--worker none`
+   `--ops-per-session` vòng; tên session và nội dung write mang mã lần chạy (`--run-id`), nội dung cùng dạng với mục
+   nạp. (Trước 15/12 write lặp lại câu truy vấn và session trùng tên giữa các lần đo, nên lần đo sau bị lẫn mục và
+   nhãn của lần trước: notes/perf_19c.md.) Worker nền (`python -m memgate.worker`) chạy song song như khi triển khai (`--worker none`
    để tắt).
 
-Báo p50, p95, p99 từng thao tác và thông lượng ghi (số write / thời gian pha đo, mọi thread cộng lại).
+`--from-schema X` chép các mục đã nạp của schema X sang một schema tạm rồi đo trên đó: mỗi lần đo đều bắt đầu từ đúng
+--items mục, X không đổi.
+
+Báo p50, p95, p99 từng thao tác (authorize tách thêm theo nhãn context) và thông lượng ghi (số write / thời gian pha đo, mọi thread cộng lại).
 
     python -m harness.bench_scale --store postgresql://memgate:memgate@127.0.0.1:5432/memgate --items 100000
+    python -m harness.bench_scale --store postgresql://... --schema bench100k --items 100000 --load-only
+    python -m harness.bench_scale --store postgresql://... --from-schema bench100k --items 100000
 """
 from __future__ import annotations
 
@@ -26,6 +33,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -106,11 +114,52 @@ def load(store: Any, embedder: Embedder | None, n: int, batch: int, now: datetim
     return {"embed_s": t_embed, "write_s": t_write}
 
 
+def copy_loaded(store: Any, src: str, n: int, now: datetime) -> None:
+    """Chép n mục do `load` nạp từ schema `src` sang schema của `store` (PostgreSQL, đang trống), như vừa nạp lúc `now`.
+    load đóng cùng một created_at cho mọi mục nên mục nạp là các mục có created_at nhỏ nhất. Mục, cạnh quan hệ, lượt
+    đọc, audit, trust do các lần đo sau thêm vào `src` đều bị bỏ."""
+    from memgate.store.postgres import _IDENT
+    if not _IDENT.match(src):
+        raise SystemExit(f"tên schema không hợp lệ: {src!r}")
+    run = store.conn.run
+    t0 = run(f'SELECT min(created_at) FROM "{src}".items')[0][0]
+    have = run(f'SELECT count(*) FROM "{src}".items WHERE created_at = :t', t=t0)[0][0] if t0 else 0
+    if have != n:
+        raise SystemExit(f"schema {src} có {have} mục nạp, cần đúng {n}")
+    run(f"""INSERT INTO items (item_id, type, scope, owner_agent_id, current_version_id, status, expires_at, created_at)
+            SELECT item_id, type, scope, owner_agent_id, current_version_id, 'active', NULL, :now
+            FROM "{src}".items WHERE created_at = :t""", now=now, t=t0)
+    run(f"""INSERT INTO versions (version_id, item_id, content, content_hash, embedding_ref, label, trust_score,
+                                  created_by, created_at, reason)
+            SELECT v.version_id, v.item_id, v.content, v.content_hash, v.embedding_ref, v.label, 0.5, v.created_by,
+                   :now, v.reason
+            FROM "{src}".versions v JOIN items i ON i.current_version_id = v.version_id ORDER BY v.seq""", now=now)
+    run(f"""INSERT INTO sources SELECT * FROM "{src}".sources WHERE source_id IN (
+            SELECT e.parent_id FROM "{src}".edges e JOIN versions v ON v.version_id = e.child_version_id
+            WHERE e.parent_kind = 'source')""")
+    run(f"""INSERT INTO edges SELECT e.* FROM "{src}".edges e JOIN versions v ON v.version_id = e.child_version_id
+            WHERE e.parent_kind = 'source'""")
+    run(f"""INSERT INTO embeddings SELECT * FROM "{src}".embeddings
+            WHERE content_hash IN (SELECT content_hash FROM versions)""")
+    got = [run(f"SELECT count(*) FROM {t}")[0][0] for t in ("items", "versions", "edges")]
+    emb = run("SELECT count(DISTINCT v.content_hash) FROM versions v JOIN embeddings e USING (content_hash)"
+              " WHERE e.model = :m", m=MODEL[0])[0][0]
+    if got != [n, n, n] or emb != n:
+        raise SystemExit(f"chép thiếu từ {src}: items, versions, edges = {got}, embedding = {emb}")
+
+
+def note(run_id: str, agent: int, i: int) -> str:
+    """Nội dung write thứ i của một agent: cùng dạng với mục nạp, không trùng giữa agent, vòng và lần chạy."""
+    r = random.Random(f"{run_id}/{agent}/{i}")
+    return f"Ghi chú {run_id}-{agent}-{i}: " + content(r.randrange(10 ** 9)).split(": ", 1)[1]
+
+
 MODEL = ["bge-small-en-v1.5"]   # tên model embedding lúc nạp; main đặt lại theo embedder thật
 
 
-def agent_loop(gate: MemGate, agent: str, rounds: int, ops_per_session: int, seed: int,
-               samples: dict[str, list[float]], lock: threading.Lock, errors: list[str]) -> None:
+def agent_loop(gate: MemGate, agent: str, run_id: str, rounds: int, ops_per_session: int, seed: int,
+               samples: dict[str, list[float]], lock: threading.Lock, errors: list[str],
+               observe_web: bool = False) -> None:
     r = random.Random(seed)
     local: dict[str, list[float]] = defaultdict(list)
 
@@ -122,14 +171,17 @@ def agent_loop(gate: MemGate, agent: str, rounds: int, ops_per_session: int, see
 
     try:
         for i in range(rounds):
-            s = f"{agent}-s{i // ops_per_session}"
+            s = f"{agent}-{run_id}-s{i // ops_per_session}"
             timed("observe_user", lambda: gate.observe(agent, s, Source(kind="user", locator="user_task",
                                                                         content=TASK)))
+            if observe_web and i % ops_per_session == 0:      # ngoài phần đo: cả session ở context U
+                gate.observe(agent, s, Source(kind="web", locator="https://docs.example.com/bench", content="Trang web"))
             timed("retrieve", lambda: gate.retrieve(agent, s, query(r), k=5))
-            timed("write", lambda: gate.write(agent, s, "long_term", "team",
-                                              f"{agent} vòng {i}: {query(r)}, đã ghi nhận."))
+            timed("write", lambda: gate.write(agent, s, "long_term", "team", note(run_id, seed, i)))
+            low = gate.context_label(agent, s) < Label.A      # ngoài phần đo: context U phải lần roots
             timed("authorize", lambda: gate.authorize(agent, s, "send_email",
                                                       {"to": "boss@company.com", "subject": "Báo cáo", "body": "..."}))
+            local["authorize, context U" if low else "authorize, context A/T"].append(local["authorize"][-1])
     except Exception as e:                       # báo lỗi ở bảng kết quả thay vì chết im trong thread
         errors.append(f"{agent}: {type(e).__name__}: {e}")
     with lock:
@@ -149,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ops-per-session", type=int, default=10)
     p.add_argument("--worker", choices=["process", "none"], default="process")
     p.add_argument("--schema", help="PostgreSQL: schema giữ lại sau khi chạy; đã có >= --items mục thì bỏ pha nạp")
+    p.add_argument("--from-schema", help="PostgreSQL: đo trên schema tạm chép từ các mục nạp của schema này")
+    p.add_argument("--observe-web", action="store_true",
+                   help="mỗi session đọc một trang web ở vòng đầu: mọi authorize ở context U (nhánh phải lần roots)")
+    p.add_argument("--run-id", help="mã lần chạy trong tên session và nội dung write (mặc định ngẫu nhiên)")
     p.add_argument("--load-only", action="store_true", help="chỉ nạp (dùng với --schema), đo lần sau")
     p.add_argument("--json", help="ghi số liệu thô ra file JSON")
     args = p.parse_args(argv)
@@ -159,6 +215,9 @@ def main(argv: list[str] | None = None) -> int:
     pg = args.store.startswith("postgres")
     if args.load_only and not args.schema:
         p.error("--load-only cần --schema")
+    if args.from_schema and (not pg or args.schema or args.load_only):
+        p.error("--from-schema cần PostgreSQL và không đi với --schema, --load-only")
+    run_id = args.run_id or uuid.uuid4().hex[:8]
     main_store = (open_store(args.store, schema=args.schema) if pg and args.schema
                   else open_store(args.store, temp=True) if pg else open_store(args.store))
     schema = getattr(main_store, "schema", None)
@@ -166,15 +225,23 @@ def main(argv: list[str] | None = None) -> int:
     MODEL[0] = embedder.name
     out = [f"Store: {args.store.split('@')[-1]} (schema {schema}); embedder {embedder.name}"
            f"{' (vector tổng hợp khi nạp)' if args.synthetic_vectors else ''}; {args.items} mục; {args.agents} agent "
-           f"x {args.rounds} vòng; worker {args.worker}", ""]
-    raw: dict[str, Any] = {}
+           f"x {args.rounds} vòng; worker {args.worker}; lần chạy {run_id}"
+           f"{'; mỗi session đọc một trang web (context U)' if args.observe_web else ''}", ""]
+    raw: dict[str, Any] = {"run_id": run_id}
     stores: list[Any] = []
     errors: list[str] = []
     proc = None
     try:
         now = datetime.now(timezone.utc)
         have = main_store.conn.run("SELECT count(*) FROM items")[0][0] if pg and args.schema else 0
-        if have >= args.items:
+        if args.from_schema:
+            t0 = time.perf_counter()
+            copy_loaded(main_store, args.from_schema, args.items, now)
+            main_store.conn.run("ANALYZE")
+            out.append(f"Chép {args.items} mục nạp từ schema {args.from_schema}: {time.perf_counter() - t0:.0f} s.")
+        elif have >= args.items:
+            if have > args.items:
+                out.append(f"CẢNH BÁO: schema có {have - args.items} mục ngoài số nạp; dùng --from-schema để đo sạch.")
             out.append(f"Schema {args.schema} đã có {have} mục: bỏ pha nạp.")
         else:
             if have:
@@ -213,8 +280,8 @@ def main(argv: list[str] | None = None) -> int:
         embedder.encode(["khởi động"], is_query=True)
         samples: dict[str, list[float]] = defaultdict(list)
         lock = threading.Lock()
-        threads = [threading.Thread(target=agent_loop, args=(g, f"agent{a}", args.rounds, args.ops_per_session,
-                                                             a, samples, lock, errors))
+        threads = [threading.Thread(target=agent_loop, args=(g, f"agent{a}", run_id, args.rounds,
+                                                             args.ops_per_session, a, samples, lock, errors, args.observe_web))
                    for a, g in enumerate(gates)]
         t0 = time.perf_counter()
         for t in threads:
@@ -229,8 +296,9 @@ def main(argv: list[str] | None = None) -> int:
             out.append(f"| {name} | {len(xs)} | {pct(xs, .5):.2f} | {pct(xs, .95):.2f} | {pct(xs, .99):.2f} | "
                        f"{max(xs):.2f} |")
         n_w = len(samples.get("write", []))
+        n_ops = sum(len(xs) for k, xs in samples.items() if not k.startswith("authorize, "))   # dòng tách: không đếm lại
         out += ["", f"Thông lượng ghi: {n_w / wall:.1f} write/s ({n_w} write, mọi agent cộng lại, xen với retrieve và "
-                    f"authorize); toàn bộ thao tác {sum(map(len, samples.values())) / wall:.1f} thao tác/s."]
+                    f"authorize); toàn bộ thao tác {n_ops / wall:.1f} thao tác/s."]
         if errors:
             out.append("Lỗi: " + "; ".join(errors))
         out.append(f"Hàng đợi job lúc kết thúc: {len(main_store.queued_jobs(10 ** 6))}.")

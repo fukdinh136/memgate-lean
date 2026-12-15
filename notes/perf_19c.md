@@ -153,6 +153,35 @@ cỡ 200 vòng ở nhãn U, cộng các session mang nhãn U từ trước, kh�
 Muốn đo sạch: dựng lại schema từ 100.000 mục nạp, hoặc cho bench đặt tên session theo lần chạy và nội dung write
 không lặp giữa các lần.
 
+### Số chính thức: đo trên store sạch (15/12/2026)
+
+Các bảng trên bị lẫn dữ liệu giữa các lần đo; báo cáo dùng số ở mục này. Đã sửa `harness/bench_scale.py`: `--from-schema`
+chép đúng 100.000 mục nạp sang schema tạm (xoá sau khi đo), tên session và nội dung write mang mã lần chạy, write cùng
+dạng với mục nạp thay vì chép câu truy vấn (nên khối lượng ghi khác các lần đo trên, không so trực tiếp được).
+
+```sh
+python -m harness.bench_scale --store $DATABASE_URL --from-schema bench100k --items 100000 --run-id nfr5r1   # r2, r3
+python -m harness.bench_scale --store $DATABASE_URL --from-schema bench100k --items 100000 --run-id nfr5u1 --observe-web
+```
+
+Worker mDeBERTa, `MEMGATE_EMBED_MODEL=onnx`, hai cụm kind FS-05 `docker pause` trong lúc đo. Ô ghi p50 / p95 (ms), n = 1000.
+
+| Thao tác | Lần 1 | Lần 2 | Lần 3 | `--observe-web` (context U) |
+|---|---:|---:|---:|---:|
+| observe_user | 16,9 / 34,9 | 16,4 / 34,1 | 16,4 / 34,2 | 10,7 / 24,9 |
+| retrieve | 1.867 / 2.543 | 1.857 / 2.314 | 1.851 / 2.148 | 1.855 / 2.284 |
+| write | 33,6 / 60,0 | 33,5 / 60,4 | 33,4 / 60,3 | 29,4 / 47,4 |
+| authorize | 36,8 / 96,4 | 39,1 / 104,8 | 36,9 / 100,7 | **452,6 / 785,7** |
+| Thời gian 1.000 vòng | 202,7 s | 201,7 s | 201,6 s | 239,3 s |
+| Job còn lại | 989 | 988 | 989 | 983 |
+
+- Bốn lần đều không lỗi. Ba lần đầu không có lượt authorize nào ở context U.
+- **Nhánh context U chậm thật, không chỉ do bộ đo.** `_trusted_memory_roots` gọi `get_version`, `get_item`, `roots`
+  riêng cho từng version đã đọc, nên p50 tăng theo vòng trong session: 174, 239, 302, 398, 399, 483, 542, 584, 661,
+  678 ms. Bộ đo cũ chỉ làm nhánh này xuất hiện nhiều bất thường (292/1.000) và nặng hơn (session trùng tên tích luỹ
+  lượt đọc của cả ba lần đo). NFR3 (`bench_p95`) không gọi `retrieve` trong session nên không có version nào đã đọc, không gồm chi phí này.
+- Hướng giảm (chưa làm): truy roots theo lô; lưu tập roots theo version, vì version và cạnh nguồn của nó bất biến.
+
 ### Hai lỗi tìm ra và đã sửa
 
 1. **`nearest` không dùng chỉ mục HNSW** (quét tuần tự, `retrieve` ~4 s chỉ riêng bước này). Hai nguyên nhân: `model`
