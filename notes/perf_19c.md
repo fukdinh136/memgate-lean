@@ -128,7 +128,30 @@ hết 1.703 job tồn trong schema bench100k (~65 phút, 0 lỗi). Store lúc đ
 - 1.000 vòng không lỗi, 469 s; 2,1 write/s, 8,5 thao tác/s. Hàng đợi cuối pha đo 885 job.
 - `authorize` p95 1,9 s: theo audit của schema, 292/1.000 lượt allow vì "mọi giá trị có trong nguồn T", tức context
   đã xuống U và `_trusted_memory_roots` phải lần roots của mọi version đã đọc trong session; 268 lượt > 500 ms. Lần
-  07–08/12 chỉ 8 lượt đi nhánh này (p95 140 ms). Chưa xác minh vì sao lần này agent đọc mục U nhiều hơn.
+  07–08/12 chỉ 8 lượt đi nhánh này (p95 140 ms). Nguyên nhân (tra ngày 15/12, xem dưới).
+
+#### Vì sao lần 15/12 đọc mục U nhiều hơn
+
+Hiệu ứng của chính bộ đo, không phải của mDeBERTa nói riêng:
+
+1. **Mục bench ghi lấp chỗ ứng viên.** Mỗi vòng `write` nội dung "agentX vòng i: <câu truy vấn>, đã ghi nhận." với
+   seed cố định, nên mỗi lần đo ghi lại cùng các câu gần trùng truy vấn (cos ~0,82, cao hơn mục nạp ~0,78). Sau hai lần
+   đo trước có ~2.300 mục như vậy. Worker gắn cạnh `contradicts` giữa chúng (9.700 cạnh, NLI coi hai câu chỉ khác tên
+   agent, số vòng là mâu thuẫn); ở truy vấn mẫu các mục này có c = 4–19, trust ≈ 0. `retrieve` lấy 4k = 20 ứng viên rồi xếp lại theo
+   cos × (0,7 + 0,3 × trust): khi các mục trust 0 chiếm phần lớn 20 ứng viên, số mục nạp còn lại ít, và một mục U
+   (trust 0,37) vẫn xếp trên chúng nên lọt vào top-5. Phần xử lý 1.703 job tồn trước khi đo đã thêm cạnh mâu thuẫn cho
+   mục của lần 10/12, làm hiệu ứng mạnh hơn.
+2. **Session trùng tên giữa các lần đo.** Session là `agentX-s{i // 10}`, `context_reads` giữ lại qua các lần đo, nên
+   4 session đã đọc mục U từ lần trước bắt đầu lần 15/12 ở nhãn U. Context chỉ đi xuống nên đọc một mục U ở vòng đầu
+   kéo cả session (tới 10 vòng) xuống U.
+
+Phát lại bước xếp hạng (`nearest` + `rerank`, chỉ đọc) cho 200 truy vấn ở trạng thái store đầu mỗi lần đo: số truy
+vấn có mục U trong top-5 là 0/200 (08/12), 4/200 (10/12), 8/200 (15/12); bỏ cạnh `contradicts` thì 15/12 còn 0/200,
+đổi tuổi mục về 08/12 vẫn 8/200 (tuổi không phải nguyên nhân). Với ~4% mỗi vòng và nhãn giữ tới hết session 10 vòng,
+cỡ 200 vòng ở nhãn U, cộng các session mang nhãn U từ trước, khớp bậc với 292.
+
+Muốn đo sạch: dựng lại schema từ 100.000 mục nạp, hoặc cho bench đặt tên session theo lần chạy và nội dung write
+không lặp giữa các lần.
 
 ### Hai lỗi tìm ra và đã sửa
 

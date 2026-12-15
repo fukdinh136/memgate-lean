@@ -183,7 +183,7 @@ worker xử lý hết 1.703 job tồn. 10 agent đồng thời, mỗi agent 100 
 \code{authorize}; cả 1.000 vòng chạy hết không lỗi trong 469 s. Dưới tải, \code{write} có p95 89 ms;
 \code{retrieve} chậm (p50 3,7 s, p95 6,8 s) vì tính lại trust score cho các ứng viên và vì CPU bị chia cho model
 ONNX. \code{authorize} có p50 25 ms nhưng p95 1,9 s: 292/1.000 lượt đã đọc mục nhãn $\U$ nên phải lần ngược roots
-của mọi version đã đọc trong session (lần đo với MiniLM ngày 07--08/12 chỉ có 8 lượt như vậy, p95 140 ms). Cuối pha
+của mọi version đã đọc trong session (lần đo ngày 07--08/12 chỉ có 8 lượt như vậy, p95 140 ms). Đây là hiệu ứng của chính bộ đo: các lần đo trước đã ghi khoảng 2.300 mục gần trùng câu truy vấn, NLI gắn cạnh mâu thuẫn giữa chúng nên trust gần 0, chúng chiếm chỗ trong 20 ứng viên của \code{retrieve} và đẩy mục $\U$ lên top-5; session lại trùng tên giữa các lần đo nên nhãn context cũ còn giữ. Cuối pha
 đo hàng đợi còn 885 job. Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm và sửa hai lỗi: tìm kiếm
 vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 10 agent truy vấn song song.
 
