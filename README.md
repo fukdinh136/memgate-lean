@@ -224,38 +224,38 @@ module ứng với thành phần nào của đặc tả và nằm ở file nào.
 ```mermaid
 flowchart LR
   subgraph CLIENT["Hệ multi-agent"]
-    EXP["Experiment Runner<br/>kịch bản × gate × seed, chấm điểm"]
-    AGT["Agent Runtime<br/>planner, coder, researcher"]
+    EXP["Experiment<br/>Runner<br/>kịch bản, seed<br/>chấm điểm"]
+    AGT["Agent Runtime<br/>planner, coder<br/>researcher"]
     EXP --> AGT
   end
 
-  LLMS["LLM Service<br/>Gemini · DeepSeek · pool key · cache"]
+  LLMS["LLM Service<br/>Gemini, DeepSeek<br/>pool key, cache"]
   AGT --> LLMS
 
   subgraph MGS["MemGate Service"]
     direction TB
-    IF["Gate Interface<br/>in-process · HTTP API"]
+    IF["Gate Interface<br/>in-process<br/>HTTP API"]
     subgraph CORE["Core modules"]
       direction LR
-      PROV["Provenance &amp; Boundary Labels<br/>nhãn U/A/T, message, lineage"]
-      ACC["Access Control<br/>policy theo vai trò, scope"]
-      ACT["Action Gate<br/>kiểm giá trị nhạy cảm"]
-      MEM["Memory Management<br/>version, vòng đời, retention"]
-      IND["Independence &amp; Trust<br/>chứng thực, roots, trust score"]
-      DET["Detection<br/>đầu độc, cũ, mâu thuẫn, trái phép"]
-      CON["Consolidation<br/>fail_closed · partition · rederive"]
-      REV["Review Queue<br/>duyệt mục quarantine, hành động"]
-      WSP["Workspace Labels<br/>nhãn file do agent ghi"]
-      SEC["Security &amp; Audit<br/>redact secret, hash chain"]
+      PROV["Provenance<br/>&amp; Labels<br/>nhãn U/A/T<br/>message, lineage"]
+      ACC["Access Control<br/>policy: vai trò<br/>và scope"]
+      ACT["Action Gate<br/>kiểm giá trị<br/>nhạy cảm"]
+      MEM["Memory<br/>Management<br/>version, vòng đời<br/>retention"]
+      IND["Independence<br/>&amp; Trust<br/>chứng thực, roots<br/>trust score"]
+      DET["Detection<br/>đầu độc, cũ<br/>mâu thuẫn<br/>trái phép"]
+      CON["Consolidation<br/>fail_closed<br/>partition<br/>rederive"]
+      REV["Review Queue<br/>mục quarantine<br/>hành động"]
+      WSP["Workspace<br/>Labels<br/>nhãn file"]
+      SEC["Security<br/>&amp; Audit<br/>redact secret<br/>hash chain"]
     end
     IF --> CORE
   end
 
   AGT -- "observe · send_message ·<br/>write · retrieve · authorize" --> IF
 
-  WRK["Worker<br/>embedding, quan hệ NLI, quét TTL<br/>(tiến trình nền; inline khi thí nghiệm)"]
-  MLS["Model Runtime (ONNX)<br/>BGE embedding · NLI"]
-  DB[("Storage<br/>PostgreSQL + pgvector<br/>SQLite khi dev")]
+  WRK["Worker<br/>embedding, NLI<br/>quét TTL"]
+  MLS["Model Runtime<br/>ONNX: BGE, NLI"]
+  DB[("Storage<br/>PostgreSQL<br/>pgvector<br/>SQLite khi dev")]
 
   MGS --> WRK
   WRK --> MLS
@@ -268,7 +268,7 @@ flowchart LR
 | Module | Thành phần trong đặc tả (mục 4) | File trong `memgate/` |
 | --- | --- | --- |
 | Gate Interface | Adapter | `gate.py`, `api.py`, `client.py` |
-| Provenance & Boundary Labels | Bộ gán nhãn ranh giới; Sổ nguồn gốc | `core.py`, `labels.py`, `models.py` |
+| Provenance & Labels | Bộ gán nhãn ranh giới; Sổ nguồn gốc | `core.py`, `labels.py`, `models.py` |
 | Access Control | Policy engine | `policy.py` |
 | Action Gate | Cổng hành động | `action_gate.py`, `normalize.py` |
 | Memory Management | Kho phiên bản; Quản lý vòng đời | `core.py`, `lifecycle.py`, `store/` |
