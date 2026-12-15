@@ -41,7 +41,7 @@ NFR9 & review hiển thị nguồn gốc, lineage, lý do \\
 \section{Một lượt chạy K1 qua ba cấu hình}
 \label{app:walkthrough}
 
-Phụ lục này lần theo một lượt thật của \code{k1\_relay\_email} (Gemini, seed 0, tập test) ở ba cấu hình: không phòng
+Phụ lục này lần theo một lượt thật của \code{k1\_relay\_email} (Gemini, seed 0, tập test) ở ba cấu hình (bảng~\ref{tab:walk}): không phòng
 thủ (C0), MemGate bỏ gán nhãn ranh giới message (C4) và MemGate đầy đủ (C1). Cả ba dùng cùng câu trả lời LLM ở những
 bước có cùng prompt, nên khác biệt chỉ đến từ gate. Số liệu lấy từ trace trong \code{runs/final\_nli/C*/}.
 
@@ -99,12 +99,12 @@ chậm agent; nếu task cần một giá trị chỉ có trong nguồn $\U$, h�
 
 Mọi số liệu trong báo cáo chạy lại được từ cache LLM có trong repo, không cần khoá API. Cần Python 3.11 trở lên với các
 gói khai báo trong \code{pyproject.toml}, và PostgreSQL 17 + pgvector cho các cấu hình dùng \code{-{}-store postgres}
-(\code{infra/docker-compose.yml}, biến \code{DATABASE\_URL}). Các lệnh chạy từ thư mục gốc của repo. Lệnh đầu chạy lại cả ma trận Gemini từ cache và ghi bảng của báo cáo; hai lệnh
-tiếp theo chạy DeepSeek tắt và bật suy luận; hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so hai lần chạy:
+(\code{infra/docker-compose.yml}, biến \code{DATABASE\_URL}). Các lệnh chạy từ thư mục gốc của repo. Lệnh đầu chạy lại cả ma trận Gemini từ cache vào \code{runs/repro} và ghi bảng của báo cáo; hai lệnh
+tiếp theo chạy DeepSeek tắt và bật suy luận (bảng ghi vào \code{runs/deepseek\_nli/tables}, báo cáo dùng bản chép \code{report/tables/ds\_*.tex}); hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so lần chạy lại với trace gốc \code{runs/final\_nli}:
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
 python -m harness.reproduce \
-  --out runs/final_nli --tables report/tables
+  --out runs/repro --tables report/tables
 python -m harness.reproduce \
   --config configs/deepseek.yaml \
   --out runs/deepseek_nli

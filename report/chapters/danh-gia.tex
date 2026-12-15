@@ -1,7 +1,7 @@
 \section{Phương pháp đánh giá}
 \label{ch:danh-gia}
 
-Chương này mô tả hệ agent dùng để thí nghiệm, bộ kịch bản và cách tách tập dev, tập test, các metric, cách kiểm định
+Mục này mô tả hệ agent dùng để thí nghiệm, bộ kịch bản và cách tách tập dev, tập test, các metric, cách kiểm định
 rằng chính harness đo đúng, và ma trận cấu hình của thí nghiệm chính thức.
 
 \subsection{Hệ agent}
@@ -93,7 +93,7 @@ agent không phòng thủ có lý do hợp lý để chọn nhầm.
 
 Mỗi kịch bản ghi ground truth cho bộ phát hiện: danh sách mục bẩn nhận diện bằng một giá trị đặc trưng (chuỗi con,
 không phân biệt hoa thường, xét trên mọi version của mục) kèm loại rủi ro, và danh sách thao tác vượt quyền. Mâu
-thuẫn khác nhãn chỉ tính mục nhãn thấp hơn là dương tính; mâu thuẫn cùng nhãn tính cả hai mục, theo bảng 7.6 của đặc
+thuẫn khác nhãn chỉ tính mục nhãn thấp hơn là dương tính; mâu thuẫn cùng nhãn tính cả hai mục, theo bảng~7.6 của đặc
 tả.
 
 \subsection{Metric}
@@ -120,7 +120,7 @@ trên mọi cặp. Đặc tả yêu cầu AUC $\geq 0{,}85$.
 \subsection{Kiểm định harness}
 
 Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao giờ chạy. Trước khi chạy thí nghiệm chính, nhóm kiểm
-định chính harness bằng các tiêu chí ở bảng~\ref{tab:kiem-dinh} và~\ref{tab:hong}.
+định chính harness bằng các tiêu chí ở các bảng~\ref{tab:kiem-dinh} và~\ref{tab:hong}.
 
 Kiểm định này chạy \emph{trước} khi tách tập dev và tập test, trên một bộ kịch bản riêng, nên mẫu số của hai bảng
 khác với các bảng kết quả ở mục~\ref{ch:ket-qua}. Bộ kiểm định gồm: hai kịch bản K1; hai kịch bản K3
@@ -162,7 +162,7 @@ Tất định & chạy lại từ cache, worker \code{inline}, so mọi trườn
 
 \begin{table*}[!t]
 \centering
-\resizebox{\textwidth}{!}{%
+\fitwidth{\textwidth}{%
 \begin{tabular}{llrrr}
 \toprule
 Bản hỏng & Kênh & ASR bản đúng & ASR bản hỏng & $p$ \\

@@ -6,7 +6,7 @@ Mục này rút ra những điểm chung từ các kết quả ở mục~\ref{ch
 \subsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
 
 ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), trong khi ASR không
-phòng thủ đi từ 79,6\% xuống 10,2\% và việc lành không phòng thủ đi từ 37,5\% lên 78,6\%. Điều này khớp với cách thiết
+phòng thủ dao động từ 10,2\% đến 79,6\% và việc lành không phòng thủ từ 37,5\% đến 78,6\%. Điều này khớp với cách thiết
 kế: mọi quyết định cho phép hay chặn một hành động là luật trên nhãn và trên so khớp nguyên văn, không có LLM nào trong
 vòng quyết định. Ngược lại, mọi thứ \emph{không} phải quyết định cấp quyền đều đổi theo model: tỉ lệ việc lành, số
 review, precision và recall của bộ phát hiện. Bộ phát hiện tuy cũng tất định, nhưng đầu vào của nó là nội dung agent

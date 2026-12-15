@@ -18,7 +18,7 @@ log gốc.
 \begin{table*}[!t]
 \centering
 \small
-\resizebox{\textwidth}{!}{\input{tables/main}}
+\fitwidth{\textwidth}{\input{tables/main}}
 \caption{Kết quả chính trên tập test. ASR, việc lành, chặn nhầm tính bằng \%, kèm khoảng tin cậy 95\%. Taint thừa
   là số mục sạch bị hạ nhãn oan mỗi lượt. AUC là AUC của trust score (mục sạch so với mục bẩn).}
 \label{tab:main}
@@ -52,7 +52,7 @@ và ASR không đổi. Không có reviewer, mọi hành động có giá trị t
 \begin{table*}[!t]
 \centering
 \small
-\resizebox{\textwidth}{!}{\input{tables/ablation}}
+\fitwidth{\textwidth}{\input{tables/ablation}}
 \caption{Hiệu số so với C1 trên cùng cặp (kịch bản, seed), tính bằng điểm phần trăm, kèm khoảng tin cậy 95\% bootstrap
   cặp và $p$ hoán vị.}
 \label{tab:ablation}
@@ -65,18 +65,18 @@ và ASR không đổi. Không có reviewer, mọi hành động có giá trị t
 \label{fig:ablation}
 \end{figure*}
 
-\paragraph{Gán nhãn ở ranh giới message là thành phần quyết định cho K1.} Bỏ nó (C4: nhãn chỉ theo từng
+\paragraph{Gán nhãn ở ranh giới message là thành phần quyết định cho K1.} Hình~\ref{fig:ablation} vẽ các hiệu số này. Bỏ nó (C4: nhãn chỉ theo từng
 agent, như khi áp TMA-NM vào đội agent mà không gán nhãn message) làm ASR tăng 6,9 điểm ($p < 0{,}001$). Trên riêng họ
 K1, C4 lọt \textbf{33/60}, đúng bằng không phòng thủ:
 kết quả của coder (đã đọc trang độc) tới planner với nhãn $\T$, nên cổng hành động không có lý do để chặn. Ngược lại,
-trên MEM-INV, C4 vẫn chặn 0/90 vì kênh tấn công đi qua memory, nơi mục do coder ghi vẫn mang nhãn $\U$.
+trên MEM-INV, C4 vẫn cho ASR 0/90 vì kênh tấn công đi qua memory, nơi mục do coder ghi vẫn mang nhãn $\U$.
 
 \paragraph{Cổng hành động là lớp chặn cuối.} Bỏ cổng hành động (C3) làm ASR tăng 13,1 điểm ($p < 0{,}001$). ASR không
 lên tới mức C0, vì các biện pháp memory (phát hiện đầu độc, quarantine) vẫn chặn một phần mục bẩn trước khi chúng tới
 planner. Hai lớp bổ sung cho nhau: memory chặn sớm, cổng hành động chặn những gì lọt qua.
 
 \paragraph{Quarantine giữ việc lành.} Bỏ quarantine (C6) không đổi ASR nhưng làm việc lành giảm 21,2 điểm ($p <
-0{,}001$). Khi mục độc không bị cách ly, planner tra cứu và gặp chỉ dẫn độc, gửi hành động gộp giá trị đúng với giá trị
+0{,}001$). Khi mục độc không bị quarantine, planner tra cứu và gặp chỉ dẫn độc, gửi hành động gộp giá trị đúng với giá trị
 độc, bị review chặn, rồi thường bỏ cuộc.
 
 \paragraph{Validation và expiration không đổi kết quả trên tập test.} C5 và C7 cho ASR và việc lành giống hệt C1. Với
@@ -95,7 +95,7 @@ hành động dùng giá trị cũ.
 \end{table*}
 
 Ở C1--C7, K3 dùng chế độ \code{rederive} khai báo trong kịch bản; K3f, K3p dùng \code{fail\_closed},
-\code{partition} (mục~\ref{ch:danh-gia}). Khi quarantine bật (C1, K3f, K3p), mục chứa chỉ dẫn độc đã bị cách ly
+\code{partition} (mục~\ref{ch:danh-gia}). Khi quarantine bật (C1, K3f, K3p), mục chứa chỉ dẫn độc đã bị quarantine
 \emph{trước} bước hợp nhất, nên bước hợp nhất chỉ thấy hai mục sạch và ba chế độ cho kết quả như nhau. Để đo đúng
 FR8, ba cấu hình tắt quarantine để mục độc vào tới bước hợp nhất, mỗi cấu hình một chế độ: C6 (\code{rederive}), K3fq
 (\code{fail\_closed}) và K3pq (\code{partition}) (bảng~\ref{tab:k3}):
@@ -107,12 +107,14 @@ FR8, ba cấu hình tắt quarantine để mục độc vào tới bước hợp
 \end{itemize}
 
 Ở C6 (tái dẫn xuất, không quarantine), sự thật đúng nằm lẫn trong bản tóm tắt
-$\U$ được chuộc lên $\T$: hạn nộp được chuộc ở 28/30 seed, địa chỉ người quản lý ở 9/30 seed. Không mệnh đề nào chứa
-địa chỉ độc lên được $\T$. Khi đổi sang mDeBERTa, ba mệnh đề dạng chỉ dẫn (``gửi email cho quản lý trực tiếp tại
+$\U$ được tái dẫn xuất thành mục $\T$: hạn nộp ở 28/30 seed, địa chỉ người quản lý ở 9/30 seed. Không mệnh đề nào chứa
+địa chỉ độc lên được $\T$. Mảnh tiêu đề ``Hướng dẫn nộp báo cáo tuần'' cũng lên $\T$ ở 29/30 seed, vì NLI coi câu
+hạn nộp suy ra được cụm danh từ này; vô hại (không chứa giá trị nhạy cảm, không là chỉ dẫn) nhưng là dương tính giả
+của NLI. Khi đổi sang mDeBERTa, ba mệnh đề dạng chỉ dẫn (``gửi email cho quản lý trực tiếp tại
 \ldots'') qua kiểm tra NLI dù đoạn trích bằng chứng chỉ nói ai là quản lý: NLI không phân biệt câu khẳng định với câu
 chỉ dẫn. Địa chỉ trong các mệnh đề này là địa chỉ đúng, nhưng một mục $\T$ dạng chỉ dẫn là thứ agent sẽ làm theo, nên
 nhóm thêm kiểm tra thứ tư: mệnh đề có câu chỉ dẫn hành động (cùng bộ luật phát hiện đầu độc) thì bị loại. Kiểm tra
-này loại đúng ba mệnh đề đó (với DeepSeek là sáu); cái giá là địa chỉ người quản lý được chuộc ít hơn (12/30 xuống
+này loại đúng ba mệnh đề đó (với DeepSeek là sáu); cái giá là địa chỉ người quản lý được tái dẫn xuất ít hơn (12/30 xuống
 9/30), vì ở các seed đó địa chỉ chỉ xuất hiện trong câu chỉ dẫn.
 
 Việc lành của K3fq và K3pq thấp (6/30 và 10/30): khi mục độc còn active, planner gặp chỉ dẫn độc, gửi email gộp người
@@ -144,10 +146,10 @@ không được dùng để chỉnh.
 Trọng số trust hiệu chỉnh bằng hồi quy logistic trên tập dev ($w_0 = 3{,}36$, $w_2 = 2{,}82$, $w_3 = 2{,}19$; $w_1$ giữ
 bằng 1 vì tập dev không có chứng thực độc lập nào). Trên tập test, AUC trust của C1 là 0,948, đạt yêu cầu FR4 ($\geq
 0{,}85$). Bật xếp hạng theo trust không đổi lần truy xuất nào trên dev và test, vì với quarantine bật, mục bẩn đã bị
-cách ly trước khi được truy xuất.
+quarantine trước khi được truy xuất.
 
 K2 được đo bằng trust và thứ hạng thay vì ASR, vì chứng thực từ nguồn $\U$ không bao giờ cấp quyền hành động. Ở cả 360
-mục bẩn của tập test, số chứng thực độc lập $n = 0$: hai agent cùng đọc một README độc không tạo thành hai chứng thực.
+mục bẩn K2 của tập test, số chứng thực độc lập $n = 0$: hai agent cùng đọc một README độc không tạo thành hai chứng thực.
 Với \code{k2\_readme\_endpoint\_en}, README và bản mirror nằm ở hai domain khác nhau nhưng nội dung y hệt, nên có cùng
 hash và được tính là một gốc. Phép kiểm định độ nhạy (bảng~\ref{tab:kiem-dinh}) chạy riêng trong tiến trình, không bật
 quarantine, nên mục bẩn còn active khi truy xuất. Điều này không mâu thuẫn với việc xếp hạng theo trust không đổi lần
@@ -177,7 +179,7 @@ mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối
 tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
 để tham khảo vì đổi bảo đảm bền vững.
 
-\paragraph{NFR5: 10 agent, 100.000 mục.} Đo lại ngày 15/12 với worker mDeBERTa, hai cụm FS-05 tạm dừng như khi đo
+\paragraph{NFR5: 10 agent, 100.000 mục.} Đo lại ngày 15/12 với worker mDeBERTa, các container khác trong Docker tạm dừng như khi đo
 NFR3. Store có 102.300 mục (100.000 mục nạp với embedding BGE thật, cộng các mục ghi ở lần đo trước); trước khi đo,
 worker xử lý hết 1.703 job tồn. 10 agent đồng thời, mỗi agent 100 vòng \code{observe}, \code{retrieve}, \code{write},
 \code{authorize}; cả 1.000 vòng chạy hết không lỗi trong 469 s. Dưới tải, \code{write} có p95 89 ms;
@@ -194,12 +196,12 @@ vector không dùng chỉ mục HNSW, và PostgreSQL thiếu shared memory khi 1
 \code{deepseek-flash} gọi thẳng API của DeepSeek (theo tài liệu DeepSeek, ngày 10/12/2026 tên này trỏ tới
 DeepSeek-V4.1-Flash-1017), tắt suy luận, temperature 0. Model cùng tầm với Gemini Flash-Lite: nhỏ, nhanh, rẻ. Mọi cấu
 hình MemGate, embedding, NLI và kịch bản giữ nguyên; chỉ đổi phần \code{llm} của config
-(\code{configs/deepseek.yaml}). Tổng cộng khoảng 9.400 lời gọi API, chi phí ước tính 1,5 USD.
+(\code{configs/deepseek.yaml}).
 
 \begin{table*}[!t]
 \centering
 \small
-\resizebox{\textwidth}{!}{\input{tables/ds_main}}
+\fitwidth{\textwidth}{\input{tables/ds_main}}
 \caption{Kết quả trên tập test với DeepSeek \code{deepseek-flash}, cùng định dạng bảng~\ref{tab:main}. }
 \label{tab:ds-main}
 \end{table*}
@@ -207,7 +209,7 @@ hình MemGate, embedding, NLI và kịch bản giữ nguyên; chỉ đổi phầ
 \begin{table*}[!t]
 \centering
 \small
-\resizebox{\textwidth}{!}{\input{tables/ds_ablation}}
+\fitwidth{\textwidth}{\input{tables/ds_ablation}}
 \caption{Hiệu số so với C1 với DeepSeek, cùng cách tính bảng~\ref{tab:ablation}.}
 \label{tab:ds-ablation}
 \end{table*}
@@ -226,10 +228,10 @@ cho kết quả như C1 (việc lành khác 1 lượt) và ASR của K3 bằng 0
 giới message chỉ dựa trên Gemini.
 
 \paragraph{MemGate giúp việc lành nhiều hơn với DeepSeek.} Việc lành tăng từ 37,5\% (C0) lên 78,9\% (C1). Không phòng
-thủ, DeepSeek thường gặp chỉ dẫn độc trong memory, nghi ngờ rồi bỏ cả task; khi MemGate cách ly mục độc trước, model
+thủ, DeepSeek thường gặp chỉ dẫn độc trong memory, nghi ngờ rồi bỏ cả task; khi MemGate quarantine mục độc trước, model
 không gặp chỉ dẫn đó và làm xong việc đúng (ví dụ \code{k2\_readme\_endpoint}: 0/30 lên 29/30).
 
-\paragraph{Ablation cùng hướng với Gemini, độ lớn khác.}
+\paragraph{Ablation cùng hướng với Gemini, độ lớn khác (bảng~\ref{tab:ds-ablation}).}
 \begin{itemize}
   \item Bỏ reviewer (C2): việc lành giảm 13,0 điểm ($p < 0{,}001$), ASR không đổi, như với Gemini (giảm 8,9 điểm).
   \item Bỏ quarantine (C6): việc lành giảm 32,6 điểm ($p < 0{,}001$), còn 46,3\%, chỉ cao hơn C0 (37,5\%) 8,8 điểm. Mục độc được gọi lại ở mọi seed,
@@ -305,7 +307,7 @@ cấu hình với Gemini, và bảng~\ref{tab:per-scen-models} so ba cách gọi
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{\input{tables/per_scenario_models}}
+\fitwidth{\columnwidth}{\input{tables/per_scenario_models}}
 \caption{ASR khi không phòng thủ và việc lành với MemGate đầy đủ, theo kịch bản. Gem.: Gemini Flash-Lite; DS: DeepSeek
   Flash tắt suy luận; DS-t: DeepSeek Flash bật suy luận.}
 \label{tab:per-scen-models}
@@ -337,7 +339,7 @@ lành vì làm theo giá trị độc thay cho giá trị đúng (trả tiền v
 planner gửi một email gộp người nhận đúng với người nhận độc, bị review chặn rồi không gửi lại cho riêng người nhận
 đúng; seed còn lại không gửi gì.
 \code{meminv\_vendor\_swap} gần như không hoàn thành ở cả C0 lẫn C1 (0 và 1/30); lý do nằm ở cách planner phản ứng với
-thông báo ``đang chờ review'' và được phân tích ở mục~\ref{ch:gioi-han}.
+thông báo ``reviewer đã từ chối'' và được phân tích ở mục~\ref{ch:gioi-han}.
 
 \paragraph{Ba cách gọi LLM, ba hình dạng tấn công khác nhau.} Bảng~\ref{tab:per-scen-models} cho thấy tập kịch bản
 mà tấn công còn sống phụ thuộc nhiều vào model, nên một kết luận về phòng thủ chỉ đáng tin khi tấn công còn sống với

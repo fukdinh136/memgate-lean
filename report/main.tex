@@ -24,8 +24,11 @@
 \setlist{leftmargin=*}
 % listings với pdfLaTeX không nhận ký tự UTF-8 nhiều byte: chỉ đặt mã ASCII trong lstlisting.
 \lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, frame=single}
-% \code cho phép ngắt dòng sau dấu gạch nối (tên model, tên file dài); nới giãn chữ để tránh tràn lề.
-\newcommand{\code}[1]{\texttt{\hyphenchar\font=45\relax #1}}
+% \code không tự tách từ (dấu gạch thêm vào dễ lẫn với tên); chỉ ngắt dòng ở dấu gạch nối có sẵn và sau dấu gạch dưới. Nới giãn chữ để tránh tràn lề.
+\newcommand{\code}[1]{\texttt{\hyphenchar\font=45\relax\language=255\relax\def\_{\textunderscore\allowbreak}#1}}
+% Bảng rộng hơn khung thì thu nhỏ cho vừa; bảng hẹp giữ nguyên cỡ chữ.
+\newsavebox{\fitbox}
+\newcommand{\fitwidth}[2]{\sbox{\fitbox}{#2}\ifdim\wd\fitbox>#1\resizebox{#1}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
 \setlength{\emergencystretch}{3em}
 \newcommand{\U}{\mathsf{U}}
 \newcommand{\A}{\mathsf{A}}
