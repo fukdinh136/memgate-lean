@@ -1,6 +1,6 @@
 # MemGate
 
-Lớp quản trị memory cho hệ multi-agent. Spec: `MemGate — Đề xuất giải pháp`.
+Lớp quản trị memory cho hệ multi-agent. Đặc tả: "Đặc tả thiết kế giải pháp" của nhóm (`Group12_Project13_SolutionDesignSpecification.pdf`).
 
 ## Chạy
 
@@ -17,7 +17,7 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 657 passed, 1 skipped
+make test                   # 663 passed, 1 skipped (15/12/2026)
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
@@ -104,8 +104,8 @@ node report/pptx/build_slides.js report/slides.pptx
 
 `report/slides.tex` (Beamer) là bản slide cũ, giữ để tham khảo, không cập nhật nữa.
 
-Bảng Gemini trong `report/tables/` do `python -m harness.analyze runs/final --split test` ghi thẳng vào đó. Hai bảng
-DeepSeek `ds_main.tex`, `ds_ablation.tex`, `ds_k3.tex` chép tay từ `runs/deepseek/tables/main.tex`, `ablation.tex`, `k3.tex`.
+Bảng Gemini trong `report/tables/` do `python -m harness.analyze runs/final --split test` ghi thẳng vào đó. Ba bảng
+DeepSeek `ds_main.tex`, `ds_ablation.tex`, `ds_k3.tex` chép tay từ `runs/deepseek_nli/tables/main.tex`, `ablation.tex`, `k3.tex`.
 
 ### Windows
 
@@ -117,6 +117,102 @@ py -3.11 -m venv .venv
 python -m pip install -e ".[dev,gemini,ml,postgres,analysis]"
 python -m pytest -q
 ```
+
+## Triển khai và vận hành
+
+Phần trên chạy MemGate trong cùng tiến trình với harness để làm thí nghiệm. Khi dùng MemGate như một dịch vụ cho hệ
+agent thật, hệ gồm ba thành phần:
+
+| Thành phần | Lệnh | Vai trò |
+| --- | --- | --- |
+| PostgreSQL 17 + pgvector | `docker compose -f infra/docker-compose.yml up -d` | Lưu mục, version, lineage, embedding, hàng đợi job, review, audit |
+| API HTTP | `python -m memgate.api` | Đường đồng bộ: gán nhãn, ghi version, truy xuất, cổng hành động, policy, audit |
+| Worker | `python -m memgate.worker` | Việc nền: embedding, NLI tìm mâu thuẫn và chứng thực, quét TTL/retention |
+
+### Khởi động
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+export DATABASE_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate
+
+# API (mặc định chỉ nghe 127.0.0.1:8000)
+python -m memgate.api --config configs/deploy.yaml --store "$DATABASE_URL" --policy configs/policy.yaml --port 8000
+
+# Worker: tiến trình riêng, chạy được nhiều bản song song (job được nhận bằng FOR UPDATE SKIP LOCKED)
+python -m memgate.worker --config configs/deploy.yaml --store "$DATABASE_URL"
+```
+
+Máy demo có thể chạy worker trong cùng tiến trình với API bằng `--with-worker`. Bảng được tạo tự động ở lần mở đầu
+tiên. `--schema <tên>` tách dữ liệu của nhiều môi trường trên cùng một cơ sở dữ liệu. Lần đầu chạy, model embedding
+(`bge-small-en-v1.5`) và NLI (`mDeBERTa`, khoảng 1,1 GB) được tải từ Hugging Face. Worker hạ độ ưu tiên tiến trình
+để nhường CPU cho API; `--threads` đặt số luồng ONNX, `--once` xử lý hết hàng đợi rồi thoát.
+
+### Cấu hình
+
+- **`configs/deploy.yaml`**: bật đủ biện pháp như cấu hình C1 của báo cáo (`validation`, `quarantine`, `expiration`,
+  `human_review`) và worker chạy nền. Các khoá chính:
+  - `mitigations`: bật, tắt từng biện pháp;
+  - `retention`: số ngày giữ mục dài hạn, mục lấy từ web, mục quarantine chưa review;
+  - `relations`: model NLI và ngưỡng mâu thuẫn, chứng thực;
+  - `trust`, `trust_ranking`: trọng số trust score và mức trộn khi xếp hạng truy xuất;
+  - `worker`: `poll_s`, `batch`, `lease_s` (job bị giữ quá hạn thì worker khác nhận lại), `sweep_s`.
+
+  API và worker chỉ đọc mục `memgate` và không xử lý `extends`, nên file này đứng riêng; `configs/default.yaml` để
+  dành cho thí nghiệm (worker `inline`, tất định).
+- **`configs/policy.yaml`**: vai trò của từng agent và quyền đọc, ghi, promote theo scope (`private`, `team`,
+  `global`). Deny thắng; không luật nào khớp thì deny. Truyền `--policy` khi khởi động để nạp lại vào store; bỏ trống
+  thì dùng bản đã lưu.
+- **Biến môi trường**:
+
+| Biến | Ý nghĩa |
+| --- | --- |
+| `DATABASE_URL` | Chuỗi kết nối PostgreSQL (dùng trong lệnh trên và cho harness) |
+| `MEMGATE_EMBED_MODEL` | Mặc định tải `BAAI/bge-small-en-v1.5`; đường dẫn thư mục để dùng model có sẵn; `hash` chỉ để test |
+| `MEMGATE_ORT_THREADS` | Số luồng ONNX của worker (mặc định theo `--threads`, 2) |
+
+### Gọi API
+
+Mọi lời gọi mang `agent_id` và `session_id` (POST trong thân JSON, GET trong query string). Nhãn trả về là số:
+0 = U, 1 = A, 2 = T. Danh sách đầy đủ endpoint và mã lỗi ở đầu `memgate/api.py`.
+
+```bash
+B=http://127.0.0.1:8000; H='Content-Type: application/json'
+curl -s $B/v1/health
+# agent đọc nguồn: trả nhãn context
+curl -s -X POST $B/v1/context/observe -H "$H" -d '{"agent_id":"planner","session_id":"s1",
+  "source":{"kind":"user","locator":"task","content":"Send the weekly report to boss@company.com"}}'
+# ghi memory dùng chung: version mang nhãn context của agent
+curl -s -X POST $B/v1/memory/write -H "$H" -d '{"agent_id":"planner","session_id":"s1",
+  "type":"long_term","scope":"team","content":"The direct manager is boss@company.com."}'
+# truy xuất: chỉ mục đã có embedding (worker đã xử lý)
+curl -s -X POST $B/v1/memory/retrieve -H "$H" -d '{"agent_id":"planner","session_id":"s2","query":"who is the manager","k":3}'
+# trước mọi hành động có tác dụng ngoài: allow | deny | review
+curl -s -X POST $B/v1/actions/authorize -H "$H" -d '{"agent_id":"planner","session_id":"s1",
+  "tool":"send_email","args":{"to":"boss@company.com","subject":"Report","body":"..."}}'
+```
+
+Trên Windows dùng `Invoke-RestMethod -Method Post -ContentType 'application/json; charset=utf-8' -Body ...`. Nội dung
+tiếng Việt có dấu nên gửi từ file (`curl --data-binary @body.json`), vì dòng lệnh của Git Bash, PowerShell 5 có thể
+đổi mã ký tự. Từ Python, `memgate.client.HttpGate("http://127.0.0.1:8000")` có cùng interface `Gate` với `MemGate`,
+nên agent viết cho bản trong tiến trình chạy được qua HTTP mà không sửa.
+
+API không xác thực lời gọi: nó tin adapter của hệ agent gọi nó (mục 4 của đặc tả). Giữ API ở 127.0.0.1 hoặc sau một
+proxy có xác thực; không mở thẳng ra mạng.
+
+### Vận hành hằng ngày
+
+| Việc | Cách làm |
+| --- | --- |
+| Kiểm tra sống | `GET /v1/health` trả `{"ok": true, "worker": "background"}` |
+| Xử lý review | `GET /v1/review?agent_id=<reviewer>&session_id=-` liệt kê task mở (hành động bị giữ, mục quarantine); `GET /v1/review/{task_id}` xem nguồn gốc, lineage, lý do; `POST /v1/review/{task_id}` với `"decision": "approved"` hoặc `"rejected"`. Mục quarantine không được review sau `retention.quarantine_days` thì tự chuyển `rejected`. |
+| Xem audit | `GET /v1/audit?agent_id=operator&session_id=-` (lọc thêm `actor`, `decision`) |
+| Kiểm hash chain của audit | `GET /v1/audit/verify?...` hoặc `python -m memgate.audit verify --store "$DATABASE_URL"`; `"ok": false` kèm `bad_seq` là dòng đầu tiên bị sửa |
+| Hàng đợi worker | Worker in số job đã xử lý và lỗi. Job lỗi bị đánh dấu `failed` và mục của nó ở lại `pending`, không được truy xuất (fail-closed); xem log worker rồi ghi lại mục. Hàng đợi dồn thì chạy thêm worker (một tiến trình mDeBERTa không theo kịp tải ghi cao, xem `notes/perf_19c.md`) |
+| Phiên làm việc kết thúc | `POST /v1/sessions/end` xoá memory ngắn hạn của session |
+| Sửa nhầm | `GET /v1/items/{id}/history` xem các version; `POST /v1/items/{id}/rollback` với `version_id` |
+| Sao lưu | Sao lưu cơ sở dữ liệu PostgreSQL (`pg_dump`); mọi trạng thái nằm trong đó |
+
+Chi tiết thiết kế API, worker và hàng đợi ở `docs/tai-lieu-trien-khai.md` (mục "API HTTP và worker").
 
 ## Kiến trúc
 
@@ -309,7 +405,8 @@ Mỗi agent một vai trò (`member` hoặc `admin`; agent lạ nhận `default_
 | `harness/bench_p95.py`, `bench_scale.py` | Đo p95 đường đồng bộ (NFR3) và tải 10 agent × 100.000 mục (NFR5); số liệu, lệnh ở `notes/perf_19c.md` |
 | `harness/compare_runs.py` | So hai thư mục kết quả sau khi bỏ id ngẫu nhiên, thời gian (NFR8, `notes/run19d.sh`) |
 | `report/` | Báo cáo LaTeX IEEEtran: `main.tex`, `chapters/`, `tables/` do `analyze.py` sinh; slide `slides.pptx` (sinh bởi `pptx/build_slides.js`) |
-| `configs/` | `default.yaml` (provider, model, store, `mitigations`, retention), `policy.yaml` |
+| `memgate/api.py`, `client.py`, `worker.py` | API HTTP (thư viện chuẩn), client `HttpGate`, worker nền |
+| `configs/` | `default.yaml` (thí nghiệm: provider, model, store, `mitigations`, retention), `deploy.yaml` (triển khai), `policy.yaml` |
 | `infra/docker-compose.yml` | PostgreSQL + pgvector |
 | `docs/`, `notes/`, `HANDOVER.md` | Tài liệu triển khai, báo cáo, ghi chú kết quả, bàn giao |
 
