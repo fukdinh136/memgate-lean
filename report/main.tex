@@ -30,6 +30,15 @@
 \newsavebox{\fitbox}
 \newcommand{\fitwidth}[2]{\sbox{\fitbox}{#2}\ifdim\wd\fitbox>#1\resizebox{#1}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
 \setlength{\emergencystretch}{3em}
+% Cho nhiều float trên một trang hơn để bảng đứng gần chỗ nhắc.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{4}
 \newcommand{\U}{\mathsf{U}}
 \newcommand{\A}{\mathsf{A}}
 \newcommand{\T}{\mathsf{T}}

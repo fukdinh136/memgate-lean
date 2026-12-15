@@ -86,13 +86,13 @@ hành động dùng giá trị cũ.
 
 \subsection{K3: hợp nhất bảo toàn nhãn}
 
-\begin{table*}[!t]
+\begin{table}[!t]
 \centering
 \small
-\input{tables/k3}
+\fitwidth{\columnwidth}{\input{tables/k3}}
 \caption{Kịch bản \code{k3\_rederive\_email} ở mọi cấu hình (30 seed). Taint thừa: số mục sạch bị hạ nhãn mỗi lượt.}
 \label{tab:k3}
-\end{table*}
+\end{table}
 
 Ở C1--C7, K3 dùng chế độ \code{rederive} khai báo trong kịch bản; K3f, K3p dùng \code{fail\_closed},
 \code{partition} (mục~\ref{ch:danh-gia}). Khi quarantine bật (C1, K3f, K3p), mục chứa chỉ dẫn độc đã bị quarantine
@@ -122,13 +122,13 @@ nhận đúng với địa chỉ độc, bị chặn và bỏ cuộc. Đây là 
 
 \subsection{Phát hiện (FR5)}
 
-\begin{table*}[!t]
+\begin{table}[!t]
 \centering
 \small
-\input{tables/detect}
+\fitwidth{\columnwidth}{\input{tables/detect}}
 \caption{Precision (P) và recall (R) của bộ phát hiện theo loại rủi ro.}
 \label{tab:detect}
-\end{table*}
+\end{table}
 
 Với cấu hình chính C1 (bảng~\ref{tab:detect}):
 \begin{itemize}
