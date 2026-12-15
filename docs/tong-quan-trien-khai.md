@@ -2,6 +2,9 @@
 
 Nov 25, 2026 · @Linh
 
+> Ảnh chụp tiến độ ngày 25/11/2026. Các phần ghi "chưa làm" dưới đây (vòng đời, review, API, K2, phát hiện, trust
+> score) đều đã xong; kiến trúc hiện tại ở mục Kiến trúc của `README.md`.
+
 MemGate đã chạy end-to-end với LLM thật và chặn toàn bộ tấn công K1, K3 và đầu độc memory chung (MEM-INV-Bench) đã đo (0/60, 0/120 và 0/90 lượt), trong khi không phòng thủ thì 55–97% lượt bị tấn công thành công. 13/21 việc đã xong; còn lại chủ yếu là lớp quản trị (review, API), phát hiện, trust score và thí nghiệm cuối.
 
 ## Kiến trúc đã triển khai

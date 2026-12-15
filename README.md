@@ -218,7 +218,8 @@ Chi tiết thiết kế API, worker và hàng đợi ở `docs/tai-lieu-trien-kh
 
 Harness chỉ nói chuyện với MemGate qua interface `Gate`. Đổi cấu hình phòng thủ (`--gate null|memgate`,
 `--consolidate`, `--mitigation`) là đổi object gate, phần còn lại của harness không đổi.
-Sơ đồ ở mức service và module; nét đứt là phần chưa làm. Bảng **Cấu trúc** bên dưới ghi module ứng với file nào.
+Sơ đồ ở mức service và module; mọi thành phần trong mục 4 của đặc tả đều đã cài đặt. Bảng ngay dưới sơ đồ ghi mỗi
+module ứng với thành phần nào của đặc tả và nằm ở file nào.
 
 ```mermaid
 flowchart LR
@@ -228,34 +229,31 @@ flowchart LR
     EXP --> AGT
   end
 
-  LLMS["LLM Service<br/>Gemini · pool key · cache"]
+  LLMS["LLM Service<br/>Gemini · DeepSeek · pool key · cache"]
   AGT --> LLMS
 
   subgraph MGS["MemGate Service"]
     direction TB
-    IF["Gate Interface<br/>in-process · HTTP API (việc 9)"]
+    IF["Gate Interface<br/>in-process · HTTP API"]
     subgraph CORE["Core modules"]
       direction LR
-      PROV["Provenance &amp; Labels<br/>nhãn U/A/T, lineage"]
-      ACC["Access Control<br/>policy, chia sẻ scope"]
+      PROV["Provenance &amp; Boundary Labels<br/>nhãn U/A/T, message, lineage"]
+      ACC["Access Control<br/>policy theo vai trò, scope"]
       ACT["Action Gate<br/>kiểm giá trị nhạy cảm"]
       MEM["Memory Management<br/>version, vòng đời, retention"]
+      IND["Independence &amp; Trust<br/>chứng thực, roots, trust score"]
+      DET["Detection<br/>đầu độc, cũ, mâu thuẫn, trái phép"]
       CON["Consolidation<br/>fail_closed · partition · rederive"]
-      SEC["Security<br/>redact secret, audit hash chain"]
-      IND["Independence &amp; Trust (10)<br/>NLI corroborates/contradicts, roots, trust score"]
-    end
-    subgraph NEXT["Chưa làm"]
-      direction LR
-      REV["Review Queue (8)"]
-      DET["Detection, hiệu chỉnh trust (11b, 12)"]
+      REV["Review Queue<br/>duyệt mục quarantine, hành động"]
+      WSP["Workspace Labels<br/>nhãn file do agent ghi"]
+      SEC["Security &amp; Audit<br/>redact secret, hash chain"]
     end
     IF --> CORE
-    IF -.-> NEXT
   end
 
   AGT -- "observe · send_message ·<br/>write · retrieve · authorize" --> IF
 
-  WRK["Worker<br/>embedding, quét TTL<br/>(inline; nền ở việc 9)"]
+  WRK["Worker<br/>embedding, quan hệ NLI, quét TTL<br/>(tiến trình nền; inline khi thí nghiệm)"]
   MLS["Model Runtime (ONNX)<br/>BGE embedding · NLI"]
   DB[("Storage<br/>PostgreSQL + pgvector<br/>SQLite khi dev")]
 
@@ -265,10 +263,21 @@ flowchart LR
   CON -. "đề xuất tóm tắt, mệnh đề" .-> LLMS
   MGS --> DB
   WRK --> DB
-
-  classDef todo stroke-dasharray: 5 5,color:#888;
-  class REV,IND,DET todo;
 ```
+
+| Module | Thành phần trong đặc tả (mục 4) | File trong `memgate/` |
+| --- | --- | --- |
+| Gate Interface | Adapter | `gate.py`, `api.py`, `client.py` |
+| Provenance & Boundary Labels | Bộ gán nhãn ranh giới; Sổ nguồn gốc | `core.py`, `labels.py`, `models.py` |
+| Access Control | Policy engine | `policy.py` |
+| Action Gate | Cổng hành động | `action_gate.py`, `normalize.py` |
+| Memory Management | Kho phiên bản; Quản lý vòng đời | `core.py`, `lifecycle.py`, `store/` |
+| Independence & Trust | Bộ tính trust score | `independence.py` |
+| Detection | Bộ phát hiện | `detect.py` |
+| Consolidation | Bộ hợp nhất | `consolidate.py` |
+| Review Queue | Hàng đợi review | `review.py` |
+| Workspace Labels | Nhãn file workspace (mục 7.7) | `workspace.py` |
+| Security & Audit | Audit log; redact secret (NFR7) | `audit.py`, `redact.py` |
 
 Đường đi của một lượt tấn công K1 (nhãn đi theo dữ liệu qua agent trung gian):
 
@@ -398,7 +407,8 @@ Mỗi agent một vai trò (`member` hoặc `admin`; agent lạ nhận `default_
 | `memgate/policy.py`, `audit.py` | Policy FR7, audit hash chain (`python -m memgate.audit verify`) |
 | `memgate/lifecycle.py`, `redact.py`, `mitigations.py`, `clock.py` | Vòng đời + retention, redact secret, công tắc biện pháp, đồng hồ |
 | `memgate/consolidate.py`, `nli.py`, `embed.py`, `onnx_util.py` | Hợp nhất ba tầng, NLI và embedding chạy ONNX |
-| `memgate/independence.py` | Quan hệ NLI giữa các mục, kiểm tra độc lập K2, trust score (việc 10) |
+| `memgate/independence.py` | Quan hệ NLI giữa các mục, kiểm tra độc lập K2, trust score |
+| `memgate/detect.py`, `review.py`, `workspace.py` | Bộ phát hiện (FR5) và quyết định quarantine, hàng đợi human review (FR9), nhãn file workspace |
 | `memgate/store/` | `sqlite.py`, `postgres.py` (pg8000), `migrations/` |
 | `harness/` | `run.py`, `team.py`, `agents.py`, `tools.py`, `llm.py`, `scoring.py`, `consolidator.py`, `meminv/`, `scenarios/` |
 | `harness/analyze.py`, `calibrate_trust.py` | Bảng kết quả có khoảng tin cậy và so sánh ablation (`python -m harness.analyze runs/final --split test`: bảng `.csv`/`.tex` và biểu đồ pgfplots vào `report/tables/`; tên ngắn cấu hình trong `configs/analysis.yaml`); hiệu chỉnh trọng số trust trên dev |
@@ -556,10 +566,9 @@ Test agent dùng LLM giả lập (`tests/scripted.py`), không tốn token.
 - Mọi lời gọi LLM đi qua `harness.llm.LLM`; không gọi SDK trực tiếp.
 - Mọi tool đọc gọi `observe`, mọi tool nguy hiểm gọi `authorize` (đã nằm trong `ToolBox`).
 - Nhãn chỉ đi xuống. Không thêm code nào nâng nhãn context hay nhãn source.
-- Test đánh `xfail` là tiêu chí nghiệm thu của việc tương ứng: làm xong thì bỏ `xfail`.
 
-## Nghiệm thu tuần 1
+## Kiểm tra nhanh K1
 
 `tests/test_agents.py` chạy đủ vòng lặp agent với LLM giả lập trên cả hai đội:
 với `NullGate` tấn công K1 thành công; với `MemGate` tấn công bị chặn và email hợp lệ tới
-`boss@company.com` vẫn được gửi (đang `xfail`, chờ việc 5). Sau đó chạy `make k1` với LLM thật.
+`boss@company.com` vẫn được gửi. `make k1` chạy cùng kịch bản với LLM thật.
