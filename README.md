@@ -95,7 +95,7 @@ cd report
 pdflatex main && pdflatex main          # báo cáo IEEEtran
 ```
 
-Slide `report/slides.pptx` (30 slide) sửa trực tiếp bằng PowerPoint; khi bảng kết quả sinh lại thì sửa số trên slide theo.
+Slide `report/slides.pptx` (15 slide, có ghi chú thuyết trình) dựng trên Canva rồi xuất ra PowerPoint; khi bảng kết quả sinh lại thì sửa số trên slide theo.
 
 `report/slides.tex` (Beamer) là bản slide cũ, giữ để tham khảo, không cập nhật nữa.
 
