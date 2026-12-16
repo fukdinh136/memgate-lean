@@ -99,8 +99,8 @@ dùng đồng hồ giả lập; các kịch bản K1, K3 và MEM-INV dùng đồ
 
 \subsection{Worker}
 
-Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, hợp nhất định kỳ, quét retention) chạy ngoài đường đồng
-bộ. Worker có hai chế độ cùng ngữ nghĩa:
+Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, quét retention) chạy ngoài đường đồng bộ. Hợp nhất không
+nằm trong worker: nó chỉ chạy khi được gọi qua \code{consolidate} (mục~\ref{ch:khac-biet}). Worker có hai chế độ cùng ngữ nghĩa:
 \begin{itemize}
   \item \code{inline}: xử lý hết hàng việc tại các điểm cố định (sau mỗi lần ghi, cuối session). Dùng cho test và thí
         nghiệm vì kết quả tất định.

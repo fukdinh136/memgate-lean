@@ -59,6 +59,13 @@ hoa chữ cái đầu của email). Dùng chung một hàm giữa gate và score
 \paragraph{Lý do.} \code{retrieve} phải tính embedding cho câu hỏi và xếp hạng theo trust, nên không thể đạt 10 ms trên
 CPU. Nhóm xếp nó ngoài phép đo p95 và báo độ trễ riêng ở phép đo tải NFR5.
 
+\subsection{Hợp nhất chạy khi được gọi}
+
+\paragraph{Đặc tả.} Hợp nhất chạy định kỳ ở worker hoặc khi bộ nhớ quá đầy.
+
+\paragraph{Cài đặt.} Hợp nhất chỉ chạy khi có lời gọi \code{consolidate} (trong tiến trình hoặc qua API HTTP); chưa có
+lịch chạy tự động.
+
 \subsection{Model và hệ agent thí nghiệm}
 
 \begin{itemize}

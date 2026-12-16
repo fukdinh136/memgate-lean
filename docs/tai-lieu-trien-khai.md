@@ -248,7 +248,7 @@ API bọc đúng các hàm của `MemGate`; mọi lời gọi mang `agent_id` v�
 | `GET /v1/review`, `POST /v1/review/{task_id}` | hàng đợi review |
 | `GET /v1/audit`, `GET /v1/audit/verify` | audit |
 
-Worker là tiến trình riêng lấy việc từ bảng `jobs` (`FOR UPDATE SKIP LOCKED` trên PostgreSQL): tính embedding, kiểm tra mâu thuẫn bằng NLI, hợp nhất định kỳ, quét TTL. Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ mô hình (NFR3).
+Worker là tiến trình riêng lấy việc từ bảng `jobs` (`FOR UPDATE SKIP LOCKED` trên PostgreSQL): tính embedding, kiểm tra mâu thuẫn bằng NLI, quét TTL (hợp nhất chỉ chạy khi gọi `consolidate`, chưa có lịch định kỳ). Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ mô hình (NFR3).
 
 Worker có hai chế độ:
 
