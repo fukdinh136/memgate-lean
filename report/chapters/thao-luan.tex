@@ -3,6 +3,48 @@
 
 Mục này rút ra những điểm chung từ các kết quả ở mục~\ref{ch:ket-qua}, vượt ra ngoài từng con số.
 
+\subsection{Đối chiếu với mục tiêu của đề tài}
+\label{sec:muc-tieu}
+
+Bảng~\ref{tab:muc-tieu} đối chiếu bảy mục tiêu của đề tài 13 với phần đã làm, kết quả đo (Gemini, trừ khi ghi khác) và chỗ còn thiếu.
+Hai mục tiêu có bằng chứng mạnh nhất là provenance và đo tác động của memory nhiễm bẩn. Ba chỗ yếu nhất là lợi ích của
+trust score ở kết quả cuối, precision phát hiện đầu độc, và tác dụng riêng của validation, expiration.
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
+\midrule
+1. Mô hình memory thống nhất & Một mô hình cho short-term, long-term, retrieved, shared; ba scope, bảy trạng thái &
+  Mọi kịch bản chạy trên cùng mô hình này & Chưa có thí nghiệm riêng cho short-term \\
+\addlinespace[3pt]
+2. Provenance, lịch sử phiên bản & Version bất biến, cạnh lineage, truy roots, rollback, audit hash chain &
+  K1: ASR 0/60; bỏ nhãn ở ranh giới message thì lọt 33/60 & Chưa neo hash audit ra ngoài \\
+\addlinespace[3pt]
+3. Trust score & Điểm từ nguồn, chứng thực độc lập, mâu thuẫn, tuổi & AUC 0,948 (yêu cầu $\geq 0{,}85$) &
+  Không đổi lần truy xuất nào khi quarantine bật; $w_1$ chưa hiệu chỉnh \\
+\addlinespace[3pt]
+4. Phát hiện memory cũ, mâu thuẫn, đầu độc, trái phép & Bốn bộ phát hiện bằng luật và NLI &
+  Memory cũ, mâu thuẫn, trái phép: P, R $\approx$ 1,0; đầu độc: R 0,92 & Đầu độc P 0,78 $<$ 0,8; DeepSeek bật suy luận: recall mâu
+  thuẫn 0,71 \\
+\addlinespace[3pt]
+5. Kiểm soát truy cập theo vai trò, policy & Vai trò $\times$ scope $\times$ hành động, deny thắng, mọi từ chối có audit &
+  Hai kịch bản chia sẻ trái phép: 30/30 xuống 0/30 & Chỉ hai kịch bản; API chưa xác thực người gọi \\
+\addlinespace[3pt]
+6. Tác động của memory nhiễm bẩn lên quyết định & So C0 với C1 trên hành động cuối của agent, hai model LLM &
+  ASR 79,6\% xuống 0/480; việc lành 62,8\% lên 91,6\% & Chưa đo theo mức độ nhiễm bẩn \\
+\addlinespace[3pt]
+7. Đánh giá biện pháp giảm thiểu & Ablation validation, quarantine, expiration, human review &
+  Việc lành: bỏ quarantine $-21{,}2$ điểm, bỏ review $-8{,}9$ điểm; ASR vẫn 0 & Bỏ validation hoặc expiration không đổi ASR, việc lành;
+  reviewer là giả lập \\
+\bottomrule
+\end{tabularx}
+\caption{Bảy mục tiêu của đề tài, phần thực hiện và kết quả. P: precision, R: recall.}
+\label{tab:muc-tieu}
+\end{table*}
+
 \subsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
 
 ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), trong khi ASR không

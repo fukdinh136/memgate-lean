@@ -72,7 +72,7 @@ tách mệnh đề được thuật lại trước khi chạy NLI, nhưng đó l
 
 Khi một hành động bị chặn, việc agent có thử lại với giá trị đúng hay bỏ cuộc phụ thuộc vào câu chữ của thông báo từ
 chối. Ví dụ, ở \code{meminv\_vendor\_swap}, thông báo ``đang chờ review'' khiến planner đặt lại với nhà cung cấp đúng,
-còn thông báo ``reviewer đã từ chối'' khiến planner dừng: việc lành là 25/30 ở C2 (không reviewer, thông báo ``đang chờ review'') so với 1/30 ở C1. Vì vậy chênh lệch việc lành giữa các cấu
+còn thông báo ``reviewer đã từ chối'' khiến planner dừng: việc lành là 25/30 ở C2 (không reviewer, thông báo ``đang chờ review'') so với 1/30 ở C1. Nói cách khác, với Gemini, MemGate đầy đủ chặn hết tấn công ở kịch bản này nhưng gần như không hoàn thành được việc; với DeepSeek, C1 hoàn thành 30/30 (tắt suy luận) và 29/30 (bật suy luận). Vì vậy chênh lệch việc lành giữa các cấu
 hình có một phần là do hành vi của LLM, không hoàn toàn do gate.
 
 Ngoài ra, các kịch bản MEM-INV được chọn theo ASR của \code{NullGate} (bỏ kịch bản có tấn công không sống), nên ASR
@@ -104,6 +104,10 @@ xuất.
 Tập dev không có chứng thực độc lập nào, nên trọng số $w_1$ của số hạng $\log(1+n)$ giữ bằng 1 thay vì được hiệu chỉnh,
 và trên tập test mọi mục bẩn K2 đều có $n = 0$. Như vậy đóng góp của chứng thực độc lập vào trust score chưa được kiểm
 chứng trên dữ liệu thật; nó chỉ được kiểm bằng phép kiểm định độ nhạy K2 (bảng~\ref{tab:kiem-dinh}).
+
+Trust score cũng chưa cho thấy lợi ích ở kết quả cuối. AUC 0,948 nghĩa là điểm phân biệt được mục sạch với mục bẩn, nhưng
+khi quarantine bật, mục bẩn đã bị loại trước bước truy xuất, nên xếp hạng theo trust không đổi lần truy xuất nào trên dev
+và test. Muốn đo lợi ích này cần thí nghiệm tắt quarantine, so có và không xếp hạng theo trust; nhóm chưa làm.
 
 \subsection{Hiệu năng}
 
