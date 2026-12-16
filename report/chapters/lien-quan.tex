@@ -43,6 +43,16 @@ bằng không phòng thủ. A-MemGuard~\cite{amemguard2025} đi theo hướng n�
 memory liên quan để phát hiện memory bất thường. Hướng này bổ sung được cho MemGate ở phần phát hiện, nhưng không dùng
 để cấp quyền hành động.
 
+Ba công trình năm 2026 gần với MemGate nhất ở phần memory. PPMF~\cite{ppmf2026} gọi tên hiện tượng rửa nguồn khi LLM hợp
+nhất memory, và buộc mỗi mệnh đề liên quan tới hành động không có quyền cao hơn nguồn yếu nhất chứng thực nó; memory dùng
+chung và việc chuyển quyền giữa các agent được bài ghi là chưa bao phủ đầy đủ. MemLineage~\cite{memlineage2026} ký từng mục
+memory, lưu đồ thị dẫn xuất và từ chối hành động nhạy cảm có tổ tiên không tin cậy; message từ agent phía trên mà hệ không
+kiểm soát được xếp vào nguồn ngoài. MAPLE-Guard~\cite{mapleguard2026} xét hệ nhiều agent có memory riêng và chung, kiểm tra
+ở lúc ghi, truy xuất, đưa vào kho chung và dùng chéo, nhưng quyết định theo điểm rủi ro tính từ mẫu câu và metadata. MemGate
+khác ở hai điểm: message mang nhãn \emph{thực tế} của người gửi và hạ nhãn người nhận, nên agent chưa đọc nguồn $\U$ vẫn phối
+hợp được bình thường; và sau khi hợp nhất, mệnh đề có bằng chứng trong nguồn $\T$ được dẫn xuất lại thành mục mới nhãn $\T$
+thay vì chỉ giữ nhãn thấp nhất. Ngược lại, MemLineage có chữ ký cho từng mục, còn audit của MemGate chỉ là hash chain.
+
 \subsection{Kiểm soát luồng thông tin}
 
 Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn (lattice) của Denning~\cite{denning1976} cho luồng thông tin an toàn
@@ -54,12 +64,13 @@ liệu mình chia sẻ, và tự hạ mức bí mật (declassify) mà không c�
 nhiều, chỉ có một chiều toàn vẹn, nhưng thêm phần mà các mô hình cổ điển không cần: \emph{lineage} của mục memory để
 biết gốc của một chứng thực (kiểm tra độc lập K2) và hợp nhất bảo toàn nhãn (K3).
 
-Gần đây có hai hệ áp kiểm soát luồng thông tin cho agent LLM. CaMeL~\cite{camel2025} tách LLM lập kế hoạch (chỉ thấy
+Gần đây có ba hệ áp kiểm soát luồng thông tin cho agent LLM. CaMeL~\cite{camel2025} tách LLM lập kế hoạch (chỉ thấy
 truy vấn tin cậy) khỏi LLM xử lý dữ liệu không tin cậy, và chạy kế hoạch bằng một trình thông dịch có theo dõi
 capability, nên dữ liệu không tin cậy không đổi được luồng điều khiển. FIDES~\cite{fides2025} theo dõi nhãn bí mật và toàn
 vẹn của dữ liệu trong planner của agent, và chỉ thực thi hành động mà planner đề xuất khi hành động đó thoả một chính
-sách viết theo các nhãn này. MemGate chia sẻ nguyên tắc
-``quyết định cấp quyền là luật tất định, không gọi LLM'' với hai hệ này, nhưng tập trung vào
+sách viết theo các nhãn này. APPA~\cite{appa2026} đọc dữ liệu không tin cậy trong một nhánh con của agent; nhãn của nhánh
+cha chỉ hạ khi nhận kết quả thô từ nhánh con. MemGate chia sẻ nguyên tắc
+``quyết định cấp quyền là luật tất định, không gọi LLM'' với ba hệ này, nhưng tập trung vào
 memory \emph{dùng chung, tồn tại qua nhiều session}, nơi nhãn phải sống sót qua lưu trữ, truy xuất, chia sẻ giữa scope
 và hợp nhất bằng LLM. Cổng hành động của MemGate có thêm một lối cho qua: khi ngữ cảnh đã nhiễm bẩn, hành động vẫn được
 thực hiện nếu giá trị nhạy cảm có nguyên văn trong một nguồn tin cậy, nhờ đó giữ được việc lành ở các task phải đọc

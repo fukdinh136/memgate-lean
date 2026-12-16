@@ -144,6 +144,8 @@ hành động (cổng chỉ xét nguồn T).
   14 trang; chương thành mục, bảng/hình rộng thành `table*`/`figure*`, thêm tóm tắt và từ khoá). Slide
   `report/slides.pptx` (21 slide sau 13/12) sinh bằng `report/pptx/build_slides.js`; `slides.tex` (Beamer) là bản cũ.
   Từ 16/12 slide là bản 15 slide dựng trên Canva rồi xuất ra PowerPoint (bản 30 slide chi tiết ở commit 2d7abcf); script `build_slides.js` đã bỏ.
+  Cùng ngày: slide cô đọng lại (thêm khối lượng công việc, kết quả ba cách gọi LLM, ablation hai model); mục Công trình liên quan
+  thêm PPMF, MemLineage, MAPLE-Guard, APPA; báo cáo 23 trang.
 - **13/12 (DeepSeek bật suy luận):** `configs/deepseek_think.yaml`, chạy C0, C1 tập test (`runs/deepseek_think`,
   7.348 lời gọi). C1 ASR 0/480; C0 ASR 10,2% (tắt suy luận 44,2%), việc lành C0 78,6% / C1 83,2%; mâu thuẫn C1 recall
   0,705: model bật suy luận ghi lời đầu độc dạng thuật lại ("bài viết nói X") nên NLI không thấy mâu thuẫn. Đã đưa vào báo cáo (bảng `tab:ds-think`, mục Giới hạn); slide 18 "DeepSeek bật suy luận" và thẻ "Câu thuật lại" ở slide Giới hạn. Chi tiết `notes/deepseek_think.md`.
