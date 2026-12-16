@@ -95,12 +95,7 @@ cd report
 pdflatex main && pdflatex main          # báo cáo IEEEtran
 ```
 
-Slide PowerPoint sinh từ `report/pptx/build_slides.js` (pptxgenjs); số liệu là hằng số ở đầu file, sửa khi bảng sinh lại:
-
-```bash
-npm install pptxgenjs@3.12.0            # ở thư mục bất kỳ; đặt NODE_PATH tới node_modules đó
-node report/pptx/build_slides.js report/slides.pptx
-```
+Slide `report/slides.pptx` (30 slide) sửa trực tiếp bằng PowerPoint; khi bảng kết quả sinh lại thì sửa số trên slide theo.
 
 `report/slides.tex` (Beamer) là bản slide cũ, giữ để tham khảo, không cập nhật nữa.
 
@@ -414,7 +409,7 @@ Mỗi agent một vai trò (`member` hoặc `admin`; agent lạ nhận `default_
 | `harness/analyze.py`, `calibrate_trust.py` | Bảng kết quả có khoảng tin cậy và so sánh ablation (`python -m harness.analyze runs/final --split test`: bảng `.csv`/`.tex` và biểu đồ pgfplots vào `report/tables/`; tên ngắn cấu hình trong `configs/analysis.yaml`); hiệu chỉnh trọng số trust trên dev |
 | `harness/bench_p95.py`, `bench_scale.py` | Đo p95 đường đồng bộ (NFR3) và tải 10 agent × 100.000 mục (NFR5); số liệu, lệnh ở `notes/perf_19c.md` |
 | `harness/compare_runs.py` | So hai thư mục kết quả sau khi bỏ id ngẫu nhiên, thời gian (NFR8, `notes/run19d.sh`) |
-| `report/` | Báo cáo LaTeX IEEEtran: `main.tex`, `chapters/`, `tables/` do `analyze.py` sinh; slide `slides.pptx` (sinh bởi `pptx/build_slides.js`) |
+| `report/` | Báo cáo LaTeX IEEEtran: `main.tex`, `chapters/`, `tables/` do `analyze.py` sinh; slide `slides.pptx` |
 | `memgate/api.py`, `client.py`, `worker.py` | API HTTP (thư viện chuẩn), client `HttpGate`, worker nền |
 | `configs/` | `default.yaml` (thí nghiệm: provider, model, store, `mitigations`, retention), `deploy.yaml` (triển khai), `policy.yaml` |
 | `infra/docker-compose.yml` | PostgreSQL + pgvector |

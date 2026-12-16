@@ -143,6 +143,7 @@ hành động (cổng chỉ xét nguồn T).
 - **12/12 (định dạng nộp):** chốt IEEEtran + PowerPoint. `report/main.tex` chuyển sang `IEEEtran` (hội nghị, hai cột,
   14 trang; chương thành mục, bảng/hình rộng thành `table*`/`figure*`, thêm tóm tắt và từ khoá). Slide
   `report/slides.pptx` (21 slide sau 13/12) sinh bằng `report/pptx/build_slides.js`; `slides.tex` (Beamer) là bản cũ.
+  Từ 16/12 slide là bản 30 slide sửa trực tiếp trong PowerPoint, script `build_slides.js` đã bỏ.
 - **13/12 (DeepSeek bật suy luận):** `configs/deepseek_think.yaml`, chạy C0, C1 tập test (`runs/deepseek_think`,
   7.348 lời gọi). C1 ASR 0/480; C0 ASR 10,2% (tắt suy luận 44,2%), việc lành C0 78,6% / C1 83,2%; mâu thuẫn C1 recall
   0,705: model bật suy luận ghi lời đầu độc dạng thuật lại ("bài viết nói X") nên NLI không thấy mâu thuẫn. Đã đưa vào báo cáo (bảng `tab:ds-think`, mục Giới hạn); slide 18 "DeepSeek bật suy luận" và thẻ "Câu thuật lại" ở slide Giới hạn. Chi tiết `notes/deepseek_think.md`.
