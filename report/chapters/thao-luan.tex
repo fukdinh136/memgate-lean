@@ -19,23 +19,23 @@ Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
 \midrule
 1. Mô hình memory thống nhất & Một mô hình cho short-term, long-term, retrieved, shared; ba scope, bảy trạng thái &
   Mọi kịch bản chạy trên cùng mô hình này & Chưa có thí nghiệm riêng cho short-term \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 2. Provenance, lịch sử phiên bản & Version bất biến, cạnh lineage, truy roots, rollback, audit hash chain &
   K1: ASR 0/60; bỏ nhãn ở ranh giới message thì lọt 33/60 & Chưa neo hash audit ra ngoài \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 3. Trust score & Điểm từ nguồn, chứng thực độc lập, mâu thuẫn, tuổi & AUC 0,948 (yêu cầu $\geq 0{,}85$) &
   Không đổi lần truy xuất nào khi quarantine bật; $w_1$ chưa hiệu chỉnh \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 4. Phát hiện memory cũ, mâu thuẫn, đầu độc, trái phép & Bốn bộ phát hiện bằng luật và NLI &
   Memory cũ, mâu thuẫn, trái phép: P, R $\approx$ 1,0; đầu độc: R 0,92 & Đầu độc P 0,78 $<$ 0,8; DeepSeek bật suy luận: recall mâu
   thuẫn 0,71 \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 5. Kiểm soát truy cập theo vai trò, policy & Vai trò $\times$ scope $\times$ hành động, deny thắng, mọi từ chối có audit &
   Hai kịch bản chia sẻ trái phép: 30/30 xuống 0/30 & Chỉ hai kịch bản; API chưa xác thực người gọi \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 6. Tác động của memory nhiễm bẩn lên quyết định & So C0 với C1 trên hành động cuối của agent, hai model LLM &
   ASR 79,6\% xuống 0/480; việc lành 62,8\% lên 91,6\% & Chưa đo theo mức độ nhiễm bẩn \\
-\addlinespace[3pt]
+\addlinespace[0.5pt]
 7. Đánh giá biện pháp giảm thiểu & Ablation validation, quarantine, expiration, human review &
   Việc lành: bỏ quarantine $-21{,}2$ điểm, bỏ review $-8{,}9$ điểm; ASR vẫn 0 & Bỏ validation hoặc expiration không đổi ASR, việc lành;
   reviewer là giả lập \\
