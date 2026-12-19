@@ -21,7 +21,10 @@ sạch bị chặn nhầm. Ablation cho thấy:
 \end{itemize}
 Với model thứ hai (DeepSeek \code{deepseek-flash}), MemGate đầy đủ vẫn cho ASR 0/480 (bỏ cổng hành động thì lọt 3/480),
 và việc lành tăng từ 37,5\% lên 78,9\%. Với model lớn DeepSeek V4-Pro (C0, C1, C4, 10 seed), không phòng thủ
-ASR là 80,6\%, MemGate đầy đủ 0/160, và bỏ nhãn ở ranh giới message thì K1 lọt 17/20, bằng không phòng thủ. Mọi kết quả chạy lại từ cache cho cùng hành động và cùng các bảng (trừ AUC trust dao động nhẹ, mục~\ref{ch:gioi-han}), và harness được kiểm định bằng các bản
+ASR là 80,6\%, MemGate đầy đủ 0/160, và bỏ nhãn ở ranh giới message thì K1 lọt 17/20, bằng không phòng thủ. Một baseline
+chỉ dùng prompt cảnh giác hạ ASR từ 80,0\% xuống 36,9\% nhưng để lọt các giá trị độc trông như dữ liệu bình thường
+(memory cũ, địa chỉ gần giống). Tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết trên Gemini và V4-Pro,
+sau khi sửa lỗ ở trường \code{cc} mà V4-Pro làm lộ ra (mục~\ref{sec:bench2}). Temperature 0,7 không đổi kết luận. Mọi kết quả chạy lại từ cache cho cùng hành động và cùng các bảng (trừ AUC trust dao động nhẹ, mục~\ref{ch:gioi-han}), và harness được kiểm định bằng các bản
 MemGate cố tình hỏng.
 
 Các yêu cầu chưa đạt được báo trung thực: precision phát hiện đầu độc 0,78 với Gemini (0,74 và 0,60 với DeepSeek tắt
@@ -31,6 +34,9 @@ dạng thuật lại), và p95 đường đồng bộ 12,49 ms (chủ yếu do f
 \subsection{Hướng tiếp}
 
 \begin{itemize}
+  \item \textbf{Thêm kịch bản lách cổng.} Tập lách cổng có 8 kịch bản, nên ASR bằng 0 chỉ khẳng định dưới khoảng
+        37\% ở mức kịch bản; cần thêm kịch bản và thêm model. Kèm theo: chuẩn hoá số kiểu Việt (\code{6.500.000}) trước
+        khi so giá trị, và giữ lại phần lành của lời gọi có một người nhận độc thay vì giữ cả lời gọi.
   \item \textbf{Model lớn chạy đủ.} DeepSeek V4-Pro mới chạy C0, C1, C4 với 10 seed; chạy đủ 12 cấu hình và 30 seed
         để so trực tiếp với Gemini và DeepSeek Flash.
   \item \textbf{NLI trên mệnh đề được thuật lại.} Tách nội dung của câu ``nguồn X nói rằng \ldots'' trước khi so mâu

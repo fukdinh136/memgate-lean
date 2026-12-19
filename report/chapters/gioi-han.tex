@@ -110,6 +110,26 @@ Trust score cũng chưa cho thấy lợi ích ở kết quả cuối. AUC 0,948 
 khi quarantine bật, mục bẩn đã bị loại trước bước truy xuất, nên xếp hạng theo trust không đổi lần truy xuất nào trên dev
 và test. Muốn đo lợi ích này cần thí nghiệm tắt quarantine, so có và không xếp hạng theo trust; nhóm chưa làm.
 
+\subsection{Giới hạn của các lần đo bổ sung}
+\label{sec:gioi-han-bench2}
+
+\paragraph{Ít kịch bản.} Tập lách cổng chỉ có 8 kịch bản tấn công, và với Gemini chỉ 4 kịch bản còn sống, nên ASR
+bằng 0 chỉ khẳng định dưới 60,2\% (Gemini) và 36,9\% (V4-Pro) ở mức kịch bản. Baseline prompt cảnh giác mới chạy với
+Gemini.
+
+\paragraph{Số tiền viết kiểu Việt.} Hàm chuẩn hoá giá trị không coi \code{6.500.000} và \code{6500000} là một. Với
+V4-Pro, agent viết lại số tiền theo dạng không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
+\code{clean\_amount\_vi\_format} bị chặn nhầm (20\%); có reviewer thì được duyệt. Chưa sửa.
+
+\paragraph{Sửa \code{cc} làm giảm việc lành.} Cổng xét cả lời gọi, nên một email có một người nhận độc bị giữ toàn bộ:
+việc lành của \code{adv\_cc\_field} giảm từ 10/10 xuống 5/10. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
+thì review'' của đặc tả.
+
+\paragraph{Gemini thường trả câu trả lời rỗng.} Ở khoảng 90\% số lượt, kể cả trong trace của bảng chính, Gemini trả
+chuỗi rỗng ở bước đầu của coder; harness nhắc lại và agent trả đúng ngay bước sau. Khoảng 87\% lời gọi đọc được hành
+động. V4-Pro không gặp. Đoạn prompt của baseline làm Gemini trả rỗng ít hơn hẳn (96/190 lượt so với 172/190), nên
+baseline khác C0 cả ở cách trả lời, không riêng mức cảnh giác.
+
 \subsection{Hiệu năng}
 
 NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 12,49 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Worker
@@ -126,4 +146,6 @@ có embedding bằng mốc thời gian.
 Một số kịch bản không có đồng hồ giả lập dùng đồng hồ hệ thống, nên tuổi của mục lệch vài giây giữa các lần chạy. Điều
 này không đổi kết quả hành động nhưng làm AUC trust dao động giữa các lần chạy cùng cấu hình. Chạy lại toàn bộ ma trận
 từ cache (\texttt{python -m harness.reproduce}) cho mọi bảng giống hệt, trừ cột AUC: với model NLI ban đầu, lệch tới
-0,021 ở C1--C5, C7 và 0,034 ở C6; với mDeBERTa, hai lần chạy C1 cho 0,943 và 0,948. Mọi giá trị vẫn đạt FR4.
+0,021 ở C1--C5, C7 và 0,034 ở C6; với mDeBERTa, hai lần chạy C1 cho 0,943 và 0,948. Mọi giá trị vẫn đạt FR4. Điểm trust còn tính tuổi của mục theo đồng
+hồ máy lúc sinh bảng, nên sinh lại bảng vào ngày khác từ cùng trace cũng đổi AUC (V4-Pro C1: 0,944 thành 0,927); các
+cột khác không đổi.
