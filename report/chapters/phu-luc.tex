@@ -100,7 +100,7 @@ chậm agent; nếu task cần một giá trị chỉ có trong nguồn $\U$, h�
 Mọi số liệu trong báo cáo chạy lại được từ cache LLM có trong repo, không cần khoá API. Cần Python 3.11 trở lên với các
 gói khai báo trong \code{pyproject.toml}, và PostgreSQL 17 + pgvector cho các cấu hình dùng \code{-{}-store postgres}
 (\code{infra/docker-compose.yml}, biến \code{DATABASE\_URL}). Các lệnh chạy từ thư mục gốc của repo. Lệnh đầu chạy lại cả ma trận Gemini từ cache vào \code{runs/repro} và ghi bảng của báo cáo; hai lệnh
-tiếp theo chạy DeepSeek tắt và bật suy luận (bảng ghi vào \code{runs/deepseek\_nli/tables}, báo cáo dùng bản chép \code{report/tables/ds\_*.tex}); lệnh thứ tư chạy lại phần DeepSeek V4-Pro (bảng~\ref{tab:v4pro} lấy số từ trace gốc \code{runs/B\_big\_old}); hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so lần chạy lại với trace gốc \code{runs/final\_nli}:
+tiếp theo chạy DeepSeek tắt và bật suy luận (bảng ghi vào \code{runs/deepseek\_nli/tables}, báo cáo dùng bản chép \code{report/tables/ds\_*.tex}); lệnh thứ tư chạy lại phần DeepSeek V4-Pro (bảng~\ref{tab:v4pro} lấy số từ trace gốc \code{runs/B\_big\_30}); hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so lần chạy lại với trace gốc \code{runs/final\_nli}:
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
 python -m harness.reproduce \
@@ -113,7 +113,7 @@ python -m harness.reproduce \
   --configs C0 C1 --out runs/deepseek_think
 python -m harness.reproduce \
   --config configs/big.yaml \
-  --configs C0 C1 C4 --n-seeds 10 \
+  --configs C0 C1 C4 --n-seeds 30 \
   --out runs/B_big_repro
 python report/tools/perscen.py perscen.json
 python report/tools/per_scenario_tables.py \

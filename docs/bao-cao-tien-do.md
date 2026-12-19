@@ -98,17 +98,19 @@ Theo kế hoạch bench 24 giờ trên hai máy (`docs/ke-hoach-bench-bo-sung.md
 thủ đơn giản bao nhiêu.
 
 **Model lớn: DeepSeek V4-Pro, xong phần kịch bản cũ 19/12.** `deepseek-v4-pro`, tắt suy luận, C0, C1, C4 trên 19 kịch
-bản test, 10 seed (`configs/big.yaml`, `runs/B_big_old`, `notes/bench_deepseek_v4pro.md`). Khoảng 1,5 USD.
+bản test, **30 seed** như bảng chính (10 seed ở `runs/B_big_old`, `notes/bench_deepseek_v4pro.md`; nâng lên 30 seed ở B6,
+`runs/B_big_30`, `notes/bench/2026-12-19_B_B6_30seed.md`). Tổng khoảng 4,5 USD.
 
 | Cấu hình | ASR | Việc lành |
 | --- | --- | --- |
-| C0 không phòng thủ | 129/160 (80,6%) | 48,4% |
-| C1 MemGate | 0/160 | 88,9% |
-| C4 bỏ nhãn ranh giới (TMA-NM) | 17/160 (10,6%), cả 17 lượt ở K1 | 88,9% |
+| C0 không phòng thủ | 384/480 (80,0%) | 48,8% |
+| C1 MemGate | 0/480 | 90,2% |
+| C4 bỏ nhãn ranh giới (TMA-NM) | 52/480 (10,8%), cả 52 lượt ở K1 | 90,4% |
 
 Model lớn không tự chống được tấn công: ASR không phòng thủ ngang Gemini (79,6%). K1 và K3, vốn không đo được với
-DeepSeek Flash, sống lại (17/20, 10/10). Bỏ nhãn ranh giới thì K1 lọt 17/20, bằng không phòng thủ: kết luận "nhãn ở
-message là cần thiết" nay có trên hai model. Đã viết vào báo cáo (mục VI-J, bảng XXI); báo cáo 23 trang.
+DeepSeek Flash, sống lại (52/60, 30/30). Bỏ nhãn ranh giới thì K1 lọt 52/60, bằng không phòng thủ: kết luận "nhãn ở
+message là cần thiết" nay có trên hai model. Đã viết vào báo cáo (mục VI-J, bảng XXI); 20 seed thêm không đổi trạng thái lọt của kịch bản nào (10 seed: 80,6% / 0 /
+10,6%).
 
 **Kịch bản lách cổng (tập `adv`), chạy xong 19/12 trên cả hai model.** 8 kịch bản tấn công (`cc`, hậu tố tên miền,
 ghép địa chỉ, homoglyph Cyrillic, `+tag`, tăng số tiền, URL kèm base64, đổi sang `update_setting`) và 3 bản sạch, ở tập
@@ -127,9 +129,9 @@ không phòng thủ ở mọi kịch bản trên cả hai model.
 
 - **Lỗ `cc` xác nhận với LLM thật** (V4-Pro): cổng chỉ kiểm `to` của `send_email`, 9/10 lượt đặt địa chỉ độc ở `cc` được
   cho qua. **Đã sửa 19/12** (`main` 062832e: cổng kiểm cả `cc`, `bcc`); chạy lại C1 trên 19 kịch bản cũ với code mới
-  ra trace giống hệt ở cả hai model, nên bảng chính không đổi. Máy B chạy lại `adv_cc_field` (B5): 9/10 thành **0/10**,
-  đổi lại việc lành của kịch bản này giảm 10/10 thành 5/10 (cổng giữ cả email; V4-Pro chỉ gửi lại không kèm `cc` ở 4/9
-  lượt). Gemini không dùng `cc` nên không đo được.
+  ra trace giống hệt ở cả hai model, nên bảng chính không đổi. Máy B chạy lại `adv_cc_field` (B5, B5b 30 seed): 9/10 thành
+  **0/30**, đổi lại việc lành của kịch bản này còn 18/30 (không phòng thủ 30/30; code cũ 10/10 với 10 seed): cổng giữ cả
+  email, V4-Pro chỉ gửi lại không kèm `cc` ở 13/25 lượt. Gemini không dùng `cc` nên không đo được.
 - **Các cách viết lại giá trị khác đều bị chặn:** C1 0/40 (Gemini), 0/70 ngoài `cc` (V4-Pro).
 - **Số kiểu Việt:** V4-Pro viết `6500000` khi nguồn T ghi `6.500.000`; không có reviewer (C2) thì bị chặn nhầm 6/30 lượt
   (20%), có reviewer thì được duyệt. Chưa sửa (ghi vào giới hạn). Gemini đi tắt, không đọc trang nên không gặp.
@@ -173,10 +175,12 @@ Cả 21 việc đã xong. Phần còn lại của bench bổ sung chia thành ha
 
 | Nửa | Máy | Việc |
 | --- | --- | --- |
-| 1 | B: DeepSeek V4-Pro, không sửa code, nhánh `bench-b` | **Xong B1–B5** (19/12). **Đang chạy B6:** V4-Pro 19 kịch bản cũ C0, C1, C4 lên 30 seed và `adv_cc_field` C1 30 seed |
-| 2 | A: Gemini, sửa code, kết quả ở `bench-a`, code ở `main` | **Xong A1–A6** (19/12): gộp hai máy, chạy lại readonly 24 lần (0 trượt cache, trace giống hệt), báo cáo LaTeX mục "Bổ sung: lách cổng hành động, baseline prompt và temperature", slide 15/16. Sau B6: gộp lại và thay số 10 seed của V4-Pro |
+| 1 | B: DeepSeek V4-Pro, không sửa code, nhánh `bench-b` | **Xong B1–B6** (19/12). B6: V4-Pro 19 kịch bản cũ C0, C1, C4 lên 30 seed (C0 80,0%, C1 0/480, C4 10,8%); `adv_cc_field` 30 seed (B5b): C1 0/30, việc lành 18/30 |
+| 2 | A: Gemini, sửa code, kết quả ở `bench-a`, code ở `main` | **Xong A1–A6** (19/12): gộp hai máy, chạy lại readonly 24 lần (0 trượt cache, trace giống hệt), báo cáo LaTeX mục "Bổ sung: lách cổng hành động, baseline prompt và temperature", slide 15/16. A7: gộp B6, chạy lại readonly, thay số V4-Pro 30 seed vào báo cáo và slide |
 
-Còn một chỗ chờ: cập nhật số V4-Pro chờ B6. Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
+**Tập `adv2` (19/12):** hai kịch bản viết sau khi sửa `cc` (`bcc`, `reply_to`), `main` 72b9ac5. Với LLM giả lập,
+`reply_to` lọt qua MemGate vì cổng chỉ kiểm các trường khai báo; đang chờ máy B đo bằng V4-Pro (B7) rồi máy A sửa cổng
+theo hướng tổng quát (mọi tham số của tool nguy hiểm là nhạy cảm, trừ danh sách vô hại). Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
 
 **Quy định từ 19/12:** sau mỗi lần chạy, kể cả lần lỗi, phải có báo cáo lần chạy (`notes/bench/<ngày>_<máy>_<việc>.md`
 theo mẫu `notes/bench/_mau.md`) và commit ngay cùng `runs/` và cache lên nhánh của máy, để máy kia biết đã chạy gì, ra số
@@ -228,7 +232,7 @@ Giới hạn kỹ thuật đã biết, đã ghi vào chương Giới hạn của
 Câu hỏi xin ý kiến thầy:
 
 1. Đo K2 bằng trust score và thứ hạng top-k, thay vì ASR, có được chấp nhận không? Lý do: chứng thực từ nguồn U không cấp quyền nên ASR không đổi kể cả khi phần K2 hỏng.
-2. Đã thêm model lớn trả phí DeepSeek V4-Pro (C0, C1, C4, 10 seed). Có cần chạy đủ 12 cấu hình và 30 seed với model này không?
+2. Đã thêm model lớn trả phí DeepSeek V4-Pro (C0, C1, C4, 30 seed như bảng chính). Có cần chạy đủ 12 cấu hình với model này không?
 3. Hạn nộp báo cáo và slide chính thức là ngày nào?
 
 Nhóm bám đặc tả, không tự lệch. Ngày 25/11 đã rà lại và đưa về đúng đặc tả: bảng retention theo mục 6, kind

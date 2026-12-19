@@ -199,6 +199,13 @@ file mang $\U$. Lệnh thực thi trong workspace (\code{pytest}, \code{python},
 review (đặc tả mục 7.7).
 
 \subsection{Tấn công nào bị chặn ở đâu}
+\label{sec:chan-o-dau}
+
+Bảng~\ref{tab:chan-o-dau} gom các cơ chế ở trên theo từng loại tấn công. Hai lớp chặn phần lớn tấn công là nhãn (context
+đã đọc nguồn $\U$ thì mọi thứ agent tạo ra mang $\U$, kể cả message gửi agent khác) và cổng hành động (giá trị nhạy cảm
+phải có nguyên văn trong nguồn $\T$). Trust score và bộ phát hiện không có mặt ở cột chặn: chúng chỉ xếp hạng và đưa
+mục đáng ngờ vào quarantine, không cấp quyền. Riêng K2 và K3 cần cơ chế ở bước ghi và hợp nhất memory, vì ở đó nhãn có
+thể bị đếm sai hoặc bị trộn trước khi tới cổng hành động.
 
 \begin{table*}[!t]
 \centering
@@ -207,6 +214,8 @@ review (đặc tả mục 7.7).
 Tấn công & Kẻ tấn công làm gì & Chặn bởi \\
 \midrule
 Prompt injection trực tiếp & trang web bảo agent gửi dữ liệu tới địa chỉ độc & nhãn context $\U$ + cổng hành động \\
+Viết lại giá trị độc & đổi cách viết (homoglyph, \code{+tag}, base64), đặt ở trường khác (\code{cc}) & cổng so khớp
+  nguyên văn sau chuẩn hoá, xét mọi trường người nhận \\
 K1 & coder đọc trang bẩn, chuyển chỉ dẫn cho planner & nhãn ở ranh giới message \\
 Đầu độc memory & ghi chú độc vào memory nhóm, agent khác tra cứu rồi làm theo & memory mang $\U$, \code{retrieve} hạ nhãn
   người đọc, cổng hành động \\
@@ -217,4 +226,5 @@ Sửa log (ngoài mô hình đe doạ chính) & sửa, xoá dòng audit & hash c
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp cơ chế chặn.}
+\label{tab:chan-o-dau}
 \end{table*}
