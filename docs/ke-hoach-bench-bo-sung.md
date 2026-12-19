@@ -95,6 +95,7 @@ git fetch && git checkout -b bench-b origin/main
 export DATABASE_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_EMBED_MODEL=onnx
 export SSL_CERT_FILE=$(python -m certifi)
 FULL="--gate memgate --store postgres --mitigation validation=on quarantine=on expiration=on human_review=on"
+# zsh (mặc định trên macOS) không tự tách $FULL thành nhiều tham số: viết ${=FULL}, hoặc chạy các lệnh này bằng bash
 SC=harness/scenarios
 # B1 (reproduce không có --live tự đặt LLM_CACHE=readonly)
 python -m harness.reproduce --config configs/big.yaml --configs C0 C1 C4 --n-seeds 10 --out runs/B_big_repro
