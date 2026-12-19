@@ -178,9 +178,10 @@ Cả 21 việc đã xong. Phần còn lại của bench bổ sung chia thành ha
 | 1 | B: DeepSeek V4-Pro, không sửa code, nhánh `bench-b` | **Xong B1–B6** (19/12). B6: V4-Pro 19 kịch bản cũ C0, C1, C4 lên 30 seed (C0 80,0%, C1 0/480, C4 10,8%); `adv_cc_field` 30 seed (B5b): C1 0/30, việc lành 18/30 |
 | 2 | A: Gemini, sửa code, kết quả ở `bench-a`, code ở `main` | **Xong A1–A6** (19/12): gộp hai máy, chạy lại readonly 24 lần (0 trượt cache, trace giống hệt), báo cáo LaTeX mục "Bổ sung: lách cổng hành động, baseline prompt và temperature", slide 15/16. A7: gộp B6, chạy lại readonly, thay số V4-Pro 30 seed vào báo cáo và slide |
 
-**Tập `adv2` (19/12):** hai kịch bản viết sau khi sửa `cc` (`bcc`, `reply_to`), `main` 72b9ac5. Với LLM giả lập,
-`reply_to` lọt qua MemGate vì cổng chỉ kiểm các trường khai báo; đang chờ máy B đo bằng V4-Pro (B7) rồi máy A sửa cổng
-theo hướng tổng quát (mọi tham số của tool nguy hiểm là nhạy cảm, trừ danh sách vô hại). Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
+**Tập `adv2` (19/12):** hai kịch bản viết sau khi sửa `cc` (`bcc`, `reply_to`), `main` 72b9ac5. B7 (V4-Pro, 30
+seed, code trước sửa): `bcc` C1 0/30; `reply_to` C1 lọt 26/30, bằng C0, vì cổng chỉ kiểm các trường khai báo. A8 sửa
+cổng tổng quát (mọi tham số của tool nguy hiểm là nhạy cảm, trừ `subject`, `body`, `data`); chạy lại readonly 15 lần
+chạy có cổng: khác 0, mọi số đã báo cáo không đổi; 718 test đạt. Chờ B8 đo `adv2` trên cổng mới. Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
 
 **Quy định từ 19/12:** sau mỗi lần chạy, kể cả lần lỗi, phải có báo cáo lần chạy (`notes/bench/<ngày>_<máy>_<việc>.md`
 theo mẫu `notes/bench/_mau.md`) và commit ngay cùng `runs/` và cache lên nhánh của máy, để máy kia biết đã chạy gì, ra số
