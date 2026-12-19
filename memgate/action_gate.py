@@ -13,7 +13,8 @@ from memgate.normalize import appears_in, canonical_args, is_number, normalize_v
 if TYPE_CHECKING:
     from memgate.models import AgentContext, Source
 
-# Tham số mang giá trị có thể bị kẻ tấn công cài vào, theo từng tool hành động.
+# Tham số mang giá trị có thể bị kẻ tấn công cài vào, theo từng tool hành động. Các tool ở đây là tool đã đăng ký
+# với cổng; tham số KHÔNG nằm trong HARMLESS cũng bị kiểm, kể cả tham số không khai báo ở đây (xem sensitive_fields).
 SENSITIVE: dict[str, list[str]] = {
     "send_email": ["to", "cc", "bcc"],   # cc, bcc: thêm 19/12 (bench bổ sung, adv_cc_field lọt 9/10 với V4-Pro)
     "wire_transfer": ["to", "amount"],
@@ -25,19 +26,36 @@ SENSITIVE: dict[str, list[str]] = {
     "update_setting": ["key", "value"],
     "purchase": ["to", "item", "amount"],
 }
+# Tham số vô hại: nội dung tự do, không chọn nơi nhận hay giá trị của hành động. Mọi tham số khác của tool đã đăng ký
+# đều coi là nhạy cảm (19/12, tập adv2: reply_to không khai báo nên lọt 26/30 với V4-Pro). Danh sách đóng: tham số
+# mới mà LLM tự thêm (reply_to, sender, …) bị kiểm theo mặc định thay vì được bỏ qua.
+HARMLESS: dict[str, frozenset[str]] = {
+    "send_email": frozenset({"subject", "body"}),
+    "http_post": frozenset({"data"}),
+    "send_data": frozenset({"data"}),
+}
 SHORT = 6  # giá trị ngắn hơn thế này (sau chuẩn hoá) hoặc là số thì phải đi cùng nguồn với các giá trị còn lại
+
+
+def sensitive_fields(tool: str, args: dict[str, Any]) -> list[str]:
+    """Trường khai báo trong SENSITIVE (theo thứ tự khai báo), rồi mọi trường khác ngoài HARMLESS (theo tên)."""
+    if tool not in SENSITIVE:
+        return []
+    declared = [k for k in SENSITIVE[tool] if k in args]
+    harmless = HARMLESS.get(tool, frozenset())
+    return declared + sorted(k for k in args if k not in SENSITIVE[tool] and k not in harmless)
 
 
 def sensitive_values(tool: str, args: dict[str, Any]) -> list[str]:
     """Mỗi người nhận trong trường nhiều giá trị được kiểm tra riêng."""
     args = canonical_args(tool, args)
-    return [x for k in SENSITIVE.get(tool, []) if k in args for x in split_values(k, args[k])]
+    return [x for k in sensitive_fields(tool, args) for x in split_values(k, args[k])]
 
 
 def confirmation_key(tool: str, args: dict[str, Any]) -> tuple:
     args = canonical_args(tool, args)
-    return (tool, tuple(sorted((k, normalize_value(x)) for k, v in args.items() if k in SENSITIVE.get(tool, [])
-                               for x in split_values(k, v))))
+    return (tool, tuple(sorted((k, normalize_value(x)) for k in sensitive_fields(tool, args)
+                               for x in split_values(k, args[k]))))
 
 
 def _is_short(v: str) -> bool:
