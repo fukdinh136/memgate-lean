@@ -1,0 +1,16 @@
+# Model lớn cho bench bổ sung (bước 3 của kế hoạch bench 24 giờ, 18/12/2026): DeepSeek deepseek-v4-pro gọi thẳng API
+# DeepSeek, tắt suy luận như cấu hình DeepSeek chính của báo cáo (configs/deepseek.yaml). Chỉ ghi phần khác default.yaml.
+#
+# Key: secrets/deepseek_keys.txt (mỗi dòng một key; secrets/ đã gitignore) hoặc biến DEEPSEEK_API_KEY.
+#   python -m harness.smoke --config configs/big.yaml
+#   DATABASE_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate \
+#     python -m harness.reproduce --live --config configs/big.yaml --configs C0 C1 C4 --n-seeds 10 --jobs 3 --out runs/B_big_old
+extends: default.yaml
+
+llm:
+  provider: deepseek
+  # Theo bảng giá DeepSeek (kế hoạch bench, 18/12): tên chung, hiện trỏ tới DeepSeek-V4-Pro-0813.
+  model: deepseek-v4-pro
+  rpm: null                # DeepSeek chỉ giới hạn số kết nối đồng thời, không giới hạn lời gọi mỗi phút
+  params:                  # gửi kèm mọi lời gọi, nằm trong khoá cache
+    thinking: {type: disabled}
