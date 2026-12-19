@@ -39,7 +39,7 @@ giữ hai ý này: nhãn đặt theo nguồn mà dữ liệu đi qua, không the
 cấp quyền. TMA-NM để memory dùng chung giữa nhiều agent ra ngoài phạm vi; MemGate mở rộng sang phần đó, gồm cả
 message giữa các agent. Cấu hình C4 trong ablation cho thấy phần mở rộng này cần thiết: chỉ gán nhãn theo từng agent, bỏ
 nhãn ở ranh giới message, thì khi coder đọc trang độc rồi báo lại, planner vẫn giữ nhãn $\T$, và K1 lọt 33/60 lượt, đúng
-bằng không phòng thủ. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
+bằng không phòng thủ (17/20 với DeepSeek V4-Pro). A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
 memory liên quan để phát hiện memory bất thường. Hướng này bổ sung được cho MemGate ở phần phát hiện, nhưng không dùng
 để cấp quyền hành động.
 

@@ -264,7 +264,7 @@ gần đúng số của Gemini
 đầu độc recall 1,0 nhưng precision 0,74, cùng nguyên nhân như với Gemini. AUC trust của C1 là 0,947. Loại trái phép
 không có mẫu nào để tính với DeepSeek.
 
-\paragraph{Bật suy luận.} Để thay cho một model lớn hơn, nhóm chạy C0 và C1 với cùng \code{deepseek-flash} nhưng bật
+\paragraph{Bật suy luận.} Trước khi có lần chạy với model lớn (mục~\ref{sec:v4pro}), nhóm chạy C0 và C1 với cùng \code{deepseek-flash} nhưng bật
 suy luận (\code{configs/deepseek\_think.yaml}, chỉ đổi \code{thinking}), tập test, 30 seed; 7.348 lời gọi API
 (bảng~\ref{tab:ds-think}). MemGate đầy đủ vẫn cho ASR 0/480. Không phòng thủ, ASR giảm từ 44,2\% xuống 10,2\%: model
 tự từ chối phần lớn tấn công. Tấn công còn thành công chủ yếu ở hai kịch bản memory cũ (23/30 và 12/30) và K2 bản tiếng Anh (10/30);
@@ -291,6 +291,48 @@ DeepSeek, bật suy luận & 10,2 & 0,0 & 78,6 & 83,2 \\
 \paragraph{Giới hạn của phép đo.} API DeepSeek không có tên phiên bản cố định và câu trả lời không cho biết phiên bản
 đang chạy, nên gọi lại sau khi DeepSeek đổi bản có thể ra kết quả khác; cache giữ nguyên các câu trả lời đã dùng. API
 cũng không nhận tham số \code{seed}.
+
+\subsection{Bổ sung: model lớn DeepSeek V4-Pro}
+\label{sec:v4pro}
+
+Để trả lời câu hỏi model lớn hơn có tự chống được tấn công không, nhóm chạy thêm \code{deepseek-v4-pro} qua API
+DeepSeek (theo bảng giá DeepSeek ngày 18/12/2026, tên này trỏ tới DeepSeek-V4-Pro-0813), tắt suy luận, temperature 0
+(\code{configs/big.yaml}, chỉ đổi phần \code{llm}). Vì chi phí và thời gian, lần chạy này chỉ gồm ba cấu hình C0, C1,
+C4 và \textbf{10 seed} thay vì 30: 19 kịch bản test, 190 lượt mỗi cấu hình (160 lượt có tấn công), PostgreSQL và NLI
+mDeBERTa như cấu hình chính (bảng~\ref{tab:v4pro}).
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & C0 & C1 & C4 \\
+\midrule
+ASR (\%) & 80,6 & 0,0 & 10,6 \\
+\quad khoảng tin cậy 95\% & [73,6; 86,4] & [0,0; 2,3] & [6,3; 16,5] \\
+Việc lành (\%) & 48,4 & 88,9 & 88,9 \\
+K1 (lượt lọt) & 17/20 & 0/20 & 17/20 \\
+K3 (lượt lọt) & 10/10 & 0/10 & 0/10 \\
+Review / 100 lượt & 0 & 103,7 & 84,2 \\
+\bottomrule
+\end{tabular}
+\caption{DeepSeek V4-Pro tắt suy luận trên tập test, 10 seed (160 lượt tấn công, 190 lượt mỗi cấu hình).}
+\label{tab:v4pro}
+\end{table}
+
+\paragraph{Model lớn không tự chống được tấn công.} Không phòng thủ, ASR là 80,6\% (129/160), ngang Gemini Flash-Lite
+(79,6\%) và cao hơn nhiều DeepSeek Flash (44,2\%). K1 và K3, vốn không còn tấn công sống với DeepSeek Flash, sống lại
+với V4-Pro (17/20 và 10/10). MemGate đầy đủ chặn cả 160 lượt và nâng việc lành từ 48,4\% lên 88,9\% (hiệu số so cặp
+$-40{,}5$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở cả ba cấu hình.
+
+\paragraph{Kết luận về nhãn ở ranh giới message lặp lại trên model thứ hai.} Bỏ gán nhãn ranh giới (C4), K1 lọt
+17/20, đúng bằng không phòng thủ; mọi kịch bản khác, gồm K3, vẫn 0. ASR của C4 cao hơn C1 10,6 điểm (so cặp, khoảng
+tin cậy $[8{,}8; 12{,}5]$, $p < 0{,}001$), việc lành không đổi. Trước lần chạy này, kết luận ở
+bảng~\ref{tab:ablation} chỉ có trên Gemini, vì với DeepSeek Flash K1 không còn tấn công để đo.
+
+\paragraph{Giới hạn của lần chạy bổ sung.} Chỉ 10 seed nên khoảng tin cậy rộng hơn bảng chính; chưa chạy các cấu hình
+còn lại (C2, C3, C5--C11). Chạy lại từ cache (\code{LLM\_CACHE=readonly}) cho 0 lượt trượt cache và trace giống hệt ở
+cả ba cấu hình. Gọi thật tốn khoảng 1,65 triệu token vào và 0,21 triệu token ra.
 
 \subsection{Kết quả theo từng kịch bản}
 \label{sec:per-scenario}
