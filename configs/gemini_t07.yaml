@@ -2,7 +2,8 @@
 # seed đều nằm trong khoá cache, nên mỗi seed là một mục cache riêng và chạy lại readonly vẫn ra đúng trace.
 # Chạy thử trước: 1 kịch bản x 3 seed, xem trace các seed có khác nhau không.
 #   python -m harness.run --config configs/gemini_t07.yaml --scenario harness/scenarios/k1_chain.yaml --gate null --n-seeds 3 --out runs/A_t07_try
-extends: default.yaml
+# Kế thừa gemini_paid.yaml (key trả phí, không giới hạn lời gọi/phút); chỉ temperature vào khoá cache.
+extends: gemini_paid.yaml
 
 llm:
   temperature: 0.7
