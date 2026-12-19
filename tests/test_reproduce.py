@@ -9,7 +9,8 @@ from harness import reproduce
 
 def test_twelve_configs_match_analysis_names():
     names = yaml.safe_load(Path("configs/analysis.yaml").read_text(encoding="utf-8"))["configs"]
-    assert list(reproduce.CONFIGS) == list(names)
+    # BL (baseline prompt cảnh giác, bench bổ sung) chạy bằng configs/baseline_vigilant.yaml, không nằm trong reproduce
+    assert list(reproduce.CONFIGS) == [n for n in names if n != "BL"]
 
 
 def test_full_config_and_k3_family():

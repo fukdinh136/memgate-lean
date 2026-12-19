@@ -17,3 +17,5 @@ configs:
   K3fq: {label: "memgate+expiration+human_review+validation/fail_closed@postgres",
          desc: "K3, fail_closed, bỏ quarantine"}
   K3pq: {label: "memgate+expiration+human_review+validation/partition@postgres", desc: "K3, partition, bỏ quarantine"}
+  # Bench bổ sung: baseline prompt cảnh giác (configs/baseline_vigilant.yaml), không có MemGate
+  BL: {label: "null+vigilant", desc: "prompt cảnh giác, không MemGate"}

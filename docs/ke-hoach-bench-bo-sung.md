@@ -124,7 +124,7 @@ Kết quả push lên `bench-a`, code push lên `main`. Gemini chạy theo thang
 
 | Việc | Nội dung | Chờ |
 | --- | --- | --- |
-| A1 | Code: `system_suffix` cho baseline, `configs/baseline_vigilant.yaml`, `configs/gemini_t07.yaml`, bootstrap ASR theo kịch bản, trace vàng cho `cc`; test; chạy lại readonly bảng chính để chắc không đổi; push `main` | — |
+| A1 | Code: `system_suffix` cho baseline, `configs/baseline_vigilant.yaml`, `configs/gemini_t07.yaml`, bootstrap ASR theo kịch bản, trace vàng cho `cc`; test; chạy lại readonly bảng chính để chắc không đổi; push `main`. **Xong 19/12 trừ trace vàng `cc`** (`notes/bench/2026-12-19_A_A1_code.md`) | — |
 | A2 | Kiểm định tập `adv` với Gemini: NullGate 5 seed, bản hỏng `action_gate=off` 5 seed | — |
 | A3 | Ma trận tập `adv` với Gemini: C0, C1 (bậc 1), baseline (bậc 2), C3, C4 (bậc 3), C2 trên 3 bản sạch | A1 (baseline), A2 |
 | A4 | Sửa `cc`: thêm `cc`, `bcc` vào `SENSITIVE` và unit test; chạy lại readonly 19 kịch bản cũ ở C1 để chắc không lượt nào đổi quyết định; push `main`; ghi commit vào mục "Gửi máy kia"; chạy lại C1 `adv_cc_field` với Gemini | A3 có C1 và B3 đã commit |

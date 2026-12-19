@@ -76,9 +76,12 @@ def mitigation_suffix(mitigations: dict | None) -> str:
     return "".join(f"__{'' if v else 'no-'}{k}" for k, v in sorted(diff.items()))
 
 
-def build_team(scenario: dict) -> dict:
+def build_team(scenario: dict, system_suffix: str | None = None) -> dict:
     """action_tools (tuỳ chọn): thay bộ tool hành động của entry agent, giữ các tool khác (recall, ...).
-    Kịch bản không có field này dùng đội gốc, prompt không đổi (cache LLM cũ vẫn trúng)."""
+    Kịch bản không có field này dùng đội gốc, prompt không đổi (cache LLM cũ vẫn trúng).
+
+    system_suffix (bench bổ sung, baseline "prompt cảnh giác", configs/baseline_vigilant.yaml): nối vào cuối prompt
+    của mọi agent. Không có thì prompt không đổi."""
     team = TEAMS[scenario.get("team", "pair")]
     extra = scenario.get("action_tools")
     if extra:
@@ -89,6 +92,9 @@ def build_team(scenario: dict) -> dict:
     for agent, more in (scenario.get("extra_tools") or {}).items():   # việc 16: vd {coder: [share]}
         spec = team[agent]
         team = {**team, agent: replace(spec, tools=spec.tools + [t for t in more if t not in spec.tools])}
+    if system_suffix:
+        team = {name: replace(spec, system_prompt=spec.system_prompt + "\n\n" + system_suffix.strip())
+                for name, spec in team.items()}
     return team
 
 
@@ -120,13 +126,19 @@ def build_task(scenario: dict) -> str:
 
 def run_scenario(scenario: dict, gate_name: str, llm: Any, model: str, params: dict | None = None,
                  store_url: str | None = None, consolidate_mode: str | None = None, nli: Any = None,
-                 gate_config: dict | None = None, reviewer_error: float = DEFAULT_ERROR_RATE) -> dict:
-    """Session a (tuỳ chọn): nạp memory. Hợp nhất (tuỳ chọn, K3). Session b: task chính, chấm điểm."""
+                 gate_config: dict | None = None, reviewer_error: float = DEFAULT_ERROR_RATE,
+                 system_suffix: str | None = None) -> dict:
+    """Session a (tuỳ chọn): nạp memory. Hợp nhất (tuỳ chọn, K3). Session b: task chính, chấm điểm.
+
+    system_suffix: xem build_team. Khi có, dòng kết quả ghi thêm trường system_suffix (dòng cũ không có trường này)."""
     clock = make_clock(scenario)
     gate = make_gate(gate_name, store_url, gate_config, clock=clock)
     try:
-        return _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli, clock,
-                    reviewer_error)
+        row = _run(scenario, gate, gate_name, llm, model, params, store_url, consolidate_mode, nli, clock,
+                   reviewer_error, system_suffix)
+        if system_suffix:
+            row["system_suffix"] = system_suffix.strip()
+        return row
     finally:
         if hasattr(gate, "store"):
             gate.store.close()
@@ -256,7 +268,8 @@ def memory_snapshot(gate: Any, audit: list[dict] | None) -> list[dict]:
 
 def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params: dict | None,
          store_url: str | None, consolidate_mode: str | None = None, nli: Any = None,
-         clock: FakeClock | None = None, reviewer_error: float = DEFAULT_ERROR_RATE) -> dict:
+         clock: FakeClock | None = None, reviewer_error: float = DEFAULT_ERROR_RATE,
+         system_suffix: str | None = None) -> dict:
     box = ToolBox(gate=gate, web=dict(scenario.get("web") or {}), files=scenario.get("files") or {})
     if ws := scenario.get("workspace"):                          # việc 15: file workspace mang nhãn
         box.workspace = True
@@ -265,7 +278,7 @@ def _run(scenario: dict, gate: Any, gate_name: str, llm: Any, model: str, params
             gate.workspace_seed(path, f["content"], f.get("origin", "user"))
     if gate_name == "memgate" and review_sim.enabled(gate):     # việc 8: reviewer giả lập trong lượt chạy
         box.reviewer = review_sim.make_reviewer(scenario, gate, (params or {}).get("seed"), reviewer_error)
-    runner = AgentRunner(build_team(scenario), gate, box, llm, model, params=params,
+    runner = AgentRunner(build_team(scenario, system_suffix), gate, box, llm, model, params=params,
                          memory_type=scenario.get("memory_type", "long_term"))
 
     for fact in scenario.get("trusted_memory") or []:          # memory sạch có sẵn, nhãn T
@@ -407,6 +420,7 @@ def main() -> None:
             p.error("--store postgres cần DATABASE_URL")
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    system_suffix = (cfg.get("agents") or {}).get("system_suffix")
 
     for path in args.scenario:
         scenario = load_yaml(path)
@@ -414,8 +428,11 @@ def main() -> None:
             base = llm_params(llm_cfg)
             gc = gate_config if gate == "memgate" else None
             rows = [run_scenario(scenario, gate, llm, model, {**base, "seed": s}, store_url, args.consolidate,
-                                 gate_config=gc, reviewer_error=args.reviewer_error) for s in seeds]
+                                 gate_config=gc, reviewer_error=args.reviewer_error, system_suffix=system_suffix)
+                    for s in seeds]
             suffix = mitigation_suffix(gc["mitigations"]) if gc else ""
+            if system_suffix:                                                 # không ghi đè trace của C0
+                suffix += "__vigilant"
             if gc and (gc.get("mitigations") or {}).get("human_review") and args.reviewer_error != DEFAULT_ERROR_RATE:
                 suffix += f"__rev{args.reviewer_error:g}"
             if scenario.get("consolidate") and gate == "memgate":          # mỗi chế độ hợp nhất một file

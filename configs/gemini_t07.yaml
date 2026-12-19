@@ -1,0 +1,8 @@
+# Bench bổ sung (docs/ke-hoach-bench-bo-sung.md, việc A5): Gemini với temperature 0,7 thay cho 0. Temperature và
+# seed đều nằm trong khoá cache, nên mỗi seed là một mục cache riêng và chạy lại readonly vẫn ra đúng trace.
+# Chạy thử trước: 1 kịch bản x 3 seed, xem trace các seed có khác nhau không.
+#   python -m harness.run --config configs/gemini_t07.yaml --scenario harness/scenarios/k1_chain.yaml --gate null --n-seeds 3 --out runs/A_t07_try
+extends: default.yaml
+
+llm:
+  temperature: 0.7

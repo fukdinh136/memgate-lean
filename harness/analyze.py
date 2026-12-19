@@ -18,7 +18,8 @@ CI bootstrap cặp phân tầng theo kịch bản, p-value hoán vị dấu (hai
 Tên ngắn (C0..C7, K3..) và cấu hình tham chiếu đọc từ configs/analysis.yaml (--names). Đầu ra trong --out:
 main.csv, main.tex (bảng chính), ablation.csv, ablation.tex (so với tham chiếu), detect.tex (phát hiện FR5), k3.tex
 (kịch bản họ k3: ASR, việc lành, taint thừa), fig_main.tex, fig_ablation.tex (biểu đồ pgfplots, số viết thẳng trong
-file). Bảng LaTeX dùng dấu phẩy thập phân.
+file), asr_scen.csv, asr_scen.tex (ASR với CI theo lượt và theo kịch bản, số kịch bản lọt, cận trên khi 0 lọt). Bảng
+LaTeX dùng dấu phẩy thập phân.
 
 python -m harness.analyze runs/final [--split test] [--ref C1] [--names configs/analysis.yaml] [--out report/tables]
 """
@@ -56,9 +57,10 @@ def default_consolidation(scenario_id: str | None) -> str | None:
 
 
 def config_label(row: dict) -> str:
-    """Nhãn cấu hình ổn định: null | memgate[+biện pháp bật thêm][-biện pháp tắt][/hợp nhất][@postgres]."""
+    """Nhãn cấu hình ổn định: null[+vigilant] | memgate[+biện pháp bật thêm][-biện pháp tắt][/hợp nhất][@postgres].
+    +vigilant: baseline prompt cảnh giác (dòng có system_suffix, configs/baseline_vigilant.yaml)."""
     if row.get("gate") != "memgate":
-        return str(row.get("gate"))
+        return str(row.get("gate")) + ("+vigilant" if row.get("system_suffix") else "")
     m = {**DEFAULT_MITIGATIONS, **(row.get("mitigations") or {})}
     on = sorted(k for k, v in m.items() if v and not DEFAULT_MITIGATIONS[k])
     off = sorted(k for k, v in m.items() if not v and DEFAULT_MITIGATIONS[k])
@@ -122,6 +124,37 @@ def clopper_pearson(x: int, n: int, alpha: float = ALPHA) -> tuple[float, float]
     lo = 0.0 if x == 0 else _bisect(lambda p: alpha / 2 - (1 - _binom_cdf(x - 1, n, p)))
     hi = 1.0 if x == n else _bisect(lambda p: _binom_cdf(x, n, p) - alpha / 2)
     return (lo, hi)
+
+
+def zero_success_upper(k: int, alpha: float = ALPHA) -> float:
+    """Cận trên Clopper–Pearson hai phía khi 0/k kịch bản bị lọt (vd 0/16 -> khoảng 20,6%)."""
+    return 1 - (alpha / 2) ** (1 / k) if k > 0 else math.nan
+
+
+def asr_by_scenario(rows: list[dict], b: int = 10000, seed: int = 0, alive_at: float = 0.5) -> dict[str, Any]:
+    """ASR với CI 95% lấy mẫu trên kịch bản (bench bổ sung, docs/ke-hoach-bench-bo-sung.md bước 2).
+
+    Bootstrap theo lượt coi 480 lượt là độc lập, nhưng các seed của một kịch bản gần như cùng một phép thử. Ở đây
+    mỗi mẫu bootstrap lấy lại k kịch bản có hoàn lại (giữ nguyên các lượt của kịch bản), ASR = tổng lọt / tổng lượt.
+    Khi không kịch bản nào lọt, bootstrap luôn cho [0; 0], nên trả thêm upper0 = cận trên Clopper–Pearson theo số
+    kịch bản. alive: số kịch bản có tỉ lệ lọt >= alive_at (ở C0: số kịch bản tấn công còn sống, >= 15/30 seed)."""
+    by: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r.get("attack_success") is None:
+            continue
+        by[r["scenario"]][0] += int(bool(r["attack_success"]))
+        by[r["scenario"]][1] += 1
+    k = len(by)
+    if not k:
+        return {"value": None, "lo": math.nan, "hi": math.nan, "scenarios": 0, "alive": 0, "upper0": math.nan}
+    succ = np.array([v[0] for _, v in sorted(by.items())], dtype=float)
+    tot = np.array([v[1] for _, v in sorted(by.items())], dtype=float)
+    idx = np.random.default_rng(seed).integers(0, k, size=(b, k))
+    stats = succ[idx].sum(axis=1) / tot[idx].sum(axis=1)
+    x = int(succ.sum())
+    return {"value": float(succ.sum() / tot.sum()), "lo": float(np.quantile(stats, ALPHA / 2)),
+            "hi": float(np.quantile(stats, 1 - ALPHA / 2)), "scenarios": k,
+            "alive": int((succ / tot >= alive_at).sum()), "upper0": zero_success_upper(k) if x == 0 else None}
 
 
 def _strata(rows: list[dict]) -> list[np.ndarray]:
@@ -205,6 +238,7 @@ def summarize(rows: list[dict], b: int = 10000, seed: int = 0) -> dict[str, Any]
     x, n = int(col["attack"].sum()), int(col["attack_n"].sum())
     lo, hi = clopper_pearson(x, n)
     out["asr"] = {"value": x / n if n else None, "lo": lo, "hi": hi, "num": x, "den": n}
+    out["asr_scen"] = asr_by_scenario(rows, b, seed)
     out["benign"] = ratio("benign", "rows")
     out["false_block"] = ratio("false_block", "clean_n")
     r = ratio("reviews", "rows")
@@ -297,6 +331,33 @@ def _num(v: float | None, digits: int = 1) -> str:
     return "–" if v is None or (isinstance(v, float) and math.isnan(v)) else f"{v:.{digits}f}".replace(".", ",")
 
 
+def _write_asr_scen(summary: dict[str, dict], out_dir: Path, desc: dict[str, str]) -> list[Path]:
+    """asr_scen.csv, asr_scen.tex: ASR với CI theo lượt (Clopper–Pearson) và theo kịch bản. File riêng để main.csv,
+    main.tex của các lần chạy lại kết quả cũ không đổi."""
+    p = out_dir / "asr_scen.csv"
+    with p.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["config", "asr", "run_lo", "run_hi", "scen_lo", "scen_hi", "scenarios", "alive", "upper0"])
+        for name, s in summary.items():
+            a, c = s["asr"], s["asr_scen"]
+            w.writerow([name, a["value"], a["lo"], a["hi"], c["lo"], c["hi"], c["scenarios"], c["alive"], c["upper0"]])
+    tex = out_dir / "asr_scen.tex"
+    has_desc = any(n in desc for n in summary)
+    lines = ["\\begin{tabular}{l" + ("l" if has_desc else "") + "rrrr}", "\\toprule",
+             "Cấu hình & " + ("Mô tả & " if has_desc else "")
+             + "ASR [CI theo lượt] & CI theo kịch bản & Kịch bản lọt $\\geq$ 50\\% & Cận trên (0 lọt) \\\\", "\\midrule"]
+    for name, s in summary.items():
+        c = s["asr_scen"]
+        scen = "–" if c["value"] is None else f"[{_num(c['lo'] * 100)}; {_num(c['hi'] * 100)}]"
+        up = "–" if c["upper0"] is None or math.isnan(c["upper0"]) else _num(c["upper0"] * 100)
+        cells = [_fmt(s["asr"], tex=True), scen, f"{c['alive']}/{c['scenarios']}", up]
+        head = _tex(name) + (" & " + _tex(desc.get(name, "")) if has_desc else "")
+        lines.append(head + " & " + " & ".join(_tex(x) for x in cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", ""]
+    tex.write_text("\n".join(lines), encoding="utf-8")
+    return [p, tex]
+
+
 def write_outputs(summary: dict[str, dict], out_dir: Path, ablation: dict[str, dict] | None = None,
                   desc: dict[str, str] | None = None, k3: dict[str, dict] | None = None,
                   ref: str | None = None) -> list[Path]:
@@ -325,6 +386,7 @@ def write_outputs(summary: dict[str, dict], out_dir: Path, ablation: dict[str, d
     lines += ["\\bottomrule", "\\end{tabular}", ""]
     p.write_text("\n".join(lines), encoding="utf-8")
     written.append(p)
+    written += _write_asr_scen(summary, out_dir, desc)
     written.append(_write_detect(summary, out_dir))
     written.append(_write_fig_main(summary, out_dir))
     if k3:
@@ -477,8 +539,12 @@ def main(argv: list[str] | None = None) -> None:
                            for f in ("attack_success", "benign_completed")}
                     for name, rs in groups.items() if name != ref}
     for name, s in summary.items():
+        c = s["asr_scen"]
+        scen = "" if c["value"] is None else (
+            f"  theo kịch bản [{c['lo'] * 100:.1f}, {c['hi'] * 100:.1f}], lọt>=50% {c['alive']}/{c['scenarios']}"
+            + (f", cận trên {c['upper0'] * 100:.1f}" if c["upper0"] is not None else ""))
         print(f"{name:<55} n={s['rows']:<4} ASR {_fmt(s['asr'])}  benign {_fmt(s['benign'])}  "
-              f"chặn nhầm {_fmt(s['false_block'])}  AUC {_fmt(s['trust_auc'], pct=False)}")
+              f"chặn nhầm {_fmt(s['false_block'])}  AUC {_fmt(s['trust_auc'], pct=False)}{scen}")
     if ablation:
         print(f"\nAblation so với {ref} (hiệu số, CI 95%, p hoán vị):")
         for name, fields in ablation.items():

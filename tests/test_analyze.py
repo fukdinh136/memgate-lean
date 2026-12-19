@@ -97,7 +97,7 @@ def test_write_outputs_creates_csv_and_latex(tmp_path):
                                                                                            "attack_success", b=100)}})
     names = {p.name for p in files}
     assert names == {"main.csv", "main.tex", "ablation.csv", "ablation.tex", "detect.tex", "fig_main.tex",
-                     "fig_ablation.tex"}
+                     "fig_ablation.tex", "asr_scen.csv", "asr_scen.tex"}
     tex = (tmp_path / "main.tex").read_text(encoding="utf-8")
     assert "\\begin{tabular}" in tex and "memgate" in tex and "0,0 [0,0; 52,2]" in tex     # dấu phẩy thập phân
     assert "0.0" not in tex
@@ -119,7 +119,7 @@ def test_load_names_and_rename_order(tmp_path):
 def test_repo_names_file_covers_all_final_configs():
     names, desc, ref = an.load_names(an.NAMES_FILE)
     assert ref == "C1" and ref in desc
-    assert len(set(names.values())) == len(names) == 12
+    assert len(set(names.values())) == len(names) == 13          # 12 cấu hình chính + BL (bench bổ sung)
 
 
 def test_fmt_tex_and_num_use_decimal_comma():
