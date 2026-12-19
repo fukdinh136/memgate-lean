@@ -168,6 +168,9 @@ hành động (cổng chỉ xét nguồn T).
   **Quy định bench từ 19/12:** sau mỗi lần chạy phải có báo cáo lần chạy `notes/bench/<ngày>_<máy>_<việc>.md` (mẫu
   `notes/bench/_mau.md`), commit ngay cùng `runs/` và `.cache/llm.sqlite` lên nhánh của máy (`bench-a`, `bench-b`);
   code chỉ máy A sửa, đi qua `main`. Việc còn lại chia hai nửa: `docs/ke-hoach-bench-bo-sung.md`.
+- **19/12 (kết quả bench):** xong A1–A5 (`bench-a`) và B1–B4 (`bench-b`), tóm tắt trong `docs/bao-cao-tien-do.md` mục
+  "Bench bổ sung". Gemini chạy bằng key trả phí (`configs/gemini_paid.yaml`, key qua `MEMGATE_KEYS_FILE`, file trong
+  `secrets/`). Lỗ `cc` sửa trên `main` 062832e. Còn B5 rồi A6.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
