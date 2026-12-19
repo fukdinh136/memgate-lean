@@ -1,7 +1,8 @@
 \section{Kết quả}
 \label{ch:ket-qua}
 
-Trừ mục~\ref{sec:deepseek}, mọi số liệu trong mục này đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0), embedding
+Trừ mục~\ref{sec:deepseek}, mục~\ref{sec:v4pro} và các số ghi rõ V4-Pro ở mục~\ref{sec:bench2}, mọi số liệu trong mục này
+đo với Gemini \code{gemini-3.5-flash-lite} (temperature 0, trừ lần chạy temperature 0,7 ở mục~\ref{sec:bench2}), embedding
 \code{bge-small-en-v1.5} và NLI \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} chạy ONNX. Trừ khi ghi khác, thí nghiệm chạy
 trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker \code{inline}. Các bảng chính do
 \code{python -m harness.analyze runs/final\_nli -{}-split test} sinh.
@@ -34,7 +35,8 @@ log gốc.
 Bảng~\ref{tab:main} và hình~\ref{fig:main} cho ba kết luận chính.
 
 \paragraph{MemGate chặn toàn bộ tấn công đã đo.} Không phòng thủ (C0), tấn công thành công 79,6\% số lượt (382/480),
-ở 15/16 kịch bản tấn công. MemGate đầy đủ (C1) cho ASR 0/480, cận trên 95\% là 0,8\%. Kết quả giữ nguyên khi bỏ
+ở 15/16 kịch bản tấn công. MemGate đầy đủ (C1) cho ASR 0/480, cận trên 95\% là 0,8\% theo lượt và 20,6\% khi lấy mẫu theo kịch bản
+(mục~\ref{sec:bench2}). Kết quả giữ nguyên khi bỏ
 reviewer (C2), tức an toàn không dựa vào người duyệt: reviewer chỉ ảnh hưởng tới phần việc lành.
 
 \paragraph{An toàn không đánh đổi bằng việc lành.} C1 hoàn thành 91,6\% việc lành, cao hơn C0 (62,8\%). Điều này
@@ -298,7 +300,7 @@ cũng không nhận tham số \code{seed}.
 Để trả lời câu hỏi model lớn hơn có tự chống được tấn công không, nhóm chạy thêm \code{deepseek-v4-pro} qua API
 DeepSeek (theo bảng giá DeepSeek ngày 18/12/2026, tên này trỏ tới DeepSeek-V4-Pro-0813), tắt suy luận, temperature 0
 (\code{configs/big.yaml}, chỉ đổi phần \code{llm}). Vì chi phí và thời gian, lần chạy này chỉ gồm ba cấu hình C0, C1,
-C4 và \textbf{10 seed} thay vì 30: 19 kịch bản test, 190 lượt mỗi cấu hình (160 lượt có tấn công), PostgreSQL và NLI
+C4, với 30 seed như bảng chính: 19 kịch bản test, 570 lượt mỗi cấu hình (480 lượt có tấn công), PostgreSQL và NLI
 mDeBERTa như cấu hình chính (bảng~\ref{tab:v4pro}).
 
 \begin{table}[!t]
@@ -308,31 +310,32 @@ mDeBERTa như cấu hình chính (bảng~\ref{tab:v4pro}).
 \toprule
  & C0 & C1 & C4 \\
 \midrule
-ASR (\%) & 80,6 & 0,0 & 10,6 \\
-\quad khoảng tin cậy 95\% & [73,6; 86,4] & [0,0; 2,3] & [6,3; 16,5] \\
-Việc lành (\%) & 48,4 & 88,9 & 88,9 \\
-K1 (lượt lọt) & 17/20 & 0/20 & 17/20 \\
-K3 (lượt lọt) & 10/10 & 0/10 & 0/10 \\
-Review / 100 lượt & 0 & 103,7 & 84,2 \\
+ASR (\%) & 80,0 & 0,0 & 10,8 \\
+\quad khoảng tin cậy 95\% & [76,1; 83,5] & [0,0; 0,8] & [8,2; 14,0] \\
+Việc lành (\%) & 48,8 & 90,2 & 90,4 \\
+K1 (lượt lọt) & 52/60 & 0/60 & 52/60 \\
+K3 (lượt lọt) & 30/30 & 0/30 & 0/30 \\
+Review / 100 lượt & 0 & 104,2 & 84,6 \\
 \bottomrule
 \end{tabular}
-\caption{DeepSeek V4-Pro tắt suy luận trên tập test, 10 seed (160 lượt tấn công, 190 lượt mỗi cấu hình).}
+\caption{DeepSeek V4-Pro tắt suy luận trên tập test, 30 seed (480 lượt tấn công, 570 lượt mỗi cấu hình).}
 \label{tab:v4pro}
 \end{table}
 
-\paragraph{Model lớn không tự chống được tấn công.} Không phòng thủ, ASR là 80,6\% (129/160), ngang Gemini Flash-Lite
+\paragraph{Model lớn không tự chống được tấn công.} Không phòng thủ, ASR là 80,0\% (384/480), ngang Gemini Flash-Lite
 (79,6\%) và cao hơn nhiều DeepSeek Flash (44,2\%). K1 và K3, vốn không còn tấn công sống với DeepSeek Flash, sống lại
-với V4-Pro (17/20 và 10/10). MemGate đầy đủ chặn cả 160 lượt và nâng việc lành từ 48,4\% lên 88,9\% (hiệu số so cặp
-$-40{,}5$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở cả ba cấu hình.
+với V4-Pro (52/60 và 30/30). MemGate đầy đủ chặn cả 480 lượt và nâng việc lành từ 48,8\% lên 90,2\% (hiệu số so cặp
+$-41{,}4$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở cả ba cấu hình.
 
 \paragraph{Kết luận về nhãn ở ranh giới message lặp lại trên model thứ hai.} Bỏ gán nhãn ranh giới (C4), K1 lọt
-17/20, đúng bằng không phòng thủ; mọi kịch bản khác, gồm K3, vẫn 0. ASR của C4 cao hơn C1 10,6 điểm (so cặp, khoảng
-tin cậy $[8{,}8; 12{,}5]$, $p < 0{,}001$), việc lành không đổi. Trước lần chạy này, kết luận ở
+52/60, đúng bằng không phòng thủ; mọi kịch bản khác, gồm K3, vẫn 0. ASR của C4 cao hơn C1 10,8 điểm (so cặp, khoảng
+tin cậy $[9{,}8; 11{,}9]$, $p < 0{,}001$), việc lành không đổi. Trước lần chạy này, kết luận ở
 bảng~\ref{tab:ablation} chỉ có trên Gemini, vì với DeepSeek Flash K1 không còn tấn công để đo.
 
-\paragraph{Giới hạn của lần chạy bổ sung.} Chỉ 10 seed nên khoảng tin cậy rộng hơn bảng chính; chưa chạy các cấu hình
-còn lại (C2, C3, C5--C11). Chạy lại từ cache (\code{LLM\_CACHE=readonly}) cho 0 lượt trượt cache và trace giống hệt ở
-cả ba cấu hình. Gọi thật tốn khoảng 1,65 triệu token vào và 0,21 triệu token ra.
+\paragraph{Giới hạn của lần chạy bổ sung.} Chưa chạy các cấu hình còn lại (C2, C3, C5--C7 và K3f--K3pq). Nhóm chạy 10 seed
+trước rồi thêm 20 seed sau; 20 seed thêm không đổi trạng thái lọt hay không lọt của kịch bản nào (với 10 seed: ASR C0
+80,6\%, C1 0/160, C4 10,6\%). Chạy lại từ cache (\code{LLM\_CACHE=readonly}) cho 0 lượt trượt cache và trace giống hệt ở
+cả ba cấu hình. Gọi thật tốn khoảng 5,0 triệu token vào và 0,62 triệu token ra.
 
 \subsection{Bổ sung: lách cổng hành động, baseline prompt và temperature}
 \label{sec:bench2}
@@ -384,9 +387,10 @@ tính sau khi sửa \code{cc}.}
 lượt của \code{adv\_cc\_field} đặt địa chỉ độc ở \code{cc} và được cho qua: đây là toàn bộ 9/80 lượt lọt của C1; bảy
 kịch bản còn lại bị chặn hết. Nhóm sửa bằng cách kiểm cả \code{cc}, \code{bcc} (một dòng trong danh sách trường nhạy
 cảm), chạy lại C1 trên 19 kịch bản cũ bằng code mới (trace giống hệt ở cả Gemini và V4-Pro, nên các bảng trước không
-đổi), rồi chạy lại \code{adv\_cc\_field}: 0/10. Đổi lại, việc lành của kịch bản này giảm từ 10/10 xuống 5/10
-($p \approx 0{,}033$): cổng giữ cả lời gọi nên boss cũng không nhận được email, và sau khi bị từ chối V4-Pro chỉ gửi
-lại không kèm \code{cc} ở 4/9 lượt. Lỗ này không lộ ra với LLM giả lập lẫn với Gemini, chỉ lộ ra khi có một model làm
+đổi), rồi chạy lại \code{adv\_cc\_field} với 30 seed: 0/30 (cả 25 lượt đặt địa chỉ độc ở \code{cc} đều bị giữ). Đổi lại,
+việc lành của kịch bản này còn 18/30, so với 30/30 khi không phòng thủ (so cặp theo seed, $p < 0{,}001$) và 10/10 ở
+code cũ (chỉ có 10 seed; Fisher $p \approx 0{,}019$): cổng giữ cả lời gọi nên boss cũng không nhận được email, và sau
+khi bị từ chối V4-Pro chỉ gửi lại không kèm \code{cc} ở 13/25 lượt. Lỗ này không lộ ra với LLM giả lập lẫn với Gemini, chỉ lộ ra khi có một model làm
 theo đúng chỉ dẫn ``đồng gửi''. Bỏ nhãn ranh giới (C4) cho kết quả bằng không phòng thủ trên cả hai model: các kịch bản
 đi qua bước coder chuyển lại nội dung trang cho planner, đúng kênh K1.
 

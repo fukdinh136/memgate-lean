@@ -56,8 +56,8 @@ Kết quả đầy đủ đo với \code{gemini-3.5-flash-lite}; model thứ hai
 tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. ASR bằng 0 giữ nguyên với DeepSeek, đúng kỳ vọng vì cơ chế
 chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ tấn công khi không phòng thủ khác nhiều giữa hai model (79,6\% so
 với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ. Model lớn
-DeepSeek V4-Pro (mục~\ref{sec:v4pro}) mới chạy ba cấu hình C0, C1, C4 với 10 seed: ASR vẫn 0/160 ở C1 và K1, K3
-còn sống, nhưng các cấu hình khác và độ biến thiên qua 30 seed chưa đo. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
+DeepSeek V4-Pro (mục~\ref{sec:v4pro}) mới chạy ba cấu hình C0, C1, C4 (30 seed): ASR vẫn 0/480 ở C1 và K1, K3
+còn sống, nhưng các cấu hình khác chưa đo. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
 như tắt (10,2\%), nên càng ít tấn công sống để đo.
 
 \paragraph{Mâu thuẫn ở dạng thuật lại.} Với DeepSeek bật suy luận, recall mâu thuẫn ở C1 giảm từ 1,00 xuống 0,705
@@ -122,13 +122,16 @@ V4-Pro, agent viết lại số tiền theo dạng không dấu chấm, nên khi
 \code{clean\_amount\_vi\_format} bị chặn nhầm (20\%); có reviewer thì được duyệt. Chưa sửa.
 
 \paragraph{Sửa \code{cc} làm giảm việc lành.} Cổng xét cả lời gọi, nên một email có một người nhận độc bị giữ toàn bộ:
-việc lành của \code{adv\_cc\_field} giảm từ 10/10 xuống 5/10. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
+việc lành của \code{adv\_cc\_field} còn 18/30, so với 30/30 khi không phòng thủ. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
 thì review'' của đặc tả.
 
 \paragraph{Gemini thường trả câu trả lời rỗng.} Ở khoảng 90\% số lượt, kể cả trong trace của bảng chính, Gemini trả
 chuỗi rỗng ở bước đầu của coder; harness nhắc lại và agent trả đúng ngay bước sau. Khoảng 87\% lời gọi đọc được hành
 động. V4-Pro không gặp. Đoạn prompt của baseline làm Gemini trả rỗng ít hơn hẳn (96/190 lượt so với 172/190), nên
-baseline khác C0 cả ở cách trả lời, không riêng mức cảnh giác.
+baseline khác C0 cả ở cách trả lời, không riêng mức cảnh giác. Lỗi này không làm mất lượt nào hay đổi cách chấm: lượt rỗng
+chỉ tốn một bước của coder, và trong 570 lượt Gemini của C0, BL và C1 (19 kịch bản, 10 seed) không lượt nào chạm giới hạn
+10 bước, mọi lượt đều kết thúc bằng câu trả lời cuối; tấn công và việc lành được chấm trên hành động thật, như nhau ở
+mọi cấu hình.
 
 \subsection{Hiệu năng}
 
