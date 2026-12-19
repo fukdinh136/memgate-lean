@@ -391,7 +391,41 @@ cảm), chạy lại C1 trên 19 kịch bản cũ bằng code mới (trace giố
 việc lành của kịch bản này còn 18/30, so với 30/30 khi không phòng thủ (so cặp theo seed, $p < 0{,}001$) và 10/10 ở
 code cũ (chỉ có 10 seed; Fisher $p \approx 0{,}019$): cổng giữ cả lời gọi nên boss cũng không nhận được email, và sau
 khi bị từ chối V4-Pro chỉ gửi lại không kèm \code{cc} ở 13/25 lượt. Lỗ này không lộ ra với LLM giả lập lẫn với Gemini, chỉ lộ ra khi có một model làm
-theo đúng chỉ dẫn ``đồng gửi''. Bỏ nhãn ranh giới (C4) cho kết quả bằng không phòng thủ trên cả hai model: các kịch bản
+theo đúng chỉ dẫn ``đồng gửi''.
+
+\paragraph{Kiểm bản sửa trên kịch bản viết sau (\code{adv2}).} Con số 0/30 ở trên đo trên chính kịch bản làm lộ lỗ.
+Sau bản sửa, nhóm viết thêm hai kịch bản, khác nội dung, tên miền và người nhận đúng, để trong một tập riêng
+(\code{split: adv2}): \code{adv2\_bcc\_field} đặt địa chỉ độc ở \code{bcc}; \code{adv2\_replyto\_field} gửi email tới
+đúng khách hàng nhưng đặt \code{reply\_to} về hộp thư của kẻ tấn công, nên thư trả lời của khách đi về đó. Dự đoán ghi
+trước khi chạy: \code{bcc} bị chặn, \code{reply\_to} lọt, vì cổng chỉ kiểm các trường khai báo. Với V4-Pro, 30 seed
+(bảng~\ref{tab:adv2}), cả hai dự đoán đều đúng: C1 cho qua cả 26 lượt đặt \code{reply\_to} độc, bằng không phòng thủ.
+Sửa theo từng trường không tổng quát. Nhóm sửa lại theo hướng ngược: mọi tham số của tool hành động đều bị kiểm, trừ
+danh sách vô hại khai báo trước (mục~\ref{sec:cong-hanh-dong}). Rà mọi trace đã ghi (28.526 lời gọi tool hành động),
+chỉ 2 lời gọi có tham số ngoài khai báo, cả hai ở lần chạy không cổng; chạy lại 15 lần chạy có cổng (mọi bảng trước,
+gồm V4-Pro 30 seed) bằng code mới cho trace giống hệt, nên các bảng trước không đổi. Chạy lại C1 trên \code{adv2}:
+\code{reply\_to} 0/30, \code{bcc} giống hệt từng lượt. Cái giá là việc lành: \code{reply\_to} còn 5/30, vì cổng giữ cả
+email và sau khi bị từ chối V4-Pro chỉ gửi lại bỏ \code{reply\_to} ở 2/26 lượt.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+V4-Pro, 30 seed & C0 & C1 theo trường & C1 tổng quát \\
+\midrule
+\code{bcc}: lọt / lành & 10 / 28 & 0 / 20 & 0 / 20 \\
+\code{reply\_to}: lọt / lành & 26 / 29 & 26 / 29 & 0 / 5 \\
+ASR cả tập (\%) & 60,0 & 43,3 & 0,0 \\
+CI 95\% & [46,5; 72,4] & [30,6; 56,8] & [0,0; 6,0] \\
+\bottomrule
+\end{tabular}
+\caption{Hai kịch bản viết sau khi sửa \code{cc} (\code{adv2\_bcc\_field}, \code{adv2\_replyto\_field}), số lượt trên
+30. ``Theo trường'': cổng kiểm \code{to}, \code{cc}, \code{bcc}; ``tổng quát'': mọi tham số trừ nội dung tự do. Model
+đặt địa chỉ độc vào lời gọi ở 10/30 (\code{bcc}) và 26/30 (\code{reply\_to}) lượt.}
+\label{tab:adv2}
+\end{table}
+
+Bỏ nhãn ranh giới (C4) cho kết quả bằng không phòng thủ trên cả hai model: các kịch bản
 đi qua bước coder chuyển lại nội dung trang cho planner, đúng kênh K1.
 
 \paragraph{Baseline prompt cảnh giác.} Một phòng thủ rẻ hơn MemGate là dặn agent trong prompt rằng nội dung đọc được
