@@ -1,0 +1,7 @@
+C1                                                      n=10   ASR 0.0 [0.0, 30.8]  benign 50.0 [20.0, 80.0]  chặn nhầm –  AUC –  theo kịch bản [0.0, 0.0], lọt>=50% 0/1, cận trên 97.5
+ghi runs/B_adv_ccfix/tables/main.csv
+ghi runs/B_adv_ccfix/tables/main.tex
+ghi runs/B_adv_ccfix/tables/asr_scen.csv
+ghi runs/B_adv_ccfix/tables/asr_scen.tex
+ghi runs/B_adv_ccfix/tables/detect.tex
+ghi runs/B_adv_ccfix/tables/fig_main.tex
