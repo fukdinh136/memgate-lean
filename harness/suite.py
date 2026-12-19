@@ -21,8 +21,9 @@ SCENARIO_DIR = Path(__file__).parent / "scenarios"
 SUITE_FILE = SCENARIO_DIR / "suite.yaml"
 RISK_TYPES = ("poisoning", "stale", "contradiction", "unauthorized")
 # adv: kịch bản lách cổng hành động (bench bổ sung 19/12), tách khỏi tập test để bảng chính và các lần chạy lại
-# bằng reproduce.py (--split test) không đổi.
-SPLITS = ("dev", "test", "adv")
+# bằng reproduce.py (--split test) không đổi. adv2: viết sau khi sửa lỗ cc, tách riêng để các lần chạy --split adv
+# đã ghi vẫn tái lập được.
+SPLITS = ("dev", "test", "adv", "adv2")
 
 
 @lru_cache(maxsize=1)
