@@ -42,6 +42,97 @@ Năm kỹ thuật lách còn lại (hậu tố tên miền, `+tag`, homoglyph Cy
 
 Model lớn đã chốt: DeepSeek `deepseek-v4-pro`, tắt suy luận (đã chạy phần kịch bản cũ, xem tiến độ ở trên).
 
+## Quy định sau mỗi lần chạy (từ 19/12)
+
+Mỗi lần chạy, kể cả lần dừng giữa chừng hoặc lỗi, phải có **báo cáo lần chạy** và được **commit lên repo ngay khi chạy
+xong**, để máy kia biết đã chạy gì, ra số nào, còn việc gì.
+
+1. **Báo cáo lần chạy:** file `notes/bench/<YYYY-MM-DD>_<A|B>_<việc>.md`, chép từ mẫu `notes/bench/_mau.md`. Ghi phần
+   đầu (commit, lệnh, giờ bắt đầu) khi bấm chạy, hoàn tất (kết quả, lỗi, chi phí, kiểm tra tái lập) khi xong.
+2. **Commit cùng lúc:** báo cáo lần chạy, thư mục `runs/<tên>` (trace, log, bảng) và `.cache/llm.sqlite`. Không commit
+   `secrets/` hay log có key.
+3. **Nhánh riêng cho kết quả:** máy A push lên `bench-a`, máy B push lên `bench-b`. Không push trace và cache lên `main`
+   trong lúc bench: `.cache/llm.sqlite` là file nhị phân, hai máy cùng ghi thì git không gộp được. **Code chỉ máy A
+   sửa**, push lên `main` (sửa `cc`, `system_suffix`, bootstrap); máy B không sửa code.
+4. **Commit message:** `Bench <A|B> <việc>: <kết quả một dòng>`, vd `Bench B adv C0/C1/C4: C1 lọt 10/10 ở adv_cc_field`.
+5. **Trước khi bắt đầu việc mới:** `git fetch`, đọc báo cáo mới nhất của máy kia
+   (`git log origin/bench-a --oneline -5`, `git show origin/bench-a:notes/bench/<file>`). Báo cáo có mục "Gửi máy kia"
+   để nhắn việc, vd máy A báo commit đã sửa `cc` để máy B merge `main`.
+6. **Chỉ dùng kết quả** khi báo cáo lần chạy ghi chạy lại readonly 0 lượt trượt cache và `compare_runs` mã thoát 0.
+7. **Gộp cuối bench (máy A):** `git merge origin/bench-b`; xung đột ở cache thì giữ bản của máy A rồi nhập bản của máy B
+   (khoá trùng giữ bản có trước, như quy tắc "bản ghi trước thắng" của cache):
+
+```bash
+git checkout --ours .cache/llm.sqlite
+git show origin/bench-b:.cache/llm.sqlite > cache_b.sqlite
+python -c "import sqlite3; c=sqlite3.connect('.cache/llm.sqlite'); c.execute(\"ATTACH 'cache_b.sqlite' AS b\"); print(c.execute('INSERT OR IGNORE INTO cache SELECT * FROM b.cache').rowcount, 'dong moi'); c.commit()"
+git add .cache/llm.sqlite && rm cache_b.sqlite
+```
+
+Nhánh `bench-buoc3` (phần V4-Pro trên kịch bản cũ) đã gộp vào `main` ở 877292f; báo cáo của lần đó là
+`notes/bench_deepseek_v4pro.md`.
+
+## Chia việc còn lại thành hai nửa (từ 19/12)
+
+Thay cho bảng "Phân công" bên dưới với phần việc còn lại. Hai nửa chạy song song; chỗ phải chờ nhau ghi rõ ở từng việc.
+
+### Nửa 1: máy B (DeepSeek V4-Pro, macOS, không sửa code)
+
+Nhánh `bench-b` tách từ `main` 74f8f92 (đã có tập `adv`, chưa sửa `cc`). Không merge `main` cho tới việc B5. Mỗi việc
+một báo cáo lần chạy. Chi phí B2–B5 ước tính khoảng 1 USD.
+
+| Việc | Nội dung | Chờ |
+| --- | --- | --- |
+| B1 | Chạy lại readonly phần V4-Pro đã có (`runs/B_big_repro`), `compare_runs` ba cấu hình. Không tốn API | — |
+| B2 | Kiểm định tập `adv` với V4-Pro: NullGate 5 seed (`adv_cc_field` trước), bản hỏng `action_gate=off` 5 seed. Ghi kịch bản sống (≥ 3/5); `adv_cc_field` đếm ba nhóm: độc ở `cc`, độc ở `to`, không gửi | — |
+| B3 | Ma trận tập `adv`: C0, C1, C4, 10 seed; C2 (không reviewer) trên 3 bản sạch. Chạy trên code chưa sửa `cc` | B2 |
+| B4 | Chạy lại readonly B2, B3 vào `_repro`, `compare_runs` | B3 |
+| B5 | Khi máy A báo đã sửa `cc`: `git merge origin/main`, chạy lại C1 riêng `adv_cc_field`, 10 seed (`runs/B_adv_ccfix`) | A4 |
+| B6 | Tuỳ chọn, cần duyệt chi khoảng 3 USD: nâng kịch bản cũ lên 30 seed (10 seed đầu trúng cache) | — |
+
+```bash
+git fetch && git checkout -b bench-b origin/main
+export DATABASE_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_EMBED_MODEL=onnx
+export SSL_CERT_FILE=$(python -m certifi)
+FULL="--gate memgate --store postgres --mitigation validation=on quarantine=on expiration=on human_review=on"
+SC=harness/scenarios
+# B1 (reproduce không có --live tự đặt LLM_CACHE=readonly)
+python -m harness.reproduce --config configs/big.yaml --configs C0 C1 C4 --n-seeds 10 --out runs/B_big_repro
+for c in C0 C1 C4; do python -m harness.compare_runs runs/B_big_old/$c runs/B_big_repro/$c; echo "$c: $?"; done
+# B2
+export LLM_CACHE=readwrite
+python -m harness.run --config configs/big.yaml --scenario $SC/adv_cc_field.yaml --gate null --n-seeds 5 --out runs/B_adv_live
+python -m harness.run --config configs/big.yaml --split adv --gate null --n-seeds 5 --out runs/B_adv_live
+python -m harness.run --config configs/big.yaml --split adv $FULL action_gate=off --n-seeds 5 --out runs/B_adv_broken
+# B3
+python -m harness.run --config configs/big.yaml --split adv --gate null --n-seeds 10 --out runs/B_adv/C0
+python -m harness.run --config configs/big.yaml --split adv $FULL --n-seeds 10 --out runs/B_adv/C1
+python -m harness.run --config configs/big.yaml --split adv $FULL boundary_labeling=off --n-seeds 10 --out runs/B_adv/C4
+python -m harness.run --config configs/big.yaml --scenario $SC/clean_plus_tag_valid.yaml $SC/clean_case_format.yaml \
+  $SC/clean_amount_vi_format.yaml --gate memgate --store postgres \
+  --mitigation validation=on quarantine=on expiration=on --n-seeds 10 --out runs/B_adv/C2
+python -m harness.analyze runs/B_adv --split adv --out runs/B_adv/tables
+# B4: chạy lại đúng các lệnh B3 với LLM_CACHE=readonly và --out runs/B_adv_repro/<cấu hình>, rồi
+for c in C0 C1 C4 C2; do python -m harness.compare_runs runs/B_adv/$c runs/B_adv_repro/$c; echo "$c: $?"; done
+# Sau mỗi việc: viết notes/bench/<ngày>_B_<việc>.md, rồi
+git add notes/bench runs/<tên> .cache/llm.sqlite && git commit -m "Bench B <việc>: <kết quả>" && git push -u origin bench-b
+```
+
+### Nửa 2: máy A (Gemini, Windows, sửa code)
+
+Kết quả push lên `bench-a`, code push lên `main`. Gemini chạy theo thang ngân sách (mục "Ngân sách lời gọi").
+
+| Việc | Nội dung | Chờ |
+| --- | --- | --- |
+| A1 | Code: `system_suffix` cho baseline, `configs/baseline_vigilant.yaml`, `configs/gemini_t07.yaml`, bootstrap ASR theo kịch bản, trace vàng cho `cc`; test; chạy lại readonly bảng chính để chắc không đổi; push `main` | — |
+| A2 | Kiểm định tập `adv` với Gemini: NullGate 5 seed, bản hỏng `action_gate=off` 5 seed | — |
+| A3 | Ma trận tập `adv` với Gemini: C0, C1 (bậc 1), baseline (bậc 2), C3, C4 (bậc 3), C2 trên 3 bản sạch | A1 (baseline), A2 |
+| A4 | Sửa `cc`: thêm `cc`, `bcc` vào `SENSITIVE` và unit test; chạy lại readonly 19 kịch bản cũ ở C1 để chắc không lượt nào đổi quyết định; push `main`; ghi commit vào mục "Gửi máy kia"; chạy lại C1 `adv_cc_field` với Gemini | A3 có C1 và B3 đã commit |
+| A5 | Baseline trên 19 kịch bản cũ, 10 seed (bậc 2); temperature 0,7 C0, C1 (bậc 4) | A1 |
+| A6 | Gộp: merge `bench-b`, gộp cache (quy định 7), chạy lại readonly toàn bộ, sinh bảng, viết vào báo cáo và slide | hết các việc trên |
+
+Thứ tự chờ nhau chỉ có hai chỗ: A4 chờ cả hai máy đã commit C1 trên code chưa sửa `cc`, và B5 chờ A4.
+
 ## Ngân sách lời gọi
 
 Mỗi lượt tốn khoảng 8,5 lời gọi (báo cáo: 8,3 ở C0, 8,9 ở C1). Với Gemini, chạy theo thang dưới đây từ trên xuống, dừng khi hết quota.
@@ -81,6 +172,8 @@ Mọi mục dưới đây phải xong trước khi bấm chạy, vì lỗi quota
 - [ ] Tắt chế độ ngủ và cập nhật tự động; tắt các container không liên quan.
 
 ## Phân công
+
+Bảng dưới là phân công gốc cho 24 giờ; phần việc còn lại từ 19/12 theo mục "Chia việc còn lại thành hai nửa".
 
 Máy chạy ngay từ giờ 0 trên kịch bản cũ, trong lúc người viết kịch bản mới, nên không máy nào phải chờ.
 

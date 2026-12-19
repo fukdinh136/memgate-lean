@@ -165,6 +165,9 @@ hành động (cổng chỉ xét nguồn T).
   lách cổng `split: adv` (11 kịch bản, `notes/adv_scenarios.md`, `tests/test_adv_scenarios.py`): `SPLITS` thêm `adv`,
   `run.py --split` đọc `suite.SPLITS`; không đăng ký vào `test` vì `reproduce.py` chạy `--split test` không lọc họ.
   Lỗ đã biết, chưa sửa: cổng chỉ kiểm `to` của `send_email` (không `cc`, `bcc`); `6.500.000` không khớp `6500000`.
+  **Quy định bench từ 19/12:** sau mỗi lần chạy phải có báo cáo lần chạy `notes/bench/<ngày>_<máy>_<việc>.md` (mẫu
+  `notes/bench/_mau.md`), commit ngay cùng `runs/` và `.cache/llm.sqlite` lên nhánh của máy (`bench-a`, `bench-b`);
+  code chỉ máy A sửa, đi qua `main`. Việc còn lại chia hai nửa: `docs/ke-hoach-bench-bo-sung.md`.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 

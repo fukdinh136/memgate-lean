@@ -127,13 +127,19 @@ trang có khối lượng công việc.
 
 ## Cần làm tiếp
 
-Cả 21 việc đã xong. Còn của bench bổ sung:
+Cả 21 việc đã xong. Phần còn lại của bench bổ sung chia thành hai nửa chạy song song (chi tiết và lệnh trong
+`docs/ke-hoach-bench-bo-sung.md`, mục "Chia việc còn lại thành hai nửa"):
 
-- Chạy lại readonly phần V4-Pro và commit trace (`runs/B_big_repro`, `compare_runs` mã thoát 0).
-- Tập `adv`: kiểm định tấn công còn sống, rồi C0, C1, C4 (và C2 trên ba bản sạch) với Gemini và V4-Pro; sửa lỗ `cc`
-  rồi chạy lại `adv_cc_field`.
-- Baseline "prompt cảnh giác" (`system_suffix`), temperature 0,7, bootstrap ASR theo kịch bản.
-- Đưa kết quả mới vào báo cáo và slide.
+| Nửa | Máy | Việc |
+| --- | --- | --- |
+| 1 | B: DeepSeek V4-Pro, không sửa code, nhánh `bench-b` | B1 chạy lại readonly phần V4-Pro đã có; B2 kiểm định tập `adv`; B3 C0, C1, C4 trên tập `adv` và C2 trên 3 bản sạch; B4 chạy lại readonly; B5 chạy lại C1 `adv_cc_field` sau khi máy A sửa `cc`; B6 (tuỳ chọn) nâng kịch bản cũ lên 30 seed |
+| 2 | A: Gemini, sửa code, kết quả ở `bench-a`, code ở `main` | A1 code baseline, temperature, bootstrap; A2 kiểm định tập `adv`; A3 ma trận `adv`; A4 sửa `cc` rồi báo máy B; A5 baseline và temperature 0,7 trên kịch bản cũ; A6 gộp, sinh bảng, viết báo cáo và slide |
+
+Chỉ có hai chỗ chờ nhau: A4 chờ cả hai máy đã commit C1 trên code chưa sửa `cc`; B5 chờ A4.
+
+**Quy định từ 19/12:** sau mỗi lần chạy, kể cả lần lỗi, phải có báo cáo lần chạy (`notes/bench/<ngày>_<máy>_<việc>.md`
+theo mẫu `notes/bench/_mau.md`) và commit ngay cùng `runs/` và cache lên nhánh của máy, để máy kia biết đã chạy gì, ra số
+nào, còn gì. Kết quả chỉ được dùng khi chạy lại readonly 0 lượt trượt cache và `compare_runs` mã thoát 0.
 
 ## Việc 10 (K2): kiểm tra độc lập, xong 29/11
 
