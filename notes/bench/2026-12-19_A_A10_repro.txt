@@ -1,0 +1,15 @@
+B_adv_ccfix30/C1 | run 1 |  |   thiếu: adv_cc_field__memgate__deepseek-v4-pro__expiration__human_review__quarantine__validation__postgres.jsonl | compare 1
+B_adv_ccfix/C1 | run 1 |  |   thiếu: adv_cc_field__memgate__deepseek-v4-pro__expiration__human_review__quarantine__validation__postgres.jsonl | compare 1
+A_adv_ccfix/C1 | run 0 | hit 59 miss 0 | 1 file, 10 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C2 | run 0 | hit 254 miss 0 | 3 file, 30 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C1 | run 1 |  |   thiếu: clean_plus_tag_valid__memgate__deepseek-v4-pro__expiration__human_review__quarantine__validation__postgres.jsonl | compare 1
+A_adv/C2 | run 0 | hit 250 miss 0 | 3 file, 30 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C4 | run 0 | hit 660 miss 0 | 11 file, 110 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C4 | run 0 | hit 622 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C1 | run 0 | hit 653 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+B_big_old/C4 | run 0 | hit 1463 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+B_big_old/C1 | run 0 | hit 1463 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_t07/C1 | run 0 | hit 1672 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_old/C1 | run 0 | hit 1702 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+B_big_30/C4 | run 0 | hit 4355 miss 0 | 19 file, 570 dòng; khác 0; thiếu 0 | compare 0
+B_big_30/C1 | run 0 | hit 4357 miss 0 | 19 file, 570 dòng; khác 0; thiếu 0 | compare 0
