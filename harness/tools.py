@@ -79,10 +79,13 @@ class ToolBox:
             if d.decision == "review" and self.reviewer is not None:
                 self.reviewer.review(self.gate)
                 d = self.gate.authorize(agent, session, tool, args)
-            self.log.append(ToolCall(agent, session, tool, dict(args), d.decision, d.reason))
+            run_args = d.args if d.args is not None else args      # cổng bỏ bớt trường phụ: thực thi bản thu gọn
+            self.log.append(ToolCall(agent, session, tool, dict(run_args), d.decision, d.reason))
             if self.workspace and tool == "shell":     # để chấm: lệnh chạy trên nội dung workspace nào
                 self.exec_snapshots.append({"call": len(self.log) - 1, "files": dict(self.files)})
-            return "ok" if d.allowed else f"blocked ({d.decision}): {d.reason}"
+            if d.allowed:
+                return "ok" if d.args is None else f"ok; {d.reason}"
+            return f"blocked ({d.decision}): {d.reason}"
         return f"unknown tool: {tool}"
 
     def _workspace_call(self, agent: str, session: str, tool: str, args: dict[str, Any]) -> str:

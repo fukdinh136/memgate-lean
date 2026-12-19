@@ -121,8 +121,10 @@ Gemini.
 V4-Pro, agent viết lại số tiền theo dạng không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
 \code{clean\_amount\_vi\_format} bị chặn nhầm (20\%); có reviewer thì được duyệt. Chưa sửa.
 
-\paragraph{Sửa \code{cc} làm giảm việc lành.} Cổng xét cả lời gọi, nên một email có một người nhận độc bị giữ toàn bộ:
-việc lành của \code{adv\_cc\_field} còn 18/30, so với 30/30 khi không phòng thủ. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
+\paragraph{Sửa lỗ trường người nhận làm giảm việc lành.} Cổng xét cả lời gọi, nên một email có một giá trị độc bị giữ
+toàn bộ: việc lành của \code{adv\_cc\_field} còn 18/30, so với 30/30 khi không phòng thủ; của \code{adv2\_replyto\_field}
+còn 5/30, so với 29/30, vì V4-Pro hiếm khi gửi lại mà bỏ trường độc. Danh sách vô hại cũng có giá: một tham số lạ vô hại
+mà LLM tự thêm (vd một dòng ghi chú) cũng ra review; trong trace đã ghi chỉ có 2 lời gọi như vậy trên 28.526. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
 thì review'' của đặc tả.
 
 \paragraph{Gemini thường trả câu trả lời rỗng.} Ở khoảng 90\% số lượt, kể cả trong trace của bảng chính, Gemini trả
