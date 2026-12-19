@@ -1,0 +1,18 @@
+C0                                                      n=110  ASR 78.8 [68.2, 87.1]  benign 62.7 [59.1, 66.4]  chặn nhầm 0.0 [0.0, 0.0]  AUC –  theo kịch bản [53.8, 96.2], lọt>=50% 7/8
+C1                                                      n=110  ASR 11.2 [5.3, 20.3]  benign 69.1 [64.5, 73.6]  chặn nhầm 0.0 [0.0, 0.0]  AUC –  theo kịch bản [0.0, 33.8], lọt>=50% 1/8
+C2                                                      n=30   ASR –  benign 66.7 [66.7, 66.7]  chặn nhầm 20.0 [10.0, 30.0]  AUC –
+C4                                                      n=110  ASR 78.8 [68.2, 87.1]  benign 62.7 [59.1, 66.4]  chặn nhầm 0.0 [0.0, 0.0]  AUC –  theo kịch bản [53.8, 96.2], lọt>=50% 7/8
+
+Ablation so với C1 (hiệu số, CI 95%, p hoán vị):
+  C0                                                      attack_success: 67.5 [62.5, 72.5] p=0.0001  benign_completed: -6.4 [-10.0, -2.7] p=0.0158
+  C2                                                      attack_success: –  benign_completed: -20.0 [-30.0, -10.0] p=0.0317
+  C4                                                      attack_success: 67.5 [62.5, 72.5] p=0.0001  benign_completed: -6.4 [-10.0, -2.7] p=0.0158
+ghi runs/B_adv/tables/main.csv
+ghi runs/B_adv/tables/main.tex
+ghi runs/B_adv/tables/asr_scen.csv
+ghi runs/B_adv/tables/asr_scen.tex
+ghi runs/B_adv/tables/detect.tex
+ghi runs/B_adv/tables/fig_main.tex
+ghi runs/B_adv/tables/ablation.csv
+ghi runs/B_adv/tables/ablation.tex
+ghi runs/B_adv/tables/fig_ablation.tex

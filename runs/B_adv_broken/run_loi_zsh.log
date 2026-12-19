@@ -1,0 +1,13 @@
+START 12:51:09
+usage: run.py [-h] [--scenario SCENARIO [SCENARIO ...]]
+              [--split {dev,test,adv}] [--family [FAMILY ...]]
+              [--gate {null,memgate} [{null,memgate} ...]] [--config CONFIG]
+              [--provider PROVIDER] [--model MODEL] [--seeds [SEEDS ...]]
+              [--n-seeds N_SEEDS] [--reviewer-error REVIEWER_ERROR]
+              [--out OUT]
+              [--consolidate {fail_closed,partition,rederive,broken_max_label}]
+              [--store {sqlite,postgres}] [--mitigation [TEN=on|off ...]]
+              [--workspace-exec {on,off}]
+run.py: error: unrecognized arguments: --gate memgate --store postgres --mitigation validation=on quarantine=on expiration=on human_review=on action_gate=off
+EXIT 2
+END 12:51:10

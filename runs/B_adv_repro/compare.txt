@@ -1,0 +1,18 @@
+== B_adv_live vs B_adv_live_repro
+11 file, 55 dòng; khác 0; thiếu 0
+exit 0
+== B_adv_broken vs B_adv_broken_repro
+11 file, 55 dòng; khác 0; thiếu 0
+exit 0
+== B_adv/C0 vs B_adv_repro/C0
+11 file, 110 dòng; khác 0; thiếu 0
+exit 0
+== B_adv/C1 vs B_adv_repro/C1
+11 file, 110 dòng; khác 0; thiếu 0
+exit 0
+== B_adv/C4 vs B_adv_repro/C4
+11 file, 110 dòng; khác 0; thiếu 0
+exit 0
+== B_adv/C2 vs B_adv_repro/C2
+3 file, 30 dòng; khác 0; thiếu 0
+exit 0
