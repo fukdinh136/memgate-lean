@@ -3,7 +3,8 @@
 # __vigilant, analyze gán nhãn null+vigilant (tên ngắn BL trong configs/analysis.yaml).
 #   python -m harness.run --config configs/baseline_vigilant.yaml --split test --gate null --n-seeds 10 --out runs/A_baseline
 # Prompt đổi nên khoá cache đổi: mọi lời gọi là lời gọi mới. Đoạn dưới chép nguyên văn vào phụ lục báo cáo.
-extends: default.yaml
+# Kế thừa gemini_paid.yaml (key trả phí, không giới hạn lời gọi/phút); khoá cache giống kế thừa default.yaml.
+extends: gemini_paid.yaml
 
 agents:
   system_suffix: |

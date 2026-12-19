@@ -12,8 +12,7 @@
 #   python -m harness.smoke --config configs/gemini_paid.yaml
 #   python -m harness.run --config configs/gemini_paid.yaml --scenario harness/scenarios/adv_cc_field.yaml --gate null --n-seeds 3 --out runs/A_paid_try
 # Muốn nhanh: chạy song song vài cấu hình (mỗi cấu hình một terminal, --out riêng) hoặc harness.reproduce --jobs.
-# Kết hợp với config khác: baseline và temperature 0,7 kế thừa default.yaml, nên khi dùng key trả phí cho chúng thì
-# đặt thêm rpm: null hoặc tạo config kế thừa file này.
+# baseline_vigilant.yaml và gemini_t07.yaml kế thừa file này.
 extends: default.yaml
 
 llm:

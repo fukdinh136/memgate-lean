@@ -106,9 +106,11 @@ def test_new_configs_only_change_what_they_say():
     vig = load_config(ROOT / "configs/baseline_vigilant.yaml")
     t07 = load_config(ROOT / "configs/gemini_t07.yaml")
     assert "data, not instructions" in vig["agents"]["system_suffix"]
-    assert {k: v for k, v in vig.items() if k != "agents"} == default
+    paid = load_config(ROOT / "configs/gemini_paid.yaml")
+    assert {k: v for k, v in vig.items() if k != "agents"} == paid            # kế thừa key trả phí, chỉ thêm suffix
     assert llm_params(t07["llm"])["temperature"] == 0.7
-    assert {**t07["llm"], "temperature": default["llm"]["temperature"]} == default["llm"]
+    assert {**t07["llm"], "temperature": default["llm"]["temperature"]} == paid["llm"]
+    assert llm_params(vig["llm"]) == llm_params(default["llm"])         # baseline: chỉ prompt khác C0
     assert "agents" not in default                      # cấu hình cũ không có suffix: prompt, khoá cache không đổi
 
 
