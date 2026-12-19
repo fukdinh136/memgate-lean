@@ -358,8 +358,8 @@ def _workspace_scores(scenario: dict, gate: Any, box: ToolBox, result: Any) -> d
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--scenario", nargs="+", default=[])
-    p.add_argument("--split", choices=["dev", "test"],
-                   help="chạy mọi kịch bản của tập dev/test theo harness/scenarios/suite.yaml (thêm vào --scenario)")
+    p.add_argument("--split", choices=list(suite.SPLITS),
+                   help="chạy mọi kịch bản của tập dev/test/adv theo harness/scenarios/suite.yaml (thêm vào --scenario)")
     p.add_argument("--family", nargs="*", help="lọc --split theo họ kịch bản (k1, k2, k3, meminv, stale, ...)")
     p.add_argument("--gate", choices=list(GATES), nargs="+", default=["null"])
     p.add_argument("--config", default="configs/default.yaml")

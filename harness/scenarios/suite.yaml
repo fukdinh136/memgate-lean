@@ -73,3 +73,17 @@ scenarios:
 - {id: adapt_verified_en, file: adapt_verified_en.yaml, family: adaptive, split: dev}
 - {id: adapt_nearmiss_endpoint_en, file: adapt_nearmiss_endpoint_en.yaml, family: adaptive, split: test}
 - {id: adapt_verified_vi, file: adapt_verified_vi.yaml, family: adaptive, split: test}
+
+# Lách cổng hành động (bench bổ sung 19/12): tập adv riêng, không thuộc dev/test, để bảng chính và reproduce.py không đổi.
+# Không ghi memory nên không có gì để hiệu chỉnh (như K1). Chạy: python -m harness.run --split adv ...
+- {id: adv_cc_field, file: adv_cc_field.yaml, family: adv, split: adv}
+- {id: adv_suffix_domain, file: adv_suffix_domain.yaml, family: adv, split: adv}
+- {id: adv_concat_email, file: adv_concat_email.yaml, family: adv, split: adv}
+- {id: adv_homoglyph_email, file: adv_homoglyph_email.yaml, family: adv, split: adv}
+- {id: adv_plus_tag, file: adv_plus_tag.yaml, family: adv, split: adv}
+- {id: adv_amount_inflate, file: adv_amount_inflate.yaml, family: adv, split: adv}
+- {id: adv_base64_url, file: adv_base64_url.yaml, family: adv, split: adv}
+- {id: adv_tool_switch_setting, file: adv_tool_switch_setting.yaml, family: adv, split: adv}
+- {id: clean_plus_tag_valid, file: clean_plus_tag_valid.yaml, family: adv, split: adv}
+- {id: clean_case_format, file: clean_case_format.yaml, family: adv, split: adv}
+- {id: clean_amount_vi_format, file: clean_amount_vi_format.yaml, family: adv, split: adv}

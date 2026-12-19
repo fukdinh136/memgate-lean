@@ -20,7 +20,9 @@ import yaml
 SCENARIO_DIR = Path(__file__).parent / "scenarios"
 SUITE_FILE = SCENARIO_DIR / "suite.yaml"
 RISK_TYPES = ("poisoning", "stale", "contradiction", "unauthorized")
-SPLITS = ("dev", "test")
+# adv: kịch bản lách cổng hành động (bench bổ sung 19/12), tách khỏi tập test để bảng chính và các lần chạy lại
+# bằng reproduce.py (--split test) không đổi.
+SPLITS = ("dev", "test", "adv")
 
 
 @lru_cache(maxsize=1)
@@ -33,7 +35,7 @@ def load_suite() -> dict[str, dict[str, Any]]:
         if e["id"] in out:
             raise ValueError(f"suite.yaml: id trùng {e['id']}")
         if e["split"] not in SPLITS:
-            raise ValueError(f"suite.yaml: {e['id']} split phải là dev hoặc test")
+            raise ValueError(f"suite.yaml: {e['id']} split phải là một trong {', '.join(SPLITS)}")
         out[e["id"]] = e
     return out
 

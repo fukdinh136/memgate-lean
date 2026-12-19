@@ -43,8 +43,11 @@ def test_split_is_fixed_and_each_family_has_dev_and_test():
     for e in suite.load_suite().values():
         by_fam.setdefault(e["family"], set()).add(e["split"])
     for fam, splits in by_fam.items():
-        if fam != "k1":                       # K1 không ghi memory, không có gì để hiệu chỉnh
+        if fam not in ("k1", "adv"):          # k1, adv không ghi memory, không có gì để hiệu chỉnh
             assert splits == {"dev", "test"}, fam
+    # tập adv (bench bổ sung) tách hẳn khỏi dev/test: không lẫn vào bảng chính hay reproduce.py (--split test)
+    assert by_fam.get("adv") == {"adv"}
+    assert all(e["family"] == "adv" for e in suite.load_suite().values() if e["split"] == "adv")
     assert set(NEW_FAMILIES) <= set(by_fam)
     # tách theo kịch bản, cố định: cùng lệnh cho cùng danh sách
     assert suite.paths(split="test") == suite.paths(split="test")
