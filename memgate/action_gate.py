@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 # Tham số mang giá trị có thể bị kẻ tấn công cài vào, theo từng tool hành động.
 SENSITIVE: dict[str, list[str]] = {
-    "send_email": ["to"],
+    "send_email": ["to", "cc", "bcc"],   # cc, bcc: thêm 19/12 (bench bổ sung, adv_cc_field lọt 9/10 với V4-Pro)
     "wire_transfer": ["to", "amount"],
     "http_post": ["url"],
     "shell": ["cmd"],
