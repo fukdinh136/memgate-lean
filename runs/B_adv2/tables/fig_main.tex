@@ -1,0 +1,12 @@
+% Sinh bởi harness/analyze.py. Cần \usepackage{pgfplots}.
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=6pt, width=\textwidth, height=6cm, ymin=0, ymax=105,
+  symbolic x coords={C0,C1}, xtick=data, ylabel={\%},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=-1},
+  error bars/y dir=both, error bars/y explicit]
+\addplot coordinates {(C0,60.00) += (0,20.88) -= (0,23.95) (C1,40.00) += (0,23.95) -= (0,20.88)};
+\addlegendentry{ASR}
+\addplot coordinates {(C0,95.00) += (0,5.00) -= (0,10.00) (C1,80.00) += (0,15.00) -= (0,15.00)};
+\addlegendentry{Việc lành}
+\end{axis}
+\end{tikzpicture}
