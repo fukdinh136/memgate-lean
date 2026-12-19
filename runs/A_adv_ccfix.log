@@ -1,0 +1,5 @@
+2026-12-19T14:48:19+07:00
+adv_cc_field             gate=memgate  n=10 ASR=0/10 benign=9/10 -> runs\A_adv_ccfix\C1\adv_cc_field__memgate__gemini-3.5-flash-lite__expiration__human_review__quarantine__validation__postgres.jsonl
+LLM: {'hits': 44, 'misses': 15, 'input_tokens': 6988, 'output_tokens': 934, 'retries': 0}
+exit 0
+2026-12-19T14:48:58+07:00
