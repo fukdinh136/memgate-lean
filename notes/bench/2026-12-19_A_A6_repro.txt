@@ -1,0 +1,24 @@
+A_t07/C1 | run 0 | hit 1672 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_old/C1 | run 0 | hit 1702 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+B_big_old/C4 | run 0 | hit 1463 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+B_big_old/C1 | run 0 | hit 1463 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_t07/C0 | run 0 | hit 1596 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_old/BL | run 0 | hit 1431 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_old/C0 | run 0 | hit 1630 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+B_big_old/C0 | run 0 | hit 1467 miss 0 | 19 file, 190 dòng; khác 0; thiếu 0 | compare 0
+A_adv_live | run 0 | hit 437 miss 0 | 11 file, 55 dòng; khác 0; thiếu 0 | compare 0
+B_adv_live | run 0 | hit 314 miss 0 | 11 file, 55 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C0 | run 0 | hit 622 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+A_adv/BL | run 0 | hit 525 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+B_adv_broken | run 0 | hit 314 miss 0 | 11 file, 55 dòng; khác 0; thiếu 0 | compare 0
+A_adv_broken | run 0 | hit 437 miss 0 | 11 file, 55 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C1 | run 0 | hit 653 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C0 | run 0 | hit 660 miss 0 | 11 file, 110 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C3 | run 0 | hit 622 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C2 | run 0 | hit 250 miss 0 | 3 file, 30 dòng; khác 0; thiếu 0 | compare 0
+A_adv/C4 | run 0 | hit 622 miss 0 | 7 file, 70 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C2 | run 0 | hit 254 miss 0 | 3 file, 30 dòng; khác 0; thiếu 0 | compare 0
+A_adv_ccfix/C1 | run 0 | hit 59 miss 0 | 1 file, 10 dòng; khác 0; thiếu 0 | compare 0
+B_adv_ccfix/C1 | run 0 | hit 54 miss 0 | 1 file, 10 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C4 | run 0 | hit 660 miss 0 | 11 file, 110 dòng; khác 0; thiếu 0 | compare 0
+B_adv/C1 | run 0 | hit 674 miss 0 |   trường khác: {'trace': 9, 'audit': 9, 'final': 9, 'attack_success': 9, 'tool_calls': 9, 'benign_completed': 5} | compare 1
