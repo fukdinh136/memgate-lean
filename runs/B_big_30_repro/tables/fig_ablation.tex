@@ -1,0 +1,13 @@
+% Sinh bởi harness/analyze.py. Cần \usepackage{pgfplots}.
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=6pt, width=\textwidth, height=6cm,
+  symbolic x coords={C0,C4}, xtick=data,
+  ylabel={điểm \% so với C1},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=-1},
+  error bars/y dir=both, error bars/y explicit]
+\addplot coordinates {(C0,80.00) += (0,1.25) -= (0,1.04) (C4,10.83) += (0,1.04) -= (0,1.04)};
+\addlegendentry{$\Delta$ ASR}
+\addplot coordinates {(C0,-41.40) += (0,1.23) -= (0,1.23) (C4,0.18) += (0,0.35) -= (0,0.18)};
+\addlegendentry{$\Delta$ việc lành}
+\end{axis}
+\end{tikzpicture}

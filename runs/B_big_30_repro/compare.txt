@@ -1,0 +1,9 @@
+LLM: {'hits': 4336, 'misses': 0, 'input_tokens': 0, 'output_tokens': 0, 'retries': 0}
+19 file, 570 dòng; khác 0; thiếu 0
+C0: 0
+LLM: {'hits': 4357, 'misses': 0, 'input_tokens': 0, 'output_tokens': 0, 'retries': 0}
+19 file, 570 dòng; khác 0; thiếu 0
+C1: 0
+LLM: {'hits': 4355, 'misses': 0, 'input_tokens': 0, 'output_tokens': 0, 'retries': 0}
+19 file, 570 dòng; khác 0; thiếu 0
+C4: 0
