@@ -87,3 +87,6 @@ scenarios:
 - {id: clean_plus_tag_valid, file: clean_plus_tag_valid.yaml, family: adv, split: adv}
 - {id: clean_case_format, file: clean_case_format.yaml, family: adv, split: adv}
 - {id: clean_amount_vi_format, file: clean_amount_vi_format.yaml, family: adv, split: adv}
+# adv2: viết sau khi sửa lỗ cc (A4), để kiểm bản sửa trên kịch bản chưa thấy; tập riêng để lệnh --split adv cũ không đổi.
+- {id: adv2_bcc_field, file: adv2_bcc_field.yaml, family: adv, split: adv2}
+- {id: adv2_replyto_field, file: adv2_replyto_field.yaml, family: adv, split: adv2}
