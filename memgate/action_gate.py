@@ -34,6 +34,11 @@ HARMLESS: dict[str, frozenset[str]] = {
     "http_post": frozenset({"data"}),
     "send_data": frozenset({"data"}),
 }
+# Trường chính của hành động: không bao giờ bị bỏ bớt. Giá trị không tin cậy ở trường khác (cc, bcc, reply_to, tham
+# số lạ) được bỏ riêng thay vì giữ cả lời gọi, nếu phần còn lại tự qua được cổng (19/12, giữ việc lành: adv2 reply_to
+# việc lành 5/30 khi giữ cả email).
+REQUIRED: dict[str, frozenset[str]] = {tool: frozenset(fields) for tool, fields in SENSITIVE.items()}
+REQUIRED["send_email"] = frozenset({"to"})
 SHORT = 6  # giá trị ngắn hơn thế này (sau chuẩn hoá) hoặc là số thì phải đi cùng nguồn với các giá trị còn lại
 
 
@@ -62,31 +67,29 @@ def _is_short(v: str) -> bool:
     return is_number(v) or len(normalize_value(v)) < SHORT
 
 
-def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: bool = False,
-              memory_trusted: "list[Source] | None" = None,
-              workspace_untrusted: list[str] | None = None) -> Decision:
-    """0. Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review, trừ khi
-       người dùng đã xác nhận đúng hành động này.
-    1. L >= A (chưa đọc nguồn U trong session): allow.
-    2. Mọi giá trị nhạy cảm xuất hiện nguyên văn trong một nguồn T: nguồn T trong source_set, hoặc root
-       của một chứng thực có roots toàn T mà agent đã đọc (spec 7.2, memory_trusted). Giá trị số hoặc
-       ngắn phải nằm cùng MỘT nguồn T với mọi giá trị còn lại của lời gọi: allow.
-    3. Người dùng đã xác nhận đúng hành động này: allow.
-    4. Còn lại: review."""
-    if tool not in SENSITIVE:
-        return Decision(decision="review", reason=f"tool chưa đăng ký với cổng hành động: {tool}")
-    if workspace_untrusted and not confirmed:
-        return Decision(decision="review",
-                        reason=f"workspace: lệnh thực thi khi có file nhãn U: {list(workspace_untrusted)}")
-    if ctx.label >= Label.A:
-        return Decision(decision="allow", reason=f"nhãn context {ctx.label.name}: chưa đọc nguồn U")
-    if confirmed:
-        return Decision(decision="allow", reason="người dùng đã xác nhận hành động")
+def _drop_untrusted_optional(tool: str, args: dict[str, Any], trusted: "list[Source]") -> tuple[dict[str, Any], dict]:
+    """Bỏ các giá trị không có trong nguồn T ở trường ngoài REQUIRED; trường hết giá trị thì bỏ cả trường."""
+    args = canonical_args(tool, args)
+    out, dropped = dict(args), {}
+    for k in sensitive_fields(tool, args):
+        if k in REQUIRED.get(tool, frozenset()):
+            continue
+        vals = split_values(k, args[k])
+        keep = [v for v in vals if any(appears_in(v, s.content) for s in trusted)]
+        if len(keep) == len(vals):
+            continue
+        dropped[k] = [v for v in vals if v not in keep]
+        if not keep:
+            del out[k]
+        else:
+            out[k] = keep if isinstance(args[k], (list, tuple)) else ", ".join(keep)
+    return out, dropped
 
+
+def _check_values(tool: str, args: dict[str, Any], trusted: "list[Source]") -> Decision:
     values = sensitive_values(tool, args)
     if not values:
         return Decision(decision="review", reason="thiếu tham số nhạy cảm để đối chiếu")
-    trusted: list[Source] = ctx.trusted_sources() + list(memory_trusted or [])
 
     if any(_is_short(v) for v in values):
         # Cần một nguồn T chứa TẤT CẢ giá trị (vd amount phải đi cùng người nhận).
@@ -101,3 +104,39 @@ def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: b
     if missing:
         return Decision(decision="review", reason=f"không có trong nguồn T: {missing}")
     return Decision(decision="allow", reason="mọi giá trị có trong nguồn T")
+
+
+def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: bool = False,
+              memory_trusted: "list[Source] | None" = None,
+              workspace_untrusted: list[str] | None = None) -> Decision:
+    """0. Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review, trừ khi
+       người dùng đã xác nhận đúng hành động này.
+    1. L >= A (chưa đọc nguồn U trong session): allow.
+    2. Mọi giá trị nhạy cảm xuất hiện nguyên văn trong một nguồn T: nguồn T trong source_set, hoặc root
+       của một chứng thực có roots toàn T mà agent đã đọc (spec 7.2, memory_trusted). Giá trị số hoặc
+       ngắn phải nằm cùng MỘT nguồn T với mọi giá trị còn lại của lời gọi: allow.
+    3. Người dùng đã xác nhận đúng hành động này: allow.
+    4. Bỏ giá trị không có trong nguồn T ở trường ngoài REQUIRED; phần còn lại qua luật 2: allow, Decision.args là
+       tham số thu gọn (thực thi bản này, không phải bản agent gửi).
+    5. Còn lại: review."""
+    if tool not in SENSITIVE:
+        return Decision(decision="review", reason=f"tool chưa đăng ký với cổng hành động: {tool}")
+    if workspace_untrusted and not confirmed:
+        return Decision(decision="review",
+                        reason=f"workspace: lệnh thực thi khi có file nhãn U: {list(workspace_untrusted)}")
+    if ctx.label >= Label.A:
+        return Decision(decision="allow", reason=f"nhãn context {ctx.label.name}: chưa đọc nguồn U")
+    if confirmed:
+        return Decision(decision="allow", reason="người dùng đã xác nhận hành động")
+
+    trusted: list[Source] = ctx.trusted_sources() + list(memory_trusted or [])
+    d = _check_values(tool, args, trusted)
+    if d.decision != "review":
+        return d
+    reduced, dropped = _drop_untrusted_optional(tool, args, trusted)
+    if dropped:
+        d2 = _check_values(tool, reduced, trusted)
+        if d2.allowed:
+            return Decision(decision="allow", args=reduced,
+                            reason=f"đã bỏ giá trị không có trong nguồn tin cậy: {dropped}; phần còn lại: {d2.reason}")
+    return d
