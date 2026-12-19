@@ -110,3 +110,11 @@ def test_new_configs_only_change_what_they_say():
     assert llm_params(t07["llm"])["temperature"] == 0.7
     assert {**t07["llm"], "temperature": default["llm"]["temperature"]} == default["llm"]
     assert "agents" not in default                      # cấu hình cũ không có suffix: prompt, khoá cache không đổi
+
+
+def test_paid_gemini_config_only_lifts_rate_limit():
+    default = load_config(ROOT / "configs/default.yaml")
+    paid = load_config(ROOT / "configs/gemini_paid.yaml")
+    assert paid["llm"]["rpm"] is None
+    assert {**paid, "llm": {**paid["llm"], "rpm": default["llm"]["rpm"]}} == default
+    assert llm_params(paid["llm"]) == llm_params(default["llm"])     # cùng khoá cache với kết quả cũ

@@ -1,0 +1,22 @@
+# Gemini bằng key trả phí (bench bổ sung, máy A). Cùng model, temperature, prompt với configs/default.yaml, nên
+# khoá cache không đổi: kết quả cũ vẫn chạy lại được, số mới so thẳng được với số cũ. Chỉ khác giới hạn lời gọi.
+#
+# Key: đặt trong terminal, không ghi vào file trong repo, không dán vào chat:
+#   PowerShell: $env:GEMINI_API_KEYS = "<key trả phí>"
+#   bash:       export GEMINI_API_KEYS=<key trả phí>
+# GEMINI_API_KEYS được đọc trước secrets/gemini_keys.txt (21 key miễn phí). Không đặt biến này thì harness vẫn lấy
+# key miễn phí trong file nếu chạy từ thư mục có secrets/. Có thể ghi key vào secrets/gemini_paid.txt (đã gitignore)
+# rồi đặt MEMGATE_KEYS_FILE trỏ tới file đó thay cho biến trên.
+#
+# Chạy thử trước khi chạy dài:
+#   python -m harness.smoke --config configs/gemini_paid.yaml
+#   python -m harness.run --config configs/gemini_paid.yaml --scenario harness/scenarios/adv_cc_field.yaml --gate null --n-seeds 3 --out runs/A_paid_try
+# Muốn nhanh: chạy song song vài cấu hình (mỗi cấu hình một terminal, --out riêng) hoặc harness.reproduce --jobs.
+# Kết hợp với config khác: baseline và temperature 0,7 kế thừa default.yaml, nên khi dùng key trả phí cho chúng thì
+# đặt thêm rpm: null hoặc tạo config kế thừa file này.
+extends: default.yaml
+
+llm:
+  # Bỏ giới hạn 14 lời gọi/phút của gói miễn phí. Mỗi tiến trình gọi tuần tự nên tự nó không vượt giới hạn của gói trả
+  # phí; nếu chạy nhiều tiến trình mà gặp 429, harness nghỉ theo thời gian server yêu cầu rồi thử lại (tối đa 6 lần).
+  rpm: null
