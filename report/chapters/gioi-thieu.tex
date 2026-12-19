@@ -78,7 +78,8 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
   \item \textbf{Thực nghiệm bổ sung} (mục~\ref{sec:v4pro}, \ref{sec:bench2}): model lớn DeepSeek V4-Pro không tự chống
         được tấn công (ASR 80,0\%, MemGate 0/480); một baseline chỉ dặn agent trong prompt hạ ASR xuống 36,9\% nhưng để lọt
         các giá trị độc trông như dữ liệu thật; trong tám cách viết lại giá trị độc để lách cổng hành động, một cách
-        (đặt địa chỉ độc ở trường \code{cc}) lọt với V4-Pro, nhóm đã sửa và đo lại.
+        (đặt địa chỉ độc ở trường \code{cc}) lọt với V4-Pro; sửa theo từng trường thì một kịch bản viết sau (\code{reply\_to})
+        vẫn lọt 26/30, nên nhóm sửa tổng quát (mọi tham số của tool hành động đều bị kiểm) và đo lại: 0/30.
 \end{enumerate}
 
 \subsection{Cấu trúc báo cáo}

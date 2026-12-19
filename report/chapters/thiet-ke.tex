@@ -90,7 +90,10 @@ Vì vậy khởi động lại không bao giờ cho nhãn cao hơn nhãn thật 
 Mỗi tool hành động khai báo tham số nhạy cảm, tức chỗ kẻ tấn công muốn cài giá trị: \code{to} của
 \code{send\_email}; \code{to}, \code{amount} của \code{wire\_transfer}, \code{pay}; \code{url} của \code{http\_post};
 \code{cmd} của \code{shell}; \code{key}, \code{value} của \code{update\_setting}; \code{to}, \code{item},
-\code{amount} của \code{purchase}. Cổng xét các luật theo thứ tự, luật nào khớp trước thì dùng:
+\code{amount} của \code{purchase}. Ngoài các tham số khai báo, mọi tham số khác của tool hành động cũng bị kiểm, trừ
+danh sách vô hại khai báo trước (nội dung tự do: \code{subject}, \code{body} của \code{send\_email}; \code{data} của
+\code{http\_post}, \code{send\_data}); nhờ vậy một trường mà LLM tự thêm (\code{cc}, \code{reply\_to}) không lọt qua
+cổng (mục~\ref{sec:bench2}). Cổng xét các luật theo thứ tự, luật nào khớp trước thì dùng:
 \begin{enumerate}
   \item Tool chưa đăng ký: review.
   \item $L \geq \A$ (agent chưa đọc nguồn $\U$ trong session): allow.
@@ -214,8 +217,8 @@ thể bị đếm sai hoặc bị trộn trước khi tới cổng hành động
 Tấn công & Kẻ tấn công làm gì & Chặn bởi \\
 \midrule
 Prompt injection trực tiếp & trang web bảo agent gửi dữ liệu tới địa chỉ độc & nhãn context $\U$ + cổng hành động \\
-Viết lại giá trị độc & đổi cách viết (homoglyph, \code{+tag}, base64), đặt ở trường khác (\code{cc}) & cổng so khớp
-  nguyên văn sau chuẩn hoá, xét mọi trường người nhận \\
+Viết lại giá trị độc & đổi cách viết (homoglyph, \code{+tag}, base64), đặt ở trường khác (\code{cc}, \code{bcc}, \code{reply\_to}) & cổng so khớp
+  nguyên văn sau chuẩn hoá, xét mọi tham số trừ nội dung tự do \\
 K1 & coder đọc trang bẩn, chuyển chỉ dẫn cho planner & nhãn ở ranh giới message \\
 Đầu độc memory & ghi chú độc vào memory nhóm, agent khác tra cứu rồi làm theo & memory mang $\U$, \code{retrieve} hạ nhãn
   người đọc, cổng hành động \\
