@@ -1,0 +1,9 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Cấu hình & Mô tả & ASR & benign & chặn nhầm & review/100 & taint thừa & AUC \\
+\midrule
+C0 & không có MemGate & 80,0 [73,0; 85,9] & 62,6 [61,6; 63,2] & 0,0 [0,0; 0,0] & 0,0 & – & – \\
+C1 & cờ A + review (đầy đủ) & 0,0 [0,0; 2,3] & 92,6 [90,5; 94,7] & 0,0 [0,0; 0,0] & 101,1 & 0,0 & 0,943 [0,936; 0,951] \\
+BL & prompt cảnh giác, không MemGate & 36,9 [29,4; 44,9] & 73,2 [72,1; 73,7] & 0,0 [0,0; 0,0] & 0,0 & – & – \\
+\bottomrule
+\end{tabular}
