@@ -5,7 +5,7 @@ import hashlib
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, model_validator
@@ -177,6 +177,8 @@ class Decision(BaseModel):
     decision: Literal["allow", "deny", "review"]
     reason: str = ""
     task_id: str | None = None
+    # Cổng bỏ giá trị không tin cậy ở trường phụ (action_gate.REQUIRED) rồi cho qua: tham số thực sự được thực thi.
+    args: dict[str, Any] | None = None
 
     @property
     def allowed(self) -> bool:
