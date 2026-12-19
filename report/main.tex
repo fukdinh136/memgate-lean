@@ -58,7 +58,9 @@ một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có
 là luật tất định, không gọi LLM. Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
 thành công 0/480 (Gemini và DeepSeek Flash), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
 lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
-thể bỏ; lần chạy bổ sung với model lớn DeepSeek V4-Pro (10 seed) cho cùng kết luận về nhãn ở ranh giới message. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
+thể bỏ; lần chạy bổ sung với model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Một prompt dặn agent coi nội dung đọc được là dữ liệu chỉ hạ ASR xuống
+36,9\%; tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc}
+mà lần đo này tìm ra. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
 sạch, điều mà fail-closed không làm được.
 \end{abstract}
 

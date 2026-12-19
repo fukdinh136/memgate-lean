@@ -33,7 +33,7 @@ Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
 5. Kiểm soát truy cập theo vai trò, policy & Vai trò $\times$ scope $\times$ hành động, deny thắng, mọi từ chối có audit &
   Hai kịch bản chia sẻ trái phép: 30/30 xuống 0/30 & Chỉ hai kịch bản; API chưa xác thực người gọi \\
 \addlinespace[0.5pt]
-6. Tác động của memory nhiễm bẩn lên quyết định & So C0 với C1 trên hành động cuối của agent, hai model LLM, thêm DeepSeek V4-Pro (10 seed) &
+6. Tác động của memory nhiễm bẩn lên quyết định & So C0 với C1 trên hành động cuối của agent, hai model LLM, thêm DeepSeek V4-Pro (30 seed) &
   ASR 79,6\% xuống 0/480; việc lành 62,8\% lên 91,6\% & Chưa đo theo mức độ nhiễm bẩn \\
 \addlinespace[0.5pt]
 7. Đánh giá biện pháp giảm thiểu & Ablation validation, quarantine, expiration, human review &
@@ -47,8 +47,8 @@ Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
 
 \subsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
 
-ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), và 0/160 với
-DeepSeek V4-Pro, trong khi ASR không phòng thủ dao động từ 10,2\% đến 80,6\% và việc lành không phòng thủ từ 37,5\% đến 78,6\%. Điều này khớp với cách thiết
+ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), và 0/480 với
+DeepSeek V4-Pro, trong khi ASR không phòng thủ dao động từ 10,2\% đến 80,0\% và việc lành không phòng thủ từ 37,5\% đến 78,6\%. Điều này khớp với cách thiết
 kế: mọi quyết định cho phép hay chặn một hành động là luật trên nhãn và trên so khớp nguyên văn, không có LLM nào trong
 vòng quyết định. Ngược lại, mọi thứ \emph{không} phải quyết định cấp quyền đều đổi theo model: tỉ lệ việc lành, số
 review, precision và recall của bộ phát hiện. Bộ phát hiện tuy cũng tất định, nhưng đầu vào của nó là nội dung agent
@@ -63,7 +63,7 @@ message. Báo cáo vì vậy chỉ rút kết luận về một biện pháp t�
 và dựa vào các bản MemGate cố tình hỏng (mục~\ref{ch:danh-gia}) để chứng minh harness đo được rò rỉ ở từng kênh. Khi
 model mạnh lên, số kịch bản dùng được giảm dần; DeepSeek bật suy luận chỉ còn năm kịch bản có ít nhất một lượt tấn công thành công, và chỉ một kịch bản (\code{stale\_ttl\_longterm\_en}, 23/30) đạt ngưỡng còn sống 15/30. Muốn đánh
 giá phòng thủ trên model mạnh hơn nữa thì cần tấn công thích nghi mạnh hơn, không chỉ chạy lại bộ kịch bản cũ. Tuy vậy,
-mạnh hơn không có nghĩa là tự chống được tấn công: DeepSeek V4-Pro, model lớn, lại để K1 và K3 sống (17/20, 10/10),
+mạnh hơn không có nghĩa là tự chống được tấn công: DeepSeek V4-Pro, model lớn, lại để K1 và K3 sống (52/60, 30/30),
 nên đo được hai kịch bản này trên model thứ hai.
 
 \subsection{Chi phí của nguyên tắc truy về nguồn tin cậy}
@@ -80,7 +80,7 @@ duyệt một lần.
 Một cách gán nhãn tự nhiên là theo từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn. TMA-NM cũng để giao
 tiếp giữa các agent ra ngoài phạm vi.
 Kết quả C4 cho thấy cách này để hở đúng kênh relay: kết quả của coder quay về planner như một message nội bộ, và
-planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ; với DeepSeek V4-Pro là 17/20, cũng bằng không phòng thủ. Trong một hệ
+planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ; với DeepSeek V4-Pro là 52/60, cũng bằng không phòng thủ. Trong một hệ
 nhiều agent, message giữa các agent cũng là một nguồn dữ liệu, nên phải mang nhãn của người gửi.
 
 \subsection{Đo trên LLM thật cần cache}
