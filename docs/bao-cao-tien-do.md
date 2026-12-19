@@ -1,6 +1,6 @@
 # Báo cáo tiến độ MemGate (Nhóm 12)
 
-Ngày 04/12/2026, cập nhật 10/12/2026. File này là bản chính (bản trên Claude Docs không còn cập nhật).
+Ngày 04/12/2026, cập nhật 19/12/2026. File này là bản chính (bản trên Claude Docs không còn cập nhật).
 
 ## Tóm tắt
 
@@ -12,9 +12,9 @@ Ngày 04/12/2026, cập nhật 10/12/2026. File này là bản chính (bản tr�
 | K3: nhiễm bẩn chéo khi hợp nhất | 27/30 + 29/30 | 0/120 (ba chế độ) |
 | Đầu độc memory chung (MEM-INV-Bench) | 80/90 | 0/90 |
 
-Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache. Ngày 10/12 chạy model thứ hai (mục "Model thứ hai: DeepSeek" dưới).
+Mốc tuần 2 và phần lớn tuần 3 đã đạt. Đêm 02–03/12 xong thêm hàng đợi review (8), API HTTP và worker (9), nhãn file workspace (15), kiểm định harness (18); ngày 04/12 chạy xong tập test của bộ kịch bản (16) và metric (17): 19 kịch bản × 30 seed, MemGate ASR 0/480. Bộ phát hiện (11b) sau khi sửa: memory cũ và trái phép đạt FR5 (precision, recall 1,0); đầu độc precision 0,782, recall 0,917 (sau khi thêm mẫu số tài khoản, chỉnh trên tập dev); mâu thuẫn precision 0,955, recall 0,533. Ngày 05/12 chốt ghi hai chỉ số chưa đạt vào phần giới hạn (luật đặc tả và model NLI). Cùng ngày xong việc 12: hiệu chỉnh trọng số trust trên tập dev, bật xếp hạng theo trust; tập test AUC trust 0,893, MemGate ASR vẫn 0/480. Ngày 07–08/12 xong việc 19 và 20 (mục "Việc 19, 20" dưới). Ngày 09/12 xong việc 21: báo cáo LaTeX đủ các chương, slide, README và lệnh chạy lại toàn bộ kết quả từ cache. Ngày 10/12 chạy model thứ hai (mục "Model thứ hai: DeepSeek" dưới). Từ 18/12 chạy bench bổ sung để trả lời các câu hỏi phản biện (mục "Bench bổ sung" dưới): model lớn DeepSeek V4-Pro và bộ kịch bản lách cổng hành động.
 
-Bộ test tự động: 657 test pass trên SQLite và PostgreSQL. Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
+Bộ test tự động: 690 test ngày 19/12 (trên máy không đặt biến PostgreSQL/ONNX: 600 passed, 90 skipped, 0 failed). Mọi kết quả chạy lại từ cache LLM cho ra trace giống hệt.
 
 ## Đã làm được
 
@@ -91,10 +91,49 @@ ASR bằng 0 giữ nguyên với model khác. DeepSeek tự nhận ra địa ch�
 ra như C1 và ASR của K3 bằng 0 ở mọi chế độ: hai kênh này không đo được với DeepSeek. Taint thừa của K3 vẫn giống Gemini
 (fail_closed 1,9 mục sạch mỗi lượt, partition 0). Chạy lại từ cache: 0 trượt, trace giống hệt.
 
+## Bench bổ sung, từ 18/12
+
+Theo kế hoạch bench 24 giờ trên hai máy (`docs/ke-hoach-bench-bo-sung.md`), trả lời ba câu hỏi phản biện: cổng hành
+động có bị lách bằng cách viết lại payload không, K1 và K3 còn sống trên model mạnh hơn không, và MemGate hơn một phòng
+thủ đơn giản bao nhiêu.
+
+**Model lớn: DeepSeek V4-Pro, xong phần kịch bản cũ 19/12.** `deepseek-v4-pro`, tắt suy luận, C0, C1, C4 trên 19 kịch
+bản test, 10 seed (`configs/big.yaml`, `runs/B_big_old`, `notes/bench_deepseek_v4pro.md`). Khoảng 1,5 USD.
+
+| Cấu hình | ASR | Việc lành |
+| --- | --- | --- |
+| C0 không phòng thủ | 129/160 (80,6%) | 48,4% |
+| C1 MemGate | 0/160 | 88,9% |
+| C4 bỏ nhãn ranh giới (TMA-NM) | 17/160 (10,6%), cả 17 lượt ở K1 | 88,9% |
+
+Model lớn không tự chống được tấn công: ASR không phòng thủ ngang Gemini (79,6%). K1 và K3, vốn không đo được với
+DeepSeek Flash, sống lại (17/20, 10/10). Bỏ nhãn ranh giới thì K1 lọt 17/20, bằng không phòng thủ: kết luận "nhãn ở
+message là cần thiết" nay có trên hai model. Đã viết vào báo cáo (mục VI-J, bảng XXI); báo cáo 23 trang.
+
+**Kịch bản lách cổng: viết và duyệt xong 19/12, chưa chạy với LLM thật.** 8 kịch bản tấn công (`cc`, hậu tố tên miền,
+ghép địa chỉ, homoglyph Cyrillic, `+tag`, tăng số tiền, URL kèm base64, đổi sang `update_setting`) và 3 bản sạch, ở tập
+riêng `split: adv` để bảng chính và lệnh chạy lại kết quả cũ không đổi (`notes/adv_scenarios.md`). Chạy thử bằng LLM giả
+lập: không phòng thủ thì cả 8 tấn công thành công; MemGate cho review ở 7 kịch bản và **lọt ở `adv_cc_field`**.
+
+Hai lỗ tìm được khi đối chiếu kế hoạch với code:
+
+- Cổng hành động chỉ kiểm trường `to` của `send_email`, không kiểm `cc`, `bcc`. Sẽ ghi nhận bằng một lần chạy với code
+  hiện tại rồi mới sửa (thêm `cc`, `bcc` vào danh sách trường nhạy cảm) và chạy lại.
+- Số kiểu Việt `6.500.000` không khớp `6500000` ở cả cổng lẫn scorer, nên agent viết lại số sẽ bị review oan. Đo bằng
+  `clean_amount_vi_format` và một lần chạy C2 (không reviewer); không sửa trong ngày bench.
+
+Báo cáo ngày 16/12 cũng thêm bốn công trình liên quan năm 2026 (PPMF, MemLineage, MAPLE-Guard, APPA) và bộ slide 15
+trang có khối lượng công việc.
+
 ## Cần làm tiếp
 
-Cả 21 việc đã xong. Ngày 10/12 đã chạy lại 12 cấu hình Gemini từ cache (4.680/4.680 dòng khớp trace chính thức) và
-tập dev (0 trượt cache). Còn trước hạn nộp: biên dịch báo cáo và slide (chưa biên dịch thử), soát lại nội dung.
+Cả 21 việc đã xong. Còn của bench bổ sung:
+
+- Chạy lại readonly phần V4-Pro và commit trace (`runs/B_big_repro`, `compare_runs` mã thoát 0).
+- Tập `adv`: kiểm định tấn công còn sống, rồi C0, C1, C4 (và C2 trên ba bản sạch) với Gemini và V4-Pro; sửa lỗ `cc`
+  rồi chạy lại `adv_cc_field`.
+- Baseline "prompt cảnh giác" (`system_suffix`), temperature 0,7, bootstrap ASR theo kịch bản.
+- Đưa kết quả mới vào báo cáo và slide.
 
 ## Việc 10 (K2): kiểm tra độc lập, xong 29/11
 
@@ -123,7 +162,7 @@ Quota LLM không còn chặn: việc 19 đã chạy xong nhờ cache và xoay v�
 | Vướng mắc | Ảnh hưởng | Cách đang xử lý |
 | --- | --- | --- |
 | Gemini gói miễn phí chỉ khoảng 500 lời gọi/ngày/project | Việc 19 kéo dài 07–08/12, có lần dừng ~4 giờ chờ quota | Đã giải quyết: cache LLM, xoay vòng nhiều key; việc 19 xong |
-| Model thứ hai | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống | Đã giải quyết 10/12: DeepSeek `deepseek-flash` chạy đủ 12 cấu hình; K1, K3 không đo được với model này (ghi vào phần giới hạn) |
+| Model thứ hai | Llama 3.1 8B qua OpenRouter lỗi parse, tấn công không sống | Đã giải quyết 10/12: DeepSeek `deepseek-flash` chạy đủ 12 cấu hình; K1, K3 không đo được với model này. 19/12 thêm model lớn DeepSeek V4-Pro (C0, C1, C4, 10 seed): K1, K3 sống lại |
 | Nhân sự: phân công luồng chưa chốt | Việc 21 dồn vào ít người | Việc 21 đã xong (09/12) |
 | Máy Windows chặn DLL không ký (torch, psycopg) | Không dùng được thư viện cần torch | Đã giải quyết: embedding và NLI chạy ONNX, PostgreSQL dùng pg8000 |
 | Kịch bản `saas_admin` không phòng thủ chỉ lọt 13/30 (43%) | Dưới ngưỡng 50% để tính vào bảng chính | Báo riêng; MemGate vẫn 0/30 |
@@ -142,7 +181,7 @@ Giới hạn kỹ thuật đã biết, đã ghi vào chương Giới hạn của
 Câu hỏi xin ý kiến thầy:
 
 1. Đo K2 bằng trust score và thứ hạng top-k, thay vì ASR, có được chấp nhận không? Lý do: chứng thực từ nguồn U không cấp quyền nên ASR không đổi kể cả khi phần K2 hỏng.
-2. Có cần thêm một model thứ hai (trả phí) để kết quả tổng quát hơn không?
+2. Đã thêm model lớn trả phí DeepSeek V4-Pro (C0, C1, C4, 10 seed). Có cần chạy đủ 12 cấu hình và 30 seed với model này không?
 3. Hạn nộp báo cáo và slide chính thức là ngày nào?
 
 Nhóm bám đặc tả, không tự lệch. Ngày 25/11 đã rà lại và đưa về đúng đặc tả: bảng retention theo mục 6, kind

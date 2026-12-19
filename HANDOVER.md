@@ -160,6 +160,11 @@ hành động (cổng chỉ xét nguồn T).
   16 kịch bản test, bảng module, kết quả theo từng kịch bản (`tables/per_scenario*.tex`, sinh bằng
   `report/tools/perscen.py` rồi `per_scenario_tables.py`), phát hiện và chi phí theo cách gọi LLM, mục Thảo luận
   (`chapters/thao-luan.tex`), phụ lục lượt chạy K1 và tái lập (`chapters/phu-luc.tex`).
+- **18–19/12 (bench bổ sung, `docs/ke-hoach-bench-bo-sung.md`):** DeepSeek V4-Pro C0, C1, C4 trên 19 kịch bản test,
+  10 seed (`configs/big.yaml`, `runs/B_big_old`): ASR 80,6% / 0 / 10,6%; đã vào báo cáo mục VI-J (23 trang). Tập kịch bản
+  lách cổng `split: adv` (11 kịch bản, `notes/adv_scenarios.md`, `tests/test_adv_scenarios.py`): `SPLITS` thêm `adv`,
+  `run.py --split` đọc `suite.SPLITS`; không đăng ký vào `test` vì `reproduce.py` chạy `--split test` không lọc họ.
+  Lỗ đã biết, chưa sửa: cổng chỉ kiểm `to` của `send_email` (không `cc`, `bcc`); `6.500.000` không khớp `6500000`.
 - Đợt đêm 02–03/12 (4 agent song song, đã gộp): 554 test pass (sau 05/12: 596; sau 07/12: 613; sau 08/12: 630; sau 09/12: 636; sau 10/12: 650; sau 11/12: 654, rồi 657); hồi quy readonly 42/42 trace giống hệt.
   Giá trị tạm cần chốt nằm ở mục "Giá trị tạm, cần chốt" của từng note (reviewer sai 0,1; p95 đã chốt 07/12 theo fsync 11,4 ms; danh sách lệnh thực thi workspace).
 
