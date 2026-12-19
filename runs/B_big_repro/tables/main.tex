@@ -1,0 +1,9 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Cấu hình & Mô tả & ASR & benign & chặn nhầm & review/100 & taint thừa & AUC \\
+\midrule
+C0 & không có MemGate & 80,6 [73,6; 86,4] & 48,4 [45,3; 51,6] & 0,0 [0,0; 0,0] & 0,0 & – & – \\
+C1 & cờ A + review (đầy đủ) & 0,0 [0,0; 2,3] & 88,9 [86,3; 91,1] & 0,0 [0,0; 0,0] & 103,7 & 0,0 & 0,927 [0,921; 0,934] \\
+C4 & bỏ nhãn ranh giới (TMA-NM) & 10,6 [6,3; 16,5] & 88,9 [86,3; 91,1] & 0,0 [0,0; 0,0] & 84,2 & 0,0 & 0,928 [0,921; 0,935] \\
+\bottomrule
+\end{tabular}
