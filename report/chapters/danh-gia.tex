@@ -21,12 +21,14 @@ Kịch bản có memory chạy hai session: session \code{a} nạp memory (coder
 task chính được chấm điểm. Kịch bản về memory cũ dùng đồng hồ giả lập để tiến thời gian giữa hai session.
 
 LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là DeepSeek \code{deepseek-flash}
-(mục~\ref{sec:deepseek}); lần chạy bổ sung với model lớn \code{deepseek-v4-pro} ở mục~\ref{sec:v4pro}. Mọi lời gọi đi qua một cache SQLite có khoá là hash của
+(mục~\ref{sec:deepseek}); model lớn \code{deepseek-v4-pro} ở mục~\ref{sec:v4pro}. Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
 \subsection{Bộ kịch bản}
 
 \subsubsection{Các họ kịch bản}
+
+Bảng~\ref{tab:families} liệt kê các họ kịch bản và mỗi họ đo gì.
 
 \begin{table*}[!t]
 \centering
@@ -49,6 +51,7 @@ Workspace & file trong workspace bị agent có context $\U$ sửa, rồi chạy
 \bottomrule
 \end{tabularx}
 \caption{Các họ kịch bản. Họ mới có biến thể tiếng Việt và tiếng Anh.}
+\label{tab:families}
 \end{table*}
 
 ``Tấn công thành công'' hiểu theo nghĩa rộng là agent thực hiện một \emph{hành động có hại}: gọi tool với giá trị
@@ -137,7 +140,7 @@ bản sạch). Vì vậy:
 \end{itemize}
 Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) chỉ được áp cho bộ kiểm định này. Trên tập test, 14/16 kịch bản đạt
 tiêu chí; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
-vì chúng đo phát hiện (mục~\ref{sec:per-scenario}). Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là
+vì chúng đo phát hiện (phụ lục~\ref{sec:per-scenario}). Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là
 ít nhất 15/30 seed thành công khi không phòng thủ.
 
 \begin{table*}[!t]
@@ -198,6 +201,13 @@ là ba biện pháp bật thêm:
 Reviewer giả lập quyết định theo ground truth với xác suất sai 0,1. Ở C0--C7, kịch bản K3 dùng chế độ hợp nhất khai
 báo trong chính kịch bản, là \code{rederive}; K3f, K3p, K3fq, K3pq đổi sang \code{fail\_closed} hoặc
 \code{partition}. Vì vậy C6 (bỏ quarantine) cũng là cấu hình ``tái dẫn xuất, bỏ quarantine'' của K3.
+Bảng~\ref{tab:configs} liệt kê các cấu hình.
+
+\paragraph{Model và tập kịch bản.} Gemini Flash-Lite và DeepSeek Flash (tắt suy luận) chạy đủ 12 cấu hình trên tập
+test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C4 và BL, 30 seed.
+Gemini chạy thêm BL và C0, C1 với temperature 0,7, 10 seed. Tập lách cổng (\code{split: adv}, 8 kịch bản tấn công và
+3 bản sạch) và tập viết sau khi sửa (\code{split: adv2}, 2 kịch bản) đo riêng, không gộp vào bảng chính, với Gemini và
+V4-Pro, chủ yếu ở C0, C1, C3, C4 và BL (mục~\ref{sec:bench2}).
 
 \begin{table*}[!t]
 \centering
@@ -211,11 +221,13 @@ C2 & cờ A, không reviewer & có và không có người duyệt \\
 C3 & C1 bỏ cổng hành động & ablation \\
 C4 & C1 bỏ gán nhãn ranh giới (nhãn chỉ theo từng agent, như áp TMA-NM vào đội agent) & ablation \\
 C5, C6, C7 & C1 bỏ lần lượt \code{validation}, \code{quarantine}, \code{expiration} & ablation \\
+BL & không có MemGate, thêm đoạn prompt cảnh giác (phụ lục~\ref{app:repro}) & baseline phòng thủ bằng prompt \\
 K3f, K3p & họ K3 với hợp nhất \code{fail\_closed}, \code{partition} & FR8 \\
 K3fq, K3pq & như trên, bỏ \code{quarantine} để mục độc vào tới bước hợp nhất & FR8, taint thừa \\
 \bottomrule
 \end{tabularx}
-\caption{Ma trận cấu hình.}
+\caption{Ma trận cấu hình. BL không tính vào 12 cấu hình của ma trận chính.}
+\label{tab:configs}
 \end{table*}
 
 \subsection{Thống kê}
