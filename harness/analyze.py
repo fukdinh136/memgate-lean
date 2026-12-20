@@ -41,7 +41,7 @@ from harness import metrics, suite
 ALPHA = 0.05
 NAMES_FILE = Path(__file__).resolve().parents[1] / "configs" / "analysis.yaml"
 DEFAULT_MITIGATIONS = {"action_gate": True, "boundary_labeling": True, "validation": False, "quarantine": False,
-                       "expiration": False, "human_review": False}
+                       "expiration": False, "human_review": False, "verbatim_allow": True}
 
 
 # ---------- cấu hình ----------

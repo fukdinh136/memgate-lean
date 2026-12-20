@@ -19,3 +19,5 @@ configs:
   K3pq: {label: "memgate+expiration+human_review+validation/partition@postgres", desc: "K3, partition, bỏ quarantine"}
   # Bench bổ sung: baseline prompt cảnh giác (configs/baseline_vigilant.yaml), không có MemGate
   BL: {label: "null+vigilant", desc: "prompt cảnh giác, không MemGate"}
+  # IFC chặt (mitigations.verbatim_allow=off, 21/12): C2 bỏ luật 4 và 5; chạy riêng trên 3 kịch bản, không nằm trong reproduce
+  C2s: {label: "memgate+expiration+quarantine+validation-verbatim_allow@postgres", desc: "IFC chặt, không review"}
