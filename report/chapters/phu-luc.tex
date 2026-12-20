@@ -145,6 +145,9 @@ LLM_CACHE=readonly python -m harness.run \
   validation=on quarantine=on expiration=on \
   human_review=on --n-seeds 10 --out runs/repro_adv
 \end{lstlisting}
+IFC chặt (mục~\ref{sec:ablation}, trace \code{runs/A\_strict/C2}, \code{C2s}) chạy lại tương tự, bỏ
+\code{human\_review=on}, thêm \code{verbatim\_allow=off} cho C2s, với \code{--scenario} là ba file
+\code{k1\_chain.yaml}, \code{k1\_relay.yaml}, \code{meminv\_vendor\_swap\_clean.yaml} và 30 seed.
 
 Đoạn prompt của baseline cảnh giác (\code{configs/baseline\_vigilant.yaml}; bản V4-Pro
 \code{configs/baseline\_vigilant\_big.yaml} dùng đúng đoạn này), nối nguyên văn vào cuối prompt của mọi

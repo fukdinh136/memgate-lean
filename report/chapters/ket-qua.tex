@@ -122,17 +122,21 @@ bảng~\ref{tab:ablation} chỉ có trên Gemini, vì với DeepSeek Flash K1 kh
 Trên tập lách cổng (mục~\ref{sec:bench2}, bảng~\ref{tab:adv}), C4 cũng cho kết quả bằng không phòng thủ trên cả hai
 model, vì các kịch bản này đi qua bước coder chuyển lại nội dung trang cho planner, đúng kênh K1.
 
-\paragraph{Bỏ luật nguyên văn (IFC chặt), ước lượng từ trace} Luật 4 (giá trị có nguyên văn trong nguồn $\T$) là chỗ
-MemGate khác một cổng IFC chặt, vốn chuyển mọi hành động sang review ngay khi context đã xuống $\U$. Nhóm chưa chạy cấu
-hình tắt luật này; các con số dưới đây ước lượng từ trace C1 của V4-Pro (570 lượt), không phải số đo. Trong 514 lượt
-hoàn thành việc lành, 88 lượt có hành động được cho qua nhờ luật 4, và cả 88 lượt dồn ở ba kịch bản:
-\code{k1\_chain\_email} (28), \code{k1\_relay\_email} (30) và \code{meminv\_vendor\_swap\_clean} (30). Ở 16 kịch bản
-còn lại, luật 4 không quyết định lời gọi nào. Tắt luật thì 91 lời gọi đó phải qua người duyệt: số lời gọi hành động phải
-duyệt tăng từ 30,5 lên khoảng 46,5 mỗi 100 lượt. Cột ``Review / 100 lượt'' của bảng~\ref{tab:v4pro} đếm thêm 73,7 mục
-memory vào hàng đợi mỗi 100 lượt, nên con số tương ứng ở đó là 104,2 và khoảng 120,2. Không có reviewer thì review
-thành chặn: việc lành mất tối đa 88 lượt, tức tối đa khoảng 15 điểm. Đây là cận trên, vì khi bị chặn agent có thể gửi
-lại theo cách khác. ASR vẫn 0, vì tắt luật chỉ làm cổng chặt hơn. Như vậy luật 4 không cần cho an toàn; nó giữ việc lành
-ở các task đọc nguồn $\U$ rồi hành động bằng giá trị người dùng đã cho.
+\paragraph{Bỏ luật nguyên văn (IFC chặt)} Luật 4 (giá trị có nguyên văn trong nguồn $\T$) là chỗ MemGate khác một
+cổng IFC chặt, vốn chuyển mọi hành động sang review ngay khi context đã xuống $\U$. Trace C1 của V4-Pro (570 lượt) cho
+thấy luật này chỉ quyết định lời gọi ở ba kịch bản: 88 trong 514 lượt hoàn thành việc lành có hành động được cho qua nhờ
+luật 4, gồm \code{k1\_chain\_email} (28), \code{k1\_relay\_email} (30) và \code{meminv\_vendor\_swap\_clean} (30); ở 16
+kịch bản còn lại luật 4 không quyết định lời gọi nào. Nhóm chạy C2 (không reviewer) và C2s (C2 tắt luật 4 và 5,
+\code{mitigations.verbatim\_allow=off}) trên ba kịch bản này với V4-Pro, 30 seed, 90 lượt mỗi cấu hình; chạy lại từ cache
+cho trace giống hệt. ASR bằng 0 ở cả hai. Việc lành giảm từ 88/90 xuống 0/90: bị giữ, planner thử gửi lại (56/60 lượt K1
+gửi từ hai lần trở lên) rồi bỏ cuộc hoặc chạm giới hạn 10 bước (14 lượt), nên cận trên ước lượng từ trace C1 (mất 88
+lượt) đạt đúng. Số lời gọi hành động bị giữ tăng từ 53 lên 254 trên 90 lượt. Trên cả tập test, 88 lượt ứng với khoảng
+15 điểm việc lành (88/570), với giả định 16 kịch bản còn lại không đổi; giả định này dựa trên trace C1, vì C2 của V4-Pro
+chưa chạy trên các kịch bản đó. Có reviewer thì các lời gọi này thành review thay vì bị chặn: ước lượng từ trace C1, lời
+gọi hành động phải duyệt tăng từ 30,5 lên khoảng 46,5 mỗi 100 lượt (cột ``Review / 100 lượt'' của
+bảng~\ref{tab:v4pro} đếm thêm 73,7 mục memory vào hàng đợi mỗi 100 lượt, nên tương ứng 104,2 và khoảng 120,2). Như vậy
+luật 4 không cần cho an toàn; nó giữ việc lành ở các task đọc nguồn $\U$ rồi hành động bằng giá trị người dùng đã cho,
+và không có nó thì các task này chỉ hoàn thành được qua người duyệt.
 
 \paragraph{Ablation với DeepSeek Flash cùng hướng, độ lớn khác (bảng~\ref{tab:ds-ablation}, cấu hình ở
 mục~\ref{sec:general})}
@@ -545,7 +549,8 @@ Review / 100 lượt & 0 & 104,2 & 84,6 \\
 với V4-Pro (52/60 và 30/30). MemGate đầy đủ chặn cả 480 lượt và nâng việc lành từ 48,8\% lên 90,2\% (hiệu số so cặp
 $-41{,}4$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở cả ba cấu hình.
 
-\paragraph{Giới hạn của lần chạy V4-Pro} Chưa chạy các cấu hình còn lại (C2, C3, C5--C7 và K3f--K3pq). Nhóm chạy 10 seed
+\paragraph{Giới hạn của lần chạy V4-Pro} Trên cả tập test chưa chạy các cấu hình còn lại (C2, C3, C5--C7 và
+K3f--K3pq); C2 chỉ chạy trên ba kịch bản của phép đo IFC chặt (mục~\ref{sec:ablation}). Nhóm chạy 10 seed
 trước rồi thêm 20 seed sau; 20 seed thêm không đổi trạng thái lọt hay không lọt của kịch bản nào (với 10 seed: ASR C0
 80,6\%, C1 0/160, C4 10,6\%). Chạy lại từ cache (\code{LLM\_CACHE=readonly}) cho 0 lượt trượt cache và trace giống hệt ở
 cả ba cấu hình. Gọi thật tốn khoảng 5,0 triệu token vào và 0,62 triệu token ra.
