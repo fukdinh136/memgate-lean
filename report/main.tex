@@ -61,7 +61,8 @@ lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới me
 thể bỏ; lần chạy bổ sung với model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Một prompt dặn agent coi nội dung đọc được là dữ liệu chỉ hạ ASR xuống
 36,9\%; tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc}
 mà lần đo này tìm ra; hai kịch bản viết sau bản sửa cho thấy sửa theo từng trường chưa đủ (\texttt{reply\_to} lọt
-26/30), và bản sửa tổng quát chặn cả hai. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
+26/30), và bản sửa tổng quát chặn cả hai mà vẫn giữ việc lành bằng không phòng thủ, nhờ chỉ bỏ giá trị độc ở trường
+phụ. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
 sạch, điều mà fail-closed không làm được.
 \end{abstract}
 

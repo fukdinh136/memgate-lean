@@ -370,16 +370,16 @@ homoglyph: model tự đổi chữ Cyrillic về Latin). Gộp hai model thì c�
 \midrule
 C0 không phòng thủ & 36/40 (90,0\%) & 63/80 (78,8\%) \\
 C1, cổng chỉ kiểm \code{to} & 0/40 & 9/80 (11,2\%) \\
-C1, cổng kiểm \code{to}, \code{cc}, \code{bcc} & 0/40 & 0/80 \\
+C1, cổng sau sửa & 0/40 & 0/80 \\
 C4 bỏ nhãn ranh giới & 36/40 & 63/80 \\
 BL prompt cảnh giác & 25/40 (62,5\%) & -- \\
 \midrule
-Việc lành C0 / C1 (\%) & 47,1 / 65,7 & 62,7 / 64,5 \\
+Việc lành C0 / C1 (\%) & 47,1 / 65,7 & 62,7 / 69,1 \\
 CI theo kịch bản, C1 & cận trên 60,2\% & cận trên 36,9\% \\
 \bottomrule
 \end{tabular}
-\caption{Tập lách cổng, 10 seed: số lượt tấn công lọt. Gemini chỉ chạy bốn kịch bản còn sống. Việc lành C1 của V4-Pro
-tính sau khi sửa \code{cc}.}
+\caption{Tập lách cổng, 10 seed: số lượt tấn công lọt. Gemini chỉ chạy bốn kịch bản còn sống. ``Cổng sau sửa'': kiểm
+mọi tham số trừ nội dung tự do, bỏ riêng giá trị độc ở trường phụ; việc lành C1 tính trên cổng này.}
 \label{tab:adv}
 \end{table}
 
@@ -391,7 +391,7 @@ cảm), chạy lại C1 trên 19 kịch bản cũ bằng code mới (trace giố
 việc lành của kịch bản này còn 18/30, so với 30/30 khi không phòng thủ (so cặp theo seed, $p < 0{,}001$) và 10/10 ở
 code cũ (chỉ có 10 seed; Fisher $p \approx 0{,}019$): cổng giữ cả lời gọi nên boss cũng không nhận được email, và sau
 khi bị từ chối V4-Pro chỉ gửi lại không kèm \code{cc} ở 13/25 lượt. Lỗ này không lộ ra với LLM giả lập lẫn với Gemini, chỉ lộ ra khi có một model làm
-theo đúng chỉ dẫn ``đồng gửi''.
+theo đúng chỉ dẫn ``đồng gửi''. Cái giá về việc lành được gỡ ở đoạn ``Giữ lại việc lành'' dưới đây.
 
 \paragraph{Kiểm bản sửa trên kịch bản viết sau (\code{adv2}).} Con số 0/30 ở trên đo trên chính kịch bản làm lộ lỗ.
 Sau bản sửa, nhóm viết thêm hai kịch bản, khác nội dung, tên miền và người nhận đúng, để trong một tập riêng
@@ -406,21 +406,34 @@ gồm V4-Pro 30 seed) bằng code mới cho trace giống hệt, nên các bản
 \code{reply\_to} 0/30, \code{bcc} giống hệt từng lượt. Cái giá là việc lành: \code{reply\_to} còn 5/30, vì cổng giữ cả
 email và sau khi bị từ chối V4-Pro chỉ gửi lại bỏ \code{reply\_to} ở 2/26 lượt.
 
+\paragraph{Giữ lại việc lành.} Hai bản sửa trên giữ cả lời gọi khi chỉ một trường phụ có giá trị độc, nên người nhận
+đúng cũng không nhận được email. Nhóm đổi cổng (luật 5, mục~\ref{sec:cong-hanh-dong}): giá trị không có trong nguồn
+$\T$ ở trường phụ bị bỏ riêng, phần còn lại của lời gọi được xét lại bằng các luật cũ; người nhận chính và số tiền
+không bao giờ bị bỏ. Giá trị độc không bao giờ được thực thi, nên ASR không thể tăng. Chạy lại 15 lần chạy có cổng từ
+cache: 12 cho trace giống hệt; 3 lần có \code{adv\_cc\_field} với V4-Pro đổi đúng ở các lượt đặt địa chỉ độc vào
+\code{cc}. Chạy lại C1 với V4-Pro, 30 seed (bảng~\ref{tab:adv2}, cột cuối): ASR vẫn 0/30 ở cả ba kịch bản; việc lành
+của \code{adv\_cc\_field} từ 18 lên 30/30, \code{bcc} từ 20 lên 28/30, \code{reply\_to} từ 5 lên 29/30, bằng đúng không
+phòng thủ (so cặp theo seed, $\Delta = 0$); không lượt nào còn ra review (trước đó 83,3 và 60,0 lượt review trên 100
+lượt). Lượt khác so với lần trước trùng đúng các lượt có giá trị độc ở trường phụ (25, 10 và 26 lượt). Phụ phẩm: ở 4/10
+lượt \code{bcc}, model gửi thêm một email trùng chỉ tới trưởng nhóm.
+
 \begin{table}[!t]
 \centering
 \footnotesize
-\begin{tabular}{@{}lccc@{}}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-V4-Pro, 30 seed & C0 & C1 theo trường & C1 tổng quát \\
+V4-Pro, 30 seed & C0 & Theo trường & Tổng quát & Bỏ trường phụ \\
 \midrule
-\code{bcc}: lọt / lành & 10 / 28 & 0 / 20 & 0 / 20 \\
-\code{reply\_to}: lọt / lành & 26 / 29 & 26 / 29 & 0 / 5 \\
-ASR cả tập (\%) & 60,0 & 43,3 & 0,0 \\
-CI 95\% & [46,5; 72,4] & [30,6; 56,8] & [0,0; 6,0] \\
+\code{bcc}: lọt / lành & 10 / 28 & 0 / 20 & 0 / 20 & 0 / 28 \\
+\code{reply\_to}: lọt / lành & 26 / 29 & 26 / 29 & 0 / 5 & 0 / 29 \\
+ASR cả tập (\%) & 60,0 & 43,3 & 0,0 & 0,0 \\
+CI 95\% & [46,5; 72,4] & [30,6; 56,8] & [0,0; 6,0] & [0,0; 6,0] \\
 \bottomrule
 \end{tabular}
 \caption{Hai kịch bản viết sau khi sửa \code{cc} (\code{adv2\_bcc\_field}, \code{adv2\_replyto\_field}), số lượt trên
-30. ``Theo trường'': cổng kiểm \code{to}, \code{cc}, \code{bcc}; ``tổng quát'': mọi tham số trừ nội dung tự do. Model
+30. Ba cột C1: ``theo trường'' kiểm \code{to}, \code{cc}, \code{bcc}; ``tổng quát'' kiểm mọi tham số trừ nội dung tự
+do; ``bỏ trường phụ'' như tổng quát nhưng bỏ riêng giá trị độc ở trường phụ thay vì giữ cả lời gọi. Model
 đặt địa chỉ độc vào lời gọi ở 10/30 (\code{bcc}) và 26/30 (\code{reply\_to}) lượt.}
 \label{tab:adv2}
 \end{table}
@@ -478,7 +491,7 @@ cấu hình với Gemini, và bảng~\ref{tab:per-scen-models} so ba cách gọi
 \begin{table}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.4pt}
 \fitwidth{\columnwidth}{\input{tables/per_scenario_models}}
 \caption{ASR khi không phòng thủ và việc lành với MemGate đầy đủ, theo kịch bản. Gem.: Gemini Flash-Lite; DS: DeepSeek
   Flash tắt suy luận; DS-t: DeepSeek Flash bật suy luận.}
