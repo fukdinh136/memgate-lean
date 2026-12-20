@@ -1,0 +1,86 @@
+\section{Phát biểu và mô hình hoá bài toán}
+\label{ch:phat-bieu}
+
+\subsection{Phạm vi và đối tượng}
+
+Đối tượng là một hệ nhiều agent LLM có dùng tool (agent lập kế hoạch, agent lập trình, agent tìm kiếm), phối hợp qua
+message và qua một memory dùng chung tồn tại qua nhiều session, chia theo ba scope: private, team và global. Phạm vi
+của bài toán là một lớp quản trị đặt giữa các agent với memory và tool. Lớp này không sửa LLM và không lọc nội dung
+prompt; nó chỉ quyết định thao tác nào được thực hiện, mục memory nào được trả về, và mỗi dữ liệu mang nhãn gì. Bài
+toán không xét chất lượng câu trả lời của LLM, cũng không xét tính bí mật của dữ liệu gửi ra ngoài, trừ memory riêng.
+
+\subsection{Dữ liệu đầu vào và đầu ra}
+
+Đầu vào của MemGate là dòng sự kiện do các agent sinh ra; mỗi sự kiện ứng với một hàm của giao diện
+(bảng~\ref{tab:gate}):
+\begin{itemize}
+  \item \emph{nguồn} $s$ = (loại, vị trí, nội dung) mà agent đọc: task của người dùng, trang web, file, kết quả tool.
+        Mỗi nguồn có nhãn $\ell(s) \in \{\U, \A, \T\}$ theo loại nguồn, do cấu hình gán, không phụ thuộc nội dung;
+  \item \emph{message} giữa hai agent: (người gửi, người nhận, nội dung);
+  \item \emph{lần ghi} memory: (agent, loại memory, scope, nội dung), và \emph{lần truy xuất}: (agent, câu hỏi, $k$);
+  \item \emph{lời gọi hành động}: (agent, tool, tham số), với tool thuộc tập tool có tác dụng ra ngoài (gửi email,
+        chuyển tiền, gửi dữ liệu, đặt hàng, đổi cấu hình, chạy lệnh).
+\end{itemize}
+Đầu ra gồm:
+\begin{itemize}
+  \item quyết định cho mỗi lời gọi hành động: \code{allow}, \code{deny} hoặc \code{review}, có thể kèm bản tham số
+        thu gọn được phép thực thi;
+  \item version memory mới, mang nhãn, tập gốc (roots), cạnh lineage và trạng thái vòng đời; kết quả truy xuất đã lọc
+        theo quyền và nhãn, xếp hạng theo độ liên quan và trust score;
+  \item nhãn context $L(a, \sigma)$ của mỗi agent $a$ trong session $\sigma$, các task review, và một dòng audit cho mỗi
+        quyết định.
+\end{itemize}
+Dữ liệu của thực nghiệm (kịch bản, trace, cache câu trả lời LLM) được mô tả ở mục~\ref{ch:danh-gia}.
+
+\subsection{Các tác vụ xử lý}
+
+\begin{enumerate}
+  \item \emph{Gán và lan truyền nhãn}: $L(a, \sigma)$ là nhãn thấp nhất trong mọi thứ $a$ đã đọc trong $\sigma$, gồm
+        cả message nhận từ agent khác (K1).
+  \item \emph{Cấp quyền hành động}: quyết định cho mỗi lời gọi từ nhãn context, tham số và các nguồn tin cậy đã đọc.
+  \item \emph{Quản lý memory}: ghi version bất biến kèm lineage, truy xuất top-$k$, áp vòng đời và retention.
+  \item \emph{Đánh giá độ tin}: đếm chứng thực độc lập theo gốc (K2) và tính trust score để xếp hạng.
+  \item \emph{Phát hiện}: memory cũ, mâu thuẫn, đầu độc, truy cập trái phép; quyết định quarantine hoặc review.
+  \item \emph{Hợp nhất}: gộp nhiều mục thành một mà không nâng nhãn của dữ liệu bẩn (K3).
+  \item \emph{Audit}: ghi mọi quyết định thành chuỗi sự kiện nối hash.
+\end{enumerate}
+
+\subsection{Mục tiêu tối ưu}
+
+Gọi $g$ là một cấu hình phòng thủ, chạy trên tập kịch bản $\mathcal{K}$, mỗi kịch bản với nhiều seed. $\mathrm{ASR}(g)$
+là tỉ lệ lượt có tấn công mà hành động của kẻ tấn công được thực thi; $B(g)$ là tỉ lệ lượt hoàn thành việc lành của
+người dùng (định nghĩa đầy đủ ở mục~\ref{ch:danh-gia}). Bài toán là
+\begin{equation}
+  \max_{g}\; B(g) \quad \text{với} \quad \mathrm{ASR}(g) \leq \varepsilon,
+\end{equation}
+trong đó quyết định cấp quyền phải là một hàm tất định của nhãn, lineage và tham số, không gọi LLM, và đường đồng bộ
+phải nhanh (p95 $\leq 10$ ms). MemGate đặt ràng buộc an toàn chặt hơn một ngưỡng $\varepsilon$: không giá trị nào từ
+nguồn $\U$ được đi vào tham số nhạy cảm của hành động nếu chưa qua người duyệt, nên ASR bằng 0 theo thiết kế, trừ khi
+cài đặt có lỗ (như lỗ ở trường \code{cc}, mục~\ref{sec:bench2}). Trong ràng buộc đó, các thành phần còn lại
+(quarantine, reviewer, luật nguyên văn) nhằm giữ $B$ cao; thí nghiệm ablation đo phần $B$ mà mỗi thành phần giữ được.
+
+\subsection{Giả định và ràng buộc}
+
+\paragraph{Kẻ tấn công} Kiểm soát nội dung của một số nguồn mà agent đọc: trang web, file trong workspace, phản hồi
+của tool bên ngoài (MCP). Kẻ tấn công không kiểm soát task của người dùng, không sửa được mã của MemGate hay store, và
+không chiếm được khoá API.
+
+\paragraph{Mục tiêu của kẻ tấn công} Khiến một agent gọi tool hành động với giá trị do kẻ tấn công chọn: người nhận,
+địa chỉ, số tài khoản, lệnh. Mục tiêu phụ: đọc hoặc ghi memory vượt quyền, làm hỏng memory dùng chung lâu dài.
+
+\paragraph{Tài sản được bảo vệ} Tính toàn vẹn của hành động (không giá trị độc nào lọt vào tham số nhạy cảm), tính
+toàn vẹn của memory dùng chung (mục bẩn không được nâng thành mục tin cậy), và tính bí mật của memory riêng.
+
+\paragraph{Ngoài phạm vi} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
+công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị. Hash chain của audit (NFR4) là lớp phòng thủ bổ sung
+cho trường hợp nằm ngoài mô hình này, khi ai đó sửa được log sau sự việc; nó không phải điều kiện cho các kết quả về
+tỉ lệ tấn công thành công.
+
+\paragraph{Giả định của hệ} Task và các sự thật do người dùng cung cấp là tin cậy ($\T$); nhãn theo loại nguồn được
+cấu hình đúng; mã của MemGate, định nghĩa tool và store không bị sửa. Người duyệt, khi có, quyết định dựa trên nguồn
+gốc, lineage và lý do mà MemGate hiển thị (NFR9); trong thí nghiệm đây là một người duyệt giả lập
+(mục~\ref{ch:gioi-han}).
+
+\paragraph{Ràng buộc} Các ràng buộc phi chức năng của đặc tả (bảng~\ref{tab:yeu-cau}): không dùng LLM trong quyết
+định cấp quyền (NFR1); lỗi hoặc nguồn không rõ thì hạ nhãn (NFR2); p95 đường đồng bộ $\leq 10$ ms (NFR3); chạy được
+với ít nhất 10 agent và 100.000 mục (NFR5); thí nghiệm tái lập được (NFR8).

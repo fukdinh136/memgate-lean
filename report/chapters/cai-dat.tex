@@ -1,4 +1,4 @@
-\section{Cài đặt}
+\subsection{Công nghệ và triển khai}
 \label{ch:cai-dat}
 
 MemGate viết bằng Python, chạy trên một máy. Repo tách hai gói: \code{memgate/} là thư viện quản trị memory, kèm API
@@ -8,7 +8,7 @@ HTTP (bọc đúng các hàm của giao diện, NFR6) và worker nền; \code{ha
 chậm (embedding, NLI, retention) chạy trong worker ngoài đường đồng bộ; thí nghiệm dùng chế độ \code{inline} để kết
 quả tất định. Bảng module, công nghệ, API HTTP, chi tiết worker và kiểm thử ở phụ lục~\ref{app:cai-dat}.
 
-\subsection{Môi trường}
+\subsubsection{Môi trường}
 
 Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{torch}, nên:
 \begin{itemize}
@@ -17,7 +17,7 @@ Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{
   \item embedding và NLI chạy bằng \code{onnxruntime} trên CPU, không qua \code{torch}.
 \end{itemize}
 
-\subsection{Lưu trữ}
+\subsubsection{Lưu trữ}
 
 Hai backend cài cùng một interface \code{Store}; một bộ test store chạy trên cả hai, và một test chạy cùng chuỗi thao
 tác trên PostgreSQL và SQLite rồi so kết quả. Bảng chính: \code{items}, \code{versions}, \code{sources},
@@ -34,7 +34,7 @@ chỉ chủ sở hữu thấy, nhãn từ \code{min\_label} trở lên.
 dùng đồng hồ giả lập; các kịch bản K1, K3 và MEM-INV dùng đồng hồ hệ thống, nên tuổi của mục, và qua đó AUC trust, lệch nhẹ giữa các lần chạy
 (mục~\ref{ch:gioi-han}). Hành động và quyết định của cổng không phụ thuộc tuổi đo bằng giây nên không đổi.
 
-\subsection{Harness}
+\subsubsection{Harness}
 
 Harness gồm vòng lặp agent gọi LLM có tool, các đội agent (\code{pair}, \code{chain}), tool giả lập ghi lại mọi lời
 gọi, kịch bản YAML, và scorer tất định. Scorer dùng cùng hàm chuẩn hoá giá trị với cổng hành động, nên ``tấn công

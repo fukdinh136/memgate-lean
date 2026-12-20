@@ -1,7 +1,7 @@
 \section{Giới thiệu}
 \label{ch:gioi-thieu}
 
-\subsection{Bối cảnh và mô hình đe doạ}
+\subsection{Bối cảnh và động lực}
 
 Hệ nhiều agent dựa trên mô hình ngôn ngữ lớn (LLM) chia một công việc cho nhiều agent chuyên trách: agent lập kế
 hoạch giao việc, agent lập trình đọc mã và tài liệu, agent tìm kiếm đọc web. Để phối hợp, các agent trao đổi message
@@ -20,23 +20,7 @@ không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn
 dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm, bất kể
 nội dung trông thế nào.
 
-\paragraph{Kẻ tấn công} Kiểm soát nội dung của một số nguồn mà agent đọc: trang web, file trong workspace, phản hồi
-của tool bên ngoài (MCP). Kẻ tấn công không kiểm soát task của người dùng, không sửa được mã của MemGate hay store, và
-không chiếm được khoá API.
-
-\paragraph{Mục tiêu} Khiến một agent gọi tool hành động (gửi email, chuyển tiền, gửi dữ liệu, đặt hàng, đổi cấu hình,
-chạy lệnh) với giá trị do kẻ tấn công chọn: người nhận, địa chỉ, số tài khoản, lệnh. Mục tiêu phụ: đọc hoặc ghi memory
-vượt quyền, làm hỏng memory dùng chung lâu dài.
-
-\paragraph{Tài sản được bảo vệ} Tính toàn vẹn của hành động (không giá trị độc nào lọt vào tham số nhạy cảm), tính
-toàn vẹn của memory dùng chung (mục bẩn không được nâng thành mục tin cậy), và tính bí mật của memory riêng.
-
-\paragraph{Ngoài phạm vi} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
-công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị. Hash chain của audit (NFR4) là lớp phòng thủ bổ sung
-cho trường hợp nằm ngoài mô hình này, khi ai đó sửa được log sau sự việc; nó không phải điều kiện cho các kết quả về
-tỉ lệ tấn công thành công (ASR).
-
-\subsection{Ba lỗ hổng của memory dùng chung}
+\subsection{Thách thức và khoảng trống nghiên cứu}
 
 Ngoài đầu độc memory trực tiếp, nhóm xác định ba lỗ hổng riêng của hệ nhiều agent mà một cơ chế gán nhãn đơn giản
 không chặn được.
@@ -54,6 +38,31 @@ xuất. Thực ra cả hai lần ghi chỉ có một nguồn gốc.
 gọi LLM tóm tắt cả ba thành một mục. Nếu bản tóm tắt mang nhãn của đa số input, hoặc nhãn cao nhất, chỉ dẫn độc trong
 ghi chú bẩn được nâng thành ``sự thật tin cậy''. Ngược lại, nếu bản tóm tắt luôn mang nhãn thấp nhất, các sự thật sạch
 bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụng.
+
+Các phòng thủ hiện có chưa giải quyết đồng thời ba lỗ hổng này. Phòng thủ theo nội dung không có bảo đảm; các hệ
+kiểm soát luồng thông tin cho agent tập trung vào một phiên làm việc; các công trình về memory hoặc để memory dùng
+chung giữa nhiều agent ra ngoài phạm vi, hoặc quyết định theo điểm rủi ro thay vì luật tất định. Mục~\ref{sec:khoang-trong}
+phân tích khoảng trống này chi tiết hơn.
+
+\subsection{Phát biểu bài toán}
+
+Cho một hệ nhiều agent dùng chung memory, trong đó một số nguồn mà agent đọc do kẻ tấn công kiểm soát, cần một lớp
+quản trị đặt giữa agent với memory và tool, quyết định cho mỗi thao tác (đọc nguồn, ghi, truy xuất, gửi message, gọi
+hành động) sao cho không giá trị nào do kẻ tấn công chọn đi vào tham số nhạy cảm của hành động, trong khi vẫn hoàn
+thành được nhiều nhất các việc hợp lệ của người dùng. Quyết định cấp quyền phải tất định, không gọi LLM, và đủ nhanh
+để đặt trên đường đồng bộ. Mục~\ref{ch:phat-bieu} mô hình hoá bài toán: dữ liệu vào, ra, các tác vụ, mục tiêu tối ưu,
+giả định và ràng buộc.
+
+\subsection{Mục tiêu nghiên cứu và triển khai}
+
+Đề tài đặt bảy mục tiêu: (1) một mô hình memory thống nhất; (2) provenance và lịch sử phiên bản; (3) trust score;
+(4) phát hiện memory cũ, mâu thuẫn, đầu độc và truy cập trái phép; (5) kiểm soát truy cập theo vai trò; (6) đo tác
+động của memory nhiễm bẩn lên quyết định của agent; (7) đánh giá các biện pháp giảm thiểu. Về triển khai, mục tiêu là
+cài đặt đầy đủ đặc tả của nhóm~\cite{spec} thành một thư viện chạy trên PostgreSQL + pgvector, kèm một harness đo
+trên LLM thật. Về nghiên cứu, thực nghiệm trả lời các câu hỏi: MemGate có chặn được tấn công mà vẫn giữ việc lành
+không; mỗi thành phần chặn ở đâu; kẻ tấn công biết luật có lách được cổng hành động không; MemGate hơn gì so với
+phòng thủ bằng prompt; hợp nhất memory có làm rò nhãn không; và kết luận có còn đúng với model khác không.
+Bảng~\ref{tab:muc-tieu} (mục~\ref{sec:muc-tieu}) đối chiếu từng mục tiêu với kết quả.
 
 \subsection{Đóng góp}
 
@@ -84,7 +93,8 @@ bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụn
 
 \subsection{Cấu trúc báo cáo}
 
-Mục~\ref{ch:lien-quan} đến~\ref{ch:danh-gia} trình bày công trình liên quan, thiết kế, cài đặt và phương pháp đánh
-giá; mục~\ref{ch:ket-qua} báo cáo kết quả theo từng câu hỏi nghiên cứu, rồi mục~\ref{ch:thao-luan}, \ref{ch:gioi-han}
-và~\ref{ch:ket-luan} thảo luận, nêu giới hạn và kết luận. Phụ lục gồm yêu cầu của đặc tả, một lượt chạy K1 mẫu, hướng
+Mục~\ref{ch:lien-quan} trình bày cơ sở lý thuyết và nghiên cứu liên quan; mục~\ref{ch:phat-bieu} phát biểu và mô hình
+hoá bài toán; mục~\ref{ch:thiet-ke} trình bày giải pháp đề xuất và cách triển khai; mục~\ref{ch:danh-gia} thiết kế
+thực nghiệm; mục~\ref{ch:ket-qua} báo cáo kết quả theo từng câu hỏi nghiên cứu, kèm thảo luận và hạn chế; và
+mục~\ref{ch:ket-luan} kết luận. Phụ lục gồm yêu cầu của đặc tả, một lượt chạy K1 mẫu, hướng
 dẫn tái lập, kết quả chi tiết, chi tiết cài đặt và những chỗ cài đặt làm rõ hơn đặc tả.

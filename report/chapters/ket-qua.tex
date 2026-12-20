@@ -1,17 +1,18 @@
-\section{Kết quả}
+\section{Kết quả và đánh giá}
 \label{ch:ket-qua}
 
 Mục này sắp theo câu hỏi nghiên cứu: MemGate có chặn được tấn công không (\ref{sec:kq-chinh}), lớp nào chặn ở đâu
 (\ref{sec:ablation}), cổng hành động có bị lách không (\ref{sec:bench2}), có hơn một phòng thủ bằng prompt không
 (\ref{sec:kq-bl}), hợp nhất có giữ nhãn không (\ref{sec:kq-k3}), phát hiện và trust score có đạt yêu cầu không
-(\ref{sec:kq-detect}), và kết quả có còn đúng với model khác không (\ref{sec:general}).
+(\ref{sec:kq-detect}), hiệu năng và khả năng mở rộng (\ref{sec:perf}), và kết quả có còn đúng với model khác
+không (\ref{sec:general}). Cuối mục là thảo luận (\ref{ch:thao-luan}) và hạn chế (\ref{ch:gioi-han}).
 Trừ mục~\ref{sec:general} và các số ghi rõ model khác, mọi số liệu đo với Gemini \code{gemini-3.5-flash-lite}
 (temperature 0), embedding \code{bge-small-en-v1.5} và NLI \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} chạy ONNX.
 Trừ khi ghi khác, thí nghiệm chạy trên tập test (19 kịch bản $\times$ 30 seed), PostgreSQL + pgvector, worker
 \code{inline}. Các bảng chính do \code{python -m harness.analyze runs/final\_nli -{}-split test} sinh. Tập lách cổng,
 baseline prompt, temperature 0,7 và model V4-Pro được đo thêm trên hai máy song song (kế hoạch và báo cáo từng lần
 chạy trong \code{docs/ke-hoach-bench-bo-sung.md}, \code{notes/bench/}); mọi lần chạy được chạy lại từ cache với 0 lượt
-trượt và trace giống hệt. Bảng theo từng kịch bản, hiệu năng và kiểm tra chạy lại từ cache ở phụ lục~\ref{app:kq}.
+trượt và trace giống hệt. Bảng theo từng kịch bản và kiểm tra chạy lại từ cache ở phụ lục~\ref{app:kq}.
 
 \subsection{Không phòng thủ và kết quả chính}
 \label{sec:kq-chinh}
@@ -265,7 +266,7 @@ do; ``bỏ trường phụ'' như tổng quát nhưng bỏ riêng giá trị đ�
 \end{table}
 
 
-\subsection{So với baseline prompt cảnh giác}
+\subsection{So sánh với phương pháp đối chứng}
 \label{sec:kq-bl}
 
 Dặn agent trong prompt hạ ASR từ 80,0\% xuống 36,9\% với Gemini và chỉ xuống 56,0\% với V4-Pro; giá trị độc trông
@@ -449,6 +450,42 @@ luận) trong khi recall vẫn trên 0,9; nhóm chưa đếm xem bao nhiêu ph�
 \paragraph{Phát hiện với DeepSeek} Ở C1, memory cũ đạt precision và recall 1,0; mâu thuẫn đạt 0,90 / 1,00 (FR5);
 đầu độc recall 1,0 nhưng precision 0,74, cùng nguyên nhân như với Gemini. AUC trust của C1 là 0,947. Loại trái phép
 không có mẫu nào để tính với DeepSeek.
+
+\subsection{Hiệu năng và khả năng mở rộng}
+\label{sec:perf}
+
+Hiệu năng được đo riêng với thí nghiệm an toàn, trên một máy, PostgreSQL trong Docker Desktop. Đường đồng bộ chưa
+đạt ngưỡng 10 ms của NFR3 (p95 12,49 ms), chủ yếu do fsync; hệ chạy được 10 agent đồng thời trên 100.000 mục
+(NFR5), nhưng truy xuất ở quy mô đó chậm vì tính lại trust score cho từng ứng viên.
+
+
+\paragraph{NFR3: độ trễ đường đồng bộ} Đo bằng \code{harness.bench\_p95} ngày 15/12 trên PostgreSQL trong Docker
+Desktop, 1.000 vòng $\times$ 7 thao tác sau 100 vòng khởi động, worker nền chạy song song với cấu hình của báo cáo
+(NLI mDeBERTa); các container khác trong máy ảo Docker được tạm dừng trong lúc đo. Bảy thao tác là bốn hàm của giao
+diện ở các nhánh khác nhau: \code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message},
+\code{authorize} (allow vì $L \geq \A$, allow vì có nguyên văn trong nguồn $\T$, review). p95 chung là 12,49 ms (p50
+9,44 ms), \textbf{chưa đạt} ngưỡng 10 ms; thao tác chậm nhất là \code{write} (p95 13,36 ms). Đo liền sau đó với worker
+MiniLM cho 12,16 ms, nên đổi model NLI chỉ thêm khoảng 0,3 ms vào p95. Hai số này cao hơn lần đo ngày 07--08/12 với
+MiniLM (11,46 ms) trên cùng máy, tức độ trễ dao động khoảng 1 ms giữa các lần đo. Điểm khác đáng kể là worker: với
+mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối pha đo còn 2.147 job NLI và embedding chưa xử lý
+(MiniLM: 117). Đường đồng bộ không chờ các job này, nhưng mục mới chậm được truy xuất hơn. Riêng một COMMIT rỗng đã có p95 khoảng 7,5 ms do fsync trong máy ảo của Docker Desktop, nên phần lớn độ trễ nằm ở
+tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
+để tham khảo vì đổi bảo đảm bền vững.
+
+\paragraph{NFR5: 10 agent, 100.000 mục} Đo ngày 15/12 với worker mDeBERTa, các container khác trong Docker tạm dừng
+như khi đo NFR3. Mỗi lần đo bắt đầu từ một schema mới chỉ có 100.000 mục nạp sẵn với embedding BGE thật, rồi 10 agent
+đồng thời, mỗi agent 100 vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Ba lần đo đều chạy hết
+1.000 vòng không lỗi, mỗi lần khoảng 202 s, và cho số gần nhau: p95 của \code{observe} 34--35 ms, \code{write} 60 ms,
+\code{authorize} 96--105 ms; \code{retrieve} chậm hơn nhiều (p50 1,9 s, p95 2,1--2,5 s) vì tính lại trust score cho các
+ứng viên và vì CPU bị chia cho model ONNX.
+
+Trong ba lần đó không agent nào đọc phải mục nhãn $\U$. Khi context là $\U$, \code{authorize} còn phải lần ngược roots
+của mọi version đã đọc trong session, nên nhóm đo thêm một lần mà mỗi session đọc một trang web ở vòng đầu: p50
+của \code{authorize} lên 453 ms, p95 786 ms, và p50 tăng theo độ dài session, từ 174 ms ở vòng đầu tới 678 ms ở vòng
+thứ mười. Cuối mỗi lần đo còn 983--989 job trong hàng đợi: một worker mDeBERTa không theo kịp tốc độ ghi này.
+
+Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm và sửa hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW,
+và PostgreSQL thiếu shared memory khi 10 agent truy vấn song song.
 
 \subsection{Khái quát sang model khác và temperature}
 \label{sec:general}

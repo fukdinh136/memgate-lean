@@ -1,9 +1,10 @@
-\section{Công trình liên quan}
+\section{Cơ sở lý thuyết và nghiên cứu liên quan}
 \label{ch:lien-quan}
 
 MemGate nằm ở chỗ giao của bốn hướng: tấn công prompt injection gián tiếp vào agent LLM, tấn công vào memory và kho
-tri thức của agent, phòng thủ bằng kiểm soát luồng thông tin, và đánh giá độ tin cậy của nguồn. Mục này tóm tắt từng
-hướng và chỉ ra MemGate lấy gì, khác gì.
+tri thức của agent, phòng thủ bằng kiểm soát luồng thông tin (cơ sở lý thuyết của nhãn), và đánh giá độ tin cậy của
+nguồn; phần lưu trữ dựa trên các công nghệ dữ liệu về tìm kiếm vector và provenance. Mục này tóm tắt từng hướng, chỉ
+ra MemGate lấy gì, khác gì, rồi tổng hợp khoảng trống ở cuối mục.
 
 \subsection{Prompt injection gián tiếp}
 
@@ -53,7 +54,7 @@ khác ở hai điểm: message mang nhãn \emph{thực tế} của người gử
 hợp được bình thường; và sau khi hợp nhất, mệnh đề có bằng chứng trong nguồn $\T$ được dẫn xuất lại thành mục mới nhãn $\T$
 thay vì chỉ giữ nhãn thấp nhất. Ngược lại, MemLineage có chữ ký cho từng mục, còn audit của MemGate chỉ là hash chain.
 
-\subsection{Kiểm soát luồng thông tin}
+\subsection{Kiểm soát luồng thông tin: cơ sở lý thuyết}
 
 Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn (lattice) của Denning~\cite{denning1976} cho luồng thông tin an toàn
 và mô hình toàn vẹn của Biba~\cite{biba1975}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
@@ -87,3 +88,48 @@ biết chắc gốc của mỗi mục qua lineage, nên chỉ đếm chứng th�
 Trust~\cite{kbt2015} đặt độ tin của một nguồn web theo tỉ lệ sự thật đúng nó cung cấp, căn cứ cho độ tin gốc theo loại
 nguồn. Mâu thuẫn chưa giải quyết được xem là bằng chứng tiêu cực, theo tinh thần của hệ danh tiếng
 Beta~\cite{josang2002}.
+
+\subsection{Lưu trữ vector và provenance dữ liệu}
+
+Memory của agent là một kho dữ liệu phải trả lời hai loại truy vấn: tìm theo ngữ nghĩa và truy nguồn gốc. Truy vấn
+ngữ nghĩa dựa vào embedding: mỗi mục là một vector, câu hỏi tìm $k$ mục gần nhất theo cosine. Ở quy mô lớn, tìm chính
+xác phải quét toàn bộ, nên các hệ dùng chỉ mục lân cận gần đúng; HNSW~\cite{hnsw2020} dựng một đồ thị nhiều tầng để tìm
+với số bước tăng theo logarit của số điểm, và là chỉ mục mà pgvector~\cite{pgvector} cung cấp cho PostgreSQL. MemGate
+dùng tổ hợp này (mục~\ref{ch:cai-dat}) để giữ nội dung memory, embedding, lineage, nhãn và audit trong cùng một cơ sở
+dữ liệu quan hệ có giao dịch, thay vì tách embedding ra một kho vector riêng: một lần ghi cập nhật version, cạnh lineage
+và nhãn trong cùng giao dịch, nên nhãn không lệch khỏi dữ liệu mà nó gắn vào.
+
+Provenance là một chủ đề lâu đời của quản lý dữ liệu. Buneman và cộng sự~\cite{buneman2001} phân biệt
+\emph{why-provenance} (những bản ghi nguồn nào làm nên một kết quả) với \emph{where-provenance} (một giá trị được chép
+từ đâu); W3C PROV~\cite{prov2013} chuẩn hoá mô hình thực thể, hoạt động và tác nhân để trao đổi provenance giữa các hệ.
+Các hệ xử lý dữ liệu lớn như Spark~\cite{spark2012} lưu lineage của từng tập dữ liệu để tính lại phần bị mất, tức dùng
+lineage để chịu lỗi chứ không để bảo mật. MemGate dùng lineage theo nghĩa why-provenance: roots của một version là tập
+nguồn gốc làm nên nó, và hai quyết định bảo mật dựa trên tập này (kiểm tra độc lập K2 và nhãn của bản hợp nhất K3).
+Luật nguyên văn của cổng hành động gần với where-provenance: giá trị nhạy cảm phải chép được từ một nguồn tin cậy.
+
+\subsection{Hạn chế của các giải pháp hiện có}
+\label{sec:khoang-trong}
+
+Bảng~\ref{tab:khoang-trong} tóm tắt các hướng ở trên theo cơ sở ra quyết định và phần còn thiếu so với bài toán của
+mục~\ref{ch:phat-bieu}. Khoảng trống mà MemGate nhắm tới là giao của ba yêu cầu chưa hệ nào đáp ứng cùng lúc: quyết
+định cấp quyền tất định theo nguồn gốc, áp cho memory dùng chung giữa nhiều agent và qua nhiều session, và đi kèm nhãn
+ở ranh giới message (K1), kiểm tra độc lập theo gốc (K2) và hợp nhất bảo toàn nhãn (K3).
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Hướng & Quyết định dựa trên & Còn thiếu so với bài toán \\
+\midrule
+Lọc nội dung, prompt cảnh giác & nội dung, do LLM hoặc bộ phân loại & không có bảo đảm; giá trị độc trông như dữ liệu thật vẫn lọt \\
+A-MemGuard~\cite{amemguard2025}, MAPLE-Guard~\cite{mapleguard2026} & điểm bất thường, điểm rủi ro & không cho quyết định cấp quyền tất định \\
+TMA-NM~\cite{tmanm2026} & nguồn gốc gắn lúc ghi & memory dùng chung giữa nhiều agent nằm ngoài phạm vi \\
+MemLineage~\cite{memlineage2026} & chữ ký, đồ thị dẫn xuất & message từ agent phía trên coi là nguồn ngoài \\
+PPMF~\cite{ppmf2026} & quyền theo nguồn yếu nhất khi hợp nhất & memory dùng chung, chuyển quyền giữa agent chưa bao phủ đầy đủ \\
+CaMeL~\cite{camel2025}, FIDES~\cite{fides2025}, APPA~\cite{appa2026} & luồng thông tin trong một phiên agent & memory dùng chung qua nhiều session không phải trọng tâm \\
+\bottomrule
+\end{tabularx}
+\caption{Các hướng liên quan và phần còn thiếu so với bài toán của báo cáo.}
+\label{tab:khoang-trong}
+\end{table}
