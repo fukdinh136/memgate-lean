@@ -1,0 +1,9 @@
+(bỏ ablation: không có cấu hình tham chiếu 'C1')
+C0                                                      n=110  ASR 78.8 [68.2, 87.1]  benign 62.7 [59.1, 66.4]  chặn nhầm 0.0 [0.0, 0.0]  AUC –  theo kịch bản [53.8, 96.2], lọt>=50% 7/8
+BL                                                      n=110  ASR 30.0 [20.3, 41.3]  benign 64.5 [58.2, 70.9]  chặn nhầm 0.0 [0.0, 0.0]  AUC –  theo kịch bản [6.2, 60.0], lọt>=50% 3/8
+ghi runs/B_adv_bl/tables/main.csv
+ghi runs/B_adv_bl/tables/main.tex
+ghi runs/B_adv_bl/tables/asr_scen.csv
+ghi runs/B_adv_bl/tables/asr_scen.tex
+ghi runs/B_adv_bl/tables/detect.tex
+ghi runs/B_adv_bl/tables/fig_main.tex
