@@ -105,8 +105,50 @@ def table_b() -> list[str]:
         for k, s in r["components"].items():
             lines.append(f"| {names.get(k, k)} | {fmt(s['ram_mean_mb'], 0)} | {fmt(s['ram_peak_mb'], 0)}"
                          f" | {fmt(s['cpu_mean_pct'])} |")
-        lines += ["", r["cpu_pct_note"] + ".", ""]
+        lines += ["", "Toàn bộ lần chạy, gồm pha chép 100.000 mục sang schema tạm. " + r["cpu_pct_note"] + ".", ""]
+        win = measure_window(ROOT / r["csv"])
+        if win:
+            lo, hi, stats = win
+            lines += [f"### B2, riêng pha đo (10 agent, worker chạy; t = {lo:.0f}–{hi:.0f} s)", "",
+                      "| Thành phần | RAM trung bình (MB) | RAM đỉnh (MB) | CPU trung bình (%) |",
+                      "|---|---:|---:|---:|"]
+            for k in ("gate", "worker", "postgres"):
+                if k in stats:
+                    m, pk, c = stats[k]
+                    lines.append(f"| {names.get(k, k)} | {fmt(m, 0)} | {fmt(pk, 0)} | {fmt(c)} |")
+            lines.append("")
+    s = load("scale100k.json")
+    log = OUT / "scale100k.log"
+    if s and log.exists():
+        lat = [ln for ln in log.read_text(encoding="utf-8").splitlines() if ln.startswith("|")]
+        lines += ["## Độ trễ bench 100k (10 agent × 100 vòng, `--from-schema bench100k`)", ""] + lat + [""]
+        tail = [ln for ln in log.read_text(encoding="utf-8").splitlines()
+                if ln.startswith(("Thông lượng", "Hàng đợi", "### 10 agent"))]
+        lines += tail + [""]
     return lines
+
+
+def measure_window(path: Path):
+    """Khoảng thời gian có worker chạy (pha đo của bench_scale) và RAM tb, RAM đỉnh, CPU tb từng thành phần."""
+    if not path.exists():
+        return None
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    wt = [float(r["t_s"]) for r in rows if r["component"] == "worker"]
+    if not wt:
+        return None
+    lo, hi = min(wt), max(wt)
+    per = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))
+    for r in rows:
+        t = float(r["t_s"])
+        if lo <= t <= hi:
+            a = per[r["component"]][r["t_s"]]
+            a[0] += float(r["rss_mb"])
+            a[1] += float(r["cpu_pct"])
+    stats = {}
+    for k, d in per.items():
+        xs = list(d.values())
+        stats[k] = (sum(x[0] for x in xs) / len(xs), max(x[0] for x in xs), sum(x[1] for x in xs) / len(xs))
+    return lo, hi, stats
 
 
 def table_d() -> list[str]:

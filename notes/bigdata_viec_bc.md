@@ -73,20 +73,11 @@ bench10k: recall 1,000 từ ef = 40.
 
 ## Đang chạy / còn lại
 
-1. **C:** `PG=$PG scripts/run_c.sh "1 2 4 8" "1 2"`. Mỗi lần: DROP SCHEMA wqN, nạp 10k mục vector tổng hợp,
-   10 agent × 100 vòng (`--worker none`, `--run-id wq`), xả bằng N worker. Kết quả `results/bigdata/wq{N}-r{R}-*`.
-   Bị ngắt giữa chừng: xem file `wq*-r*-drain.json` nào đã có, chạy lại các mức còn thiếu, ví dụ
-   `scripts/run_c.sh "4 8" "1 2"` (mỗi lần tự dựng lại schema, không cần dọn tay).
-2. **B2:** chạy sau C, không chạy song song:
+C (8/8 lần) và B2 đã xong lúc 03:44 ngày 21/12; kết quả và nhận xét ở báo cáo
+`notes/bench/2026-12-21_B_viec_BC.md`, bảng ở `results/bigdata/summary.md`. Trạng thái: chờ thành viên còn lại duyệt;
+M1 chỉ tính sau khi duyệt.
 
-   ```sh
-   python -m harness.bench_scale --store $PG --from-schema bench100k --items 100000 --run-id b2r1 \
-     --json results/bigdata/scale100k.json > results/bigdata/scale100k.log 2>&1 & BPID=$!
-   python scripts/resources.py --csv results/bigdata/res100k.csv --json results/bigdata/res100k.json --until-pid $BPID
-   ```
-
-   `scale100k.json` cũng là điểm 100k của D2.
-3. `python scripts/summarize_bigdata.py`, rồi commit `results/bigdata/` và `results/bigdata/summary.md`.
-4. Chưa làm (sau M1, theo lịch): D2 ở 10k (`--from-schema bench10k --items 10000 --json results/bigdata/s10k.json`),
-   bench1m (tuỳ chọn, cần `maintenance_work_mem` ≥ 2 GB), B1 cho schema của bench an toàn (chưa biết tên schema),
-   số tool call từ trace cho B1.
+Chạy lại C hoặc B2 nếu cần: lệnh ở mục "Đã xong" và trong báo cáo. Còn lại sau M1 (theo lịch): D2 ở 10k
+(`--from-schema bench10k --items 10000 --json results/bigdata/s10k.json`), bench1m (tuỳ chọn, cần
+`maintenance_work_mem` ≥ 2 GB), B1 cho schema của bench an toàn (chưa biết tên schema), số tool call từ trace cho B1,
+và (nếu cần kết luận nút thắt chắc hơn) chạy lại C ở N = 4, 8 kèm `scripts/resources.py`.

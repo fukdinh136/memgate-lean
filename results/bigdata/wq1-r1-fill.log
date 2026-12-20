@@ -1,0 +1,21 @@
+  nạp 500/10000 (nhúng 0 s, ghi 1 s)
+  nạp 5500/10000 (nhúng 0 s, ghi 13 s)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Store: 127.0.0.1:5432/memgate (schema wq1); embedder bge-small-en-v1.5 (vector tổng hợp khi nạp); 10000 mục; 10 agent x 100 vòng; worker none; lần chạy wq
+
+Nạp 10000 mục: 25 s (398 mục/s); nhúng 0 s, ghi store 25 s.
+Chỉ mục HNSW: có dùng (EXPLAIN bước lấy ứng viên của nearest).
+
+### 10 agent đồng thời, 16.5 s
+
+| Thao tác | n | p50 (ms) | p95 (ms) | p99 (ms) | max (ms) |
+|---|---:|---:|---:|---:|---:|
+| observe_user | 1000 | 1.68 | 4.08 | 11.21 | 21.46 |
+| retrieve | 1000 | 98.59 | 133.51 | 157.96 | 225.35 |
+| write | 1000 | 3.79 | 6.94 | 10.83 | 27.40 |
+| authorize | 1000 | 55.88 | 108.15 | 124.24 | 164.74 |
+| authorize, context A/T | 232 | 2.78 | 8.47 | 11.92 | 19.17 |
+| authorize, context U | 768 | 67.37 | 111.48 | 126.59 | 164.74 |
+
+Thông lượng ghi: 60.5 write/s (1000 write, mọi agent cộng lại, xen với retrieve và authorize); toàn bộ thao tác 242.0 thao tác/s.
+Hàng đợi job lúc kết thúc: 1000.
