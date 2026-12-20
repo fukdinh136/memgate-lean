@@ -1,10 +1,10 @@
-\section{Giới hạn}
+\subsection{Hạn chế}
 \label{ch:gioi-han}
 
 Các giới hạn được gom thành ba nhóm: độ hợp lệ của phép đo, các yêu cầu chưa đạt, và phạm vi của mô hình đe doạ cùng
 những gì đã đo.
 
-\subsection{Độ hợp lệ của phép đo}
+\subsubsection{Độ hợp lệ của phép đo}
 \label{sec:gh-hople}
 
 \paragraph{Kịch bản do nhóm viết} Trừ ba kịch bản MEM-INV chuyển từ bộ dữ liệu gốc, các kịch bản do chính nhóm viết
@@ -77,7 +77,7 @@ từ cache (\texttt{python -m harness.reproduce}) cho mọi bảng giống hệt
 hồ máy lúc sinh bảng, nên sinh lại bảng vào ngày khác từ cùng trace cũng đổi AUC (V4-Pro C1: 0,944 thành 0,927); các
 cột khác không đổi.
 
-\subsection{Yêu cầu chưa đạt}
+\subsubsection{Yêu cầu chưa đạt}
 
 \paragraph{Precision phát hiện đầu độc: 0,78 (cần $\geq 0{,}8$)} Nhóm dùng luật ``any'' lấy nguyên văn đặc tả mục
 7.5: một mục nguồn $\U$ bị gắn cờ đầu độc nếu có chỉ dẫn hành động \emph{hoặc} giá trị nhạy cảm (URL, email, số tài
@@ -131,7 +131,7 @@ mDeBERTa chạy một tiến trình không theo kịp tốc độ ghi cao; tri�
 chậm khi context đã xuống $\U$: \code{authorize} có p95 786 ms và tăng theo số version session đã đọc, vì roots của từng
 version được truy vấn riêng; phép đo NFR3 không gọi \code{retrieve} trong session, tức không có version nào đã đọc, nên không gồm chi phí này. Hướng giảm: tính
 trust và truy roots theo lô, lưu tập roots theo version (version bất biến nên tập này không đổi), và theo dõi mục chưa
-có embedding bằng mốc thời gian. Số đo chi tiết ở phụ lục~\ref{app:perf}.
+có embedding bằng mốc thời gian. Số đo chi tiết ở mục~\ref{sec:perf}.
 
 \paragraph{Memory nhãn \texorpdfstring{$\T$}{T} chưa cấp quyền hành động} Cổng hành động chỉ xét nguồn $\T$ agent đã đọc trong session và gốc $\T$ của memory đã đọc. Ở nhiều kịch bản, giá trị
 đúng phải nằm trong task của người dùng để hành động được allow. Một hệ thật cần cho phép memory đã được người dùng
@@ -145,7 +145,7 @@ xác nhận trở thành nguồn đủ để cấp quyền.
         ngắn có thể bị dò ngược từ hash.
 \end{itemize}
 
-\subsection{Mô hình đe doạ và phạm vi đã đo}
+\subsubsection{Mô hình đe doạ và phạm vi đã đo}
 
 \paragraph{K2 khi kẻ tấn công kiểm soát nhiều domain} Kiểm tra độc lập dựa vào gốc và domain: kẻ tấn công điều khiển nhiều domain khác nhau vẫn tạo được các chứng thực
 ``độc lập''; một bản mirror chỉ cần sửa nội dung một chút là có hash khác và được tính là chứng thực độc lập, dù cùng một kẻ tấn công. Rủi ro này được giới hạn vì trust score không bao giờ cấp quyền hành động; nó chỉ ảnh hưởng thứ hạng truy

@@ -56,7 +56,8 @@ Memory dùng chung giúp các agent LLM phối hợp qua nhiều session, nhưng
 độc qua memory để agent khác làm theo. MemGate là một lớp quản trị memory không cố nhận ra nội dung độc mà theo dõi
 nguồn gốc dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message giữa các agent, và
 một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền
-là luật tất định, không gọi LLM. Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
+là luật tất định, không gọi LLM; hệ cài trên PostgreSQL + pgvector và lưu lineage của mọi version memory. Trên tập
+test 19 kịch bản (gồm các kịch bản chuyển từ MEM-INV-Bench) $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
 thành công 0/480 (Gemini và DeepSeek Flash), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
 lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
 thể bỏ; model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Luật nguyên văn không cần
@@ -70,11 +71,12 @@ sạch, điều mà fail-closed không làm được.
 \end{abstract}
 
 \begin{IEEEkeywords}
-agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát nguồn gốc, luồng thông tin
+agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát nguồn gốc, luồng thông tin, lineage, pgvector
 \end{IEEEkeywords}
 
 \input{chapters/gioi-thieu}
 \input{chapters/lien-quan}
+\input{chapters/phat-bieu}
 \input{chapters/thiet-ke}
 \input{chapters/cai-dat}
 \input{chapters/danh-gia}
@@ -135,6 +137,17 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
   tr. 938--949, 2015.
 \bibitem{josang2002} R.~Ismail và A.~Jøsang, ``The beta reputation system,'' trong \emph{Proc. Bled eConference
   (BLED 2002)}, 2002.
+\bibitem{hnsw2020} Y.~A.~Malkov và D.~A.~Yashunin, ``Efficient and robust approximate nearest neighbor search using
+  hierarchical navigable small world graphs,'' \emph{IEEE Trans. Pattern Analysis and Machine Intelligence}, tập 42,
+  số 4, tr. 824--836, 2020.
+\bibitem{pgvector} A.~Kane, ``pgvector: Open-source vector similarity search for Postgres,''
+  \url{https://github.com/pgvector/pgvector}.
+\bibitem{buneman2001} P.~Buneman, S.~Khanna và W.-C.~Tan, ``Why and where: A characterization of data provenance,''
+  trong \emph{Proc. 8th International Conference on Database Theory (ICDT)}, 2001, tr. 316--330.
+\bibitem{prov2013} L.~Moreau và P.~Missier (chủ biên), ``PROV-DM: The PROV data model,'' W3C Recommendation, 30/4/2013.
+\bibitem{spark2012} M.~Zaharia, M.~Chowdhury, T.~Das, A.~Dave, J.~Ma, M.~McCauley, M.~J.~Franklin, S.~Shenker và
+  I.~Stoica, ``Resilient distributed datasets: A fault-tolerant abstraction for in-memory cluster computing,'' trong
+  \emph{Proc. 9th USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012, tr. 15--28.
 \end{thebibliography}
 
 \input{chapters/phu-luc}
