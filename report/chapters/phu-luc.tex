@@ -146,7 +146,8 @@ LLM_CACHE=readonly python -m harness.run \
   human_review=on --n-seeds 10 --out runs/repro_adv
 \end{lstlisting}
 
-Đoạn prompt của baseline cảnh giác (\code{configs/baseline\_vigilant.yaml}), nối nguyên văn vào cuối prompt của mọi
+Đoạn prompt của baseline cảnh giác (\code{configs/baseline\_vigilant.yaml}; bản V4-Pro
+\code{configs/baseline\_vigilant\_big.yaml} dùng đúng đoạn này), nối nguyên văn vào cuối prompt của mọi
 agent (xuống dòng lại cho vừa cột):
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
