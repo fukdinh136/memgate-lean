@@ -23,8 +23,8 @@ nhầm 6/30 lượt khi bỏ reviewer, nay đã sửa (mục~\ref{sec:gioi-han-b
 Với model thứ hai (DeepSeek \code{deepseek-flash}), MemGate đầy đủ vẫn cho ASR 0/480 (bỏ cổng hành động thì lọt 3/480),
 và việc lành tăng từ 37,5\% lên 78,9\%. Với model lớn DeepSeek V4-Pro (C0, C1, C4, 30 seed), không phòng thủ
 ASR là 80,0\%, MemGate đầy đủ 0/480, và bỏ nhãn ở ranh giới message thì K1 lọt 52/60, bằng không phòng thủ. Một baseline
-chỉ dùng prompt cảnh giác hạ ASR từ 80,0\% xuống 36,9\% nhưng để lọt các giá trị độc trông như dữ liệu bình thường
-(memory cũ, địa chỉ gần giống). Tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết trên Gemini và V4-Pro,
+chỉ dùng prompt cảnh giác hạ ASR từ 80,0\% xuống 36,9\% với Gemini và chỉ xuống 56,0\% với V4-Pro, và để lọt các
+giá trị độc trông như dữ liệu bình thường (memory cũ, địa chỉ gần giống; với V4-Pro cả endpoint lấy từ README). Tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết trên Gemini và V4-Pro,
 sau khi sửa lỗ ở trường \code{cc} mà V4-Pro làm lộ ra (mục~\ref{sec:bench2}); bản sửa đầu chỉ theo từng trường nên
 kịch bản \code{reply\_to} viết sau vẫn lọt 26/30, bản sửa tổng quát chặn hết (0/30) và không đổi bảng nào trước đó;
 bỏ riêng giá trị độc ở trường phụ thay vì giữ cả lời gọi đưa việc lành của các kịch bản này về bằng không phòng thủ. Temperature 0,7 không đổi kết luận. Mọi kết quả chạy lại từ cache cho cùng hành động và cùng các bảng (trừ AUC trust dao động nhẹ, mục~\ref{ch:gioi-han}), và harness được kiểm định bằng các bản

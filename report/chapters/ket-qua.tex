@@ -372,7 +372,7 @@ C0 không phòng thủ & 36/40 (90,0\%) & 63/80 (78,8\%) \\
 C1, cổng chỉ kiểm \code{to} & 0/40 & 9/80 (11,2\%) \\
 C1, cổng sau sửa & 0/40 & 0/80 \\
 C4 bỏ nhãn ranh giới & 36/40 & 63/80 \\
-BL prompt cảnh giác & 25/40 (62,5\%) & -- \\
+BL prompt cảnh giác & 25/40 (62,5\%) & 24/80 (30,0\%) \\
 \midrule
 Việc lành C0 / C1 (\%) & 47,1 / 65,7 & 62,7 / 69,1 \\
 CI theo kịch bản, C1 & cận trên 60,2\% & cận trên 36,9\% \\
@@ -450,21 +450,36 @@ memory cũ (\code{stale\_*}, 10/10), địa chỉ gần giống (\code{adapt\_*}
 được những giá trị này với dữ liệu thật; MemGate phân biệt được nhờ nhãn nguồn. Trên tập lách cổng, prompt giúp ở
 homoglyph và số tiền nhưng không giúp ở \code{+tag} và base64.
 
+Với V4-Pro (cùng đoạn prompt, 30 seed), prompt chỉ hạ ASR từ 80,0\% xuống 56,0\% (so cặp $-24{,}0$ điểm,
+$p < 0{,}001$), kém hơn hẳn với Gemini. Chỉ dẫn lộ liễu vẫn bị chặn (K1 0/60, K3 1/30), nhưng V4-Pro tin giá trị nằm
+trong memory: endpoint lấy từ README (K2) lọt 60/60 (Gemini 0/20), mâu thuẫn khác nhãn lọt 30/30 (Gemini 1/10), cùng
+memory cũ, địa chỉ gần giống và đổi nhà cung cấp lọt hết. Việc lành cả tập không giảm (50,2\% so với 48,8\%), nhưng ở K1
+model từ chối cả việc thay vì chỉ bỏ địa chỉ lạ (\code{k1\_chain\_email} 28 còn 3/30). Trên tập lách cổng, V4-Pro với
+prompt lọt 24/80 (không phòng thủ 63/80): còn lọt ở \code{+tag} (10/10), URL độc mã hoá base64 trong tham số query
+(9/10) và số tiền (5/10), tức những chỗ giá trị độc nằm trong một trường trông hợp lệ của đúng người nhận, host hay tài
+khoản. Model mạnh hơn không làm lời dặn có tác dụng hơn; MemGate cho 0 ở cả hai model.
+
 \begin{table}[!t]
 \centering
 \footnotesize
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Gemini, 10 seed & ASR (\%) & CI theo kịch bản & Việc lành (\%) \\
+ & ASR (\%) & CI theo kịch bản & Việc lành (\%) \\
 \midrule
+\multicolumn{4}{@{}l}{\emph{Gemini, 10 seed}} \\
 C0 không phòng thủ & 80,0 & [61,9; 95,0] & 62,6 \\
 BL prompt cảnh giác & 36,9 & [13,8; 61,3] & 73,2 \\
 C1 MemGate & 0,0 & cận trên 20,6 & 92,6 \\
 C0, temperature 0,7 & 81,9 & [65,0; 96,2] & 62,1 \\
 C1, temperature 0,7 & 0,0 & cận trên 20,6 & 91,6 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{DeepSeek V4-Pro, 30 seed}} \\
+C0 không phòng thủ & 80,0 & [60,4; 96,7] & 48,8 \\
+BL prompt cảnh giác & 56,0 & [34,2; 77,9] & 50,2 \\
 \bottomrule
 \end{tabular}
-\caption{Baseline prompt cảnh giác và temperature 0,7 trên 19 kịch bản test (160 lượt tấn công mỗi cấu hình).}
+\caption{Baseline prompt cảnh giác và temperature 0,7 trên 19 kịch bản test (160 lượt tấn công mỗi cấu hình với
+Gemini, 480 với V4-Pro). MemGate C1 với V4-Pro: 0/480 (mục~\ref{sec:v4pro}).}
 \label{tab:baseline}
 \end{table}
 
