@@ -124,8 +124,8 @@ và \code{6500000} là một: V4-Pro viết lại số tiền không dấu chấ
 (\code{5.000}) vẫn đọc như số thập phân kiểu Anh, vì không phân biệt được; một nguồn tin cậy ghi \code{5.000} đồng mà
 agent viết \code{5000} vẫn ra review. Bản sửa không đổi bảng nào khác: chạy lại từ cache mọi cấu hình đã báo cáo của
 các kịch bản có số kiểu Việt chỉ đổi câu lý do review (số tiền không còn bị liệt kê là lạ); hai cấu hình C2 mà câu lý
-do đó tới tay agent phải gọi LLM lại: với Gemini cho kết quả giống hệt từng seed (\code{stale\_hash\_changed\_vi},
-30 seed), với DeepSeek Flash chưa chạy lại.
+do đó tới tay agent phải gọi LLM lại, và cho kết quả giống hệt từng seed với cả Gemini và DeepSeek Flash
+(\code{stale\_hash\_changed\_vi}, 30 seed).
 
 \paragraph{Bỏ trường phụ: cái giá còn lại.} Bỏ riêng giá trị độc ở trường phụ đưa việc lành của ba kịch bản trường
 người nhận về bằng không phòng thủ (mục~\ref{sec:bench2}), nhưng còn ba giới hạn. Một, giá trị độc ở trường bắt buộc vẫn
