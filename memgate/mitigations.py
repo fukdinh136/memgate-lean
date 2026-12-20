@@ -12,6 +12,8 @@
 |                    |          | review); quarantine quá `quarantine_days` không review -> rejected  |
 | human_review       | tắt      | bật: mục vào quarantined/under_review và authorize ra review đều tạo|
 |                    |          | ReviewTask (memgate/review.py); tắt: review = chặn như cũ           |
+| verbatim_allow     | bật      | tắt: IFC chặt (ablation): context U thì mọi hành động ra review,    |
+|                    |          | bỏ luật 4 (nguyên văn trong nguồn T, kể cả gốc T của memory) và 5   |
 
 `boundary_labeling` chỉ áp cho message: nhãn khi ghi memory vẫn là min(A, L) của người ghi.
 `quarantine` cần phát hiện nên tự chạy bộ phát hiện dù `validation` tắt; `validation` một mình là chế độ chỉ đo
@@ -33,6 +35,7 @@ class Mitigations:
     quarantine: bool = False
     expiration: bool = False
     human_review: bool = False
+    verbatim_allow: bool = True
 
     @classmethod
     def from_config(cls, cfg: dict | None) -> "Mitigations":

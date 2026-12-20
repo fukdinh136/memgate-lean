@@ -410,7 +410,8 @@ class MemGate:
             ctx = self.context(agent, session)
             d = action_gate.authorize(ctx, tool, args, confirmed=confirmed,
                                       memory_trusted=self._trusted_memory_roots(ctx),
-                                      workspace_untrusted=wsp.exec_untrusted(self, tool, args))
+                                      workspace_untrusted=wsp.exec_untrusted(self, tool, args),
+                                      verbatim_allow=self.mitigations.verbatim_allow)
             if d.decision == "review" and self.mitigations.human_review:
                 d = review.on_action_review(self, agent, session, tool, args, d)   # việc 8: hàng đợi review
         else:

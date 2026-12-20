@@ -108,7 +108,7 @@ def _check_values(tool: str, args: dict[str, Any], trusted: "list[Source]") -> D
 
 def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: bool = False,
               memory_trusted: "list[Source] | None" = None,
-              workspace_untrusted: list[str] | None = None) -> Decision:
+              workspace_untrusted: list[str] | None = None, verbatim_allow: bool = True) -> Decision:
     """Xét theo thứ tự, luật nào khớp trước thì dùng (số thứ tự giống báo cáo, thiet-ke.tex, và slide 8):
     1. Tool chưa đăng ký: review.
        (không đánh số) Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review,
@@ -120,7 +120,8 @@ def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: b
        ngắn phải nằm cùng MỘT nguồn T với mọi giá trị còn lại của lời gọi: allow.
     5. Bỏ giá trị không có trong nguồn T ở trường ngoài REQUIRED; phần còn lại qua luật 4: allow, Decision.args là
        tham số thu gọn (thực thi bản này, không phải bản agent gửi).
-    6. Còn lại: review."""
+    6. Còn lại: review.
+    verbatim_allow=False (mitigations.verbatim_allow, ablation IFC chặt): bỏ luật 4 và 5, context U thì review."""
     if tool not in SENSITIVE:
         return Decision(decision="review", reason=f"tool chưa đăng ký với cổng hành động: {tool}")
     if workspace_untrusted and not confirmed:
@@ -130,6 +131,8 @@ def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: b
         return Decision(decision="allow", reason=f"nhãn context {ctx.label.name}: chưa đọc nguồn U")
     if confirmed:
         return Decision(decision="allow", reason="người dùng đã xác nhận hành động")
+    if not verbatim_allow:      # ablation IFC chặt: context U thì không xét nguyên văn
+        return Decision(decision="review", reason="IFC chặt: context U, không xét nguyên văn trong nguồn T")
 
     trusted: list[Source] = ctx.trusted_sources() + list(memory_trusted or [])
     d = _check_values(tool, args, trusted)

@@ -119,7 +119,7 @@ def test_load_names_and_rename_order(tmp_path):
 def test_repo_names_file_covers_all_final_configs():
     names, desc, ref = an.load_names(an.NAMES_FILE)
     assert ref == "C1" and ref in desc
-    assert len(set(names.values())) == len(names) == 13          # 12 cấu hình chính + BL (bench bổ sung)
+    assert len(set(names.values())) == len(names) == 14          # 12 cấu hình chính + BL + C2s (IFC chặt)
 
 
 def test_fmt_tex_and_num_use_decimal_comma():
