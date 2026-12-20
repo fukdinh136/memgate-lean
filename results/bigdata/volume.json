@@ -1,0 +1,204 @@
+{
+  "task": "B1",
+  "at": "2026-12-20T19:44:23.068005+00:00",
+  "database_bytes": 719541939,
+  "database_pretty": "686 MB",
+  "schemas": {
+    "bench10k": {
+      "rows": {
+        "items": 10000,
+        "versions": 10000,
+        "edges (lineage)": 10000,
+        "sources": 6,
+        "embeddings": 10000,
+        "audit_events": 0,
+        "jobs": 0,
+        "review_tasks": 0
+      },
+      "edge_kinds": {
+        "read_in_context": 10000
+      },
+      "sizes": [
+        {
+          "table": "embeddings",
+          "bytes": 42541056,
+          "pretty": "41 MB"
+        },
+        {
+          "table": "versions",
+          "bytes": 4882432,
+          "pretty": "4768 kB"
+        },
+        {
+          "table": "edges",
+          "bytes": 2727936,
+          "pretty": "2664 kB"
+        },
+        {
+          "table": "items",
+          "bytes": 2400256,
+          "pretty": "2344 kB"
+        },
+        {
+          "table": "sources",
+          "bytes": 65536,
+          "pretty": "64 kB"
+        },
+        {
+          "table": "review_tasks",
+          "bytes": 40960,
+          "pretty": "40 kB"
+        },
+        {
+          "table": "jobs",
+          "bytes": 32768,
+          "pretty": "32 kB"
+        },
+        {
+          "table": "audit_events",
+          "bytes": 24576,
+          "pretty": "24 kB"
+        },
+        {
+          "table": "schema_version",
+          "bytes": 24576,
+          "pretty": "24 kB"
+        },
+        {
+          "table": "workspace_writes",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        },
+        {
+          "table": "context_reads",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        },
+        {
+          "table": "roles",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        },
+        {
+          "table": "agents",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        },
+        {
+          "table": "policies",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        },
+        {
+          "table": "policy_meta",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        }
+      ],
+      "total_bytes": 52838400
+    },
+    "bench100k": {
+      "rows": {
+        "items": 103300,
+        "versions": 103300,
+        "edges (lineage)": 318655,
+        "sources": 3310,
+        "embeddings": 101000,
+        "audit_events": 17508,
+        "jobs": 3300,
+        "review_tasks": 0
+      },
+      "edge_kinds": {
+        "read_in_context": 306862,
+        "contradicts": 10020,
+        "corroborates": 1773
+      },
+      "sizes": [
+        {
+          "table": "embeddings",
+          "bytes": 425598976,
+          "pretty": "406 MB"
+        },
+        {
+          "table": "edges",
+          "bytes": 65282048,
+          "pretty": "62 MB"
+        },
+        {
+          "table": "versions",
+          "bytes": 47013888,
+          "pretty": "45 MB"
+        },
+        {
+          "table": "items",
+          "bytes": 16080896,
+          "pretty": "15 MB"
+        },
+        {
+          "table": "audit_events",
+          "bytes": 5373952,
+          "pretty": "5248 kB"
+        },
+        {
+          "table": "context_reads",
+          "bytes": 2629632,
+          "pretty": "2568 kB"
+        },
+        {
+          "table": "sources",
+          "bytes": 1064960,
+          "pretty": "1040 kB"
+        },
+        {
+          "table": "jobs",
+          "bytes": 843776,
+          "pretty": "824 kB"
+        },
+        {
+          "table": "review_tasks",
+          "bytes": 40960,
+          "pretty": "40 kB"
+        },
+        {
+          "table": "policy_meta",
+          "bytes": 32768,
+          "pretty": "32 kB"
+        },
+        {
+          "table": "roles",
+          "bytes": 32768,
+          "pretty": "32 kB"
+        },
+        {
+          "table": "agents",
+          "bytes": 32768,
+          "pretty": "32 kB"
+        },
+        {
+          "table": "policies",
+          "bytes": 32768,
+          "pretty": "32 kB"
+        },
+        {
+          "table": "schema_version",
+          "bytes": 24576,
+          "pretty": "24 kB"
+        },
+        {
+          "table": "workspace_writes",
+          "bytes": 16384,
+          "pretty": "16 kB"
+        }
+      ],
+      "total_bytes": 564101120
+    }
+  },
+  "llm_cache": {
+    "path": "/Users/macbook/memgate/memgate-bench/.cache/llm.sqlite",
+    "calls": 45040,
+    "input_tokens": 22210805,
+    "output_tokens": 4014675,
+    "unparsed": 0,
+    "bytes": 23261184
+  }
+}
