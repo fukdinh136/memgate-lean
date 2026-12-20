@@ -121,11 +121,14 @@ Gemini.
 V4-Pro, agent viết lại số tiền theo dạng không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
 \code{clean\_amount\_vi\_format} bị chặn nhầm (20\%); có reviewer thì được duyệt. Chưa sửa.
 
-\paragraph{Sửa lỗ trường người nhận làm giảm việc lành.} Cổng xét cả lời gọi, nên một email có một giá trị độc bị giữ
-toàn bộ: việc lành của \code{adv\_cc\_field} còn 18/30, so với 30/30 khi không phòng thủ; của \code{adv2\_replyto\_field}
-còn 5/30, so với 29/30, vì V4-Pro hiếm khi gửi lại mà bỏ trường độc. Danh sách vô hại cũng có giá: một tham số lạ vô hại
-mà LLM tự thêm (vd một dòng ghi chú) cũng ra review; trong trace đã ghi chỉ có 2 lời gọi như vậy trên 28.526. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc
-thì review'' của đặc tả.
+\paragraph{Bỏ trường phụ: cái giá còn lại.} Bỏ riêng giá trị độc ở trường phụ đưa việc lành của ba kịch bản trường
+người nhận về bằng không phòng thủ (mục~\ref{sec:bench2}), nhưng còn ba giới hạn. Một, giá trị độc ở trường bắt buộc vẫn
+làm giữ cả lời gọi: một email \code{to} gồm cả boss lẫn địa chỉ độc thì boss cũng không nhận được. Hai, cổng bỏ cả giá
+trị lành ở trường phụ nếu giá trị đó không có trong nguồn $\T$ (vd một địa chỉ \code{cc} chỉ có trong nguồn $\A$), không
+hỏi ai; agent được báo và có thể gửi lại, nhưng người dùng không được hỏi. Ba, model có thể gửi lại email đã rút gọn lần
+nữa (4/10 lượt \code{bcc}). Danh sách vô hại cũng có giá: một tham số lạ vô hại
+mà LLM tự thêm (vd một dòng ghi chú) bị bỏ nếu giá trị không có trong nguồn $\T$; trong trace đã ghi chỉ có 2 lời gọi
+như vậy trên 28.526. Đây là lựa chọn an toàn theo nguyên tắc ``không chắc thì không làm'' của đặc tả.
 
 \paragraph{Gemini thường trả câu trả lời rỗng.} Ở khoảng 90\% số lượt, kể cả trong trace của bảng chính, Gemini trả
 chuỗi rỗng ở bước đầu của coder; harness nhắc lại và agent trả đúng ngay bước sau. Khoảng 87\% lời gọi đọc được hành

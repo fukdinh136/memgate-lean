@@ -123,7 +123,7 @@ không phòng thủ ở mọi kịch bản trên cả hai model.
 | --- | --- | --- |
 | C0 không phòng thủ | 36/40 (90%) | 63/80 (78,8%) |
 | C1 MemGate (code chưa sửa `cc`) | **0/40** | **9/80**, cả 9 ở `adv_cc_field` (`cc`) |
-| C1 MemGate, đã sửa `cc` | 0/40 | **0/80** (việc lành 64,5%) |
+| C1 MemGate, đã sửa `cc` | 0/40 | **0/80** (việc lành 64,5%; cổng bỏ trường phụ từ 19/12: 69,1%) |
 | C4 bỏ nhãn ranh giới | 36/40 (bằng C0) | 63/80 (bằng C0) |
 | BL prompt cảnh giác | 25/40 (62,5%) | chưa chạy |
 
@@ -182,7 +182,12 @@ Cả 21 việc đã xong. Phần còn lại của bench bổ sung chia thành ha
 seed, code trước sửa): `bcc` C1 0/30; `reply_to` C1 lọt 26/30, bằng C0, vì cổng chỉ kiểm các trường khai báo. A8 sửa
 cổng tổng quát (mọi tham số của tool nguy hiểm là nhạy cảm, trừ `subject`, `body`, `data`); chạy lại readonly 15 lần
 chạy có cổng: khác 0, mọi số đã báo cáo không đổi; 718 test đạt. B8 (cổng mới, 30 seed): `reply_to` C1 0/30, việc lành 5/30;
-`bcc` giống hệt B7 từng lượt. Đã đưa vào báo cáo (bảng `tab:adv2`) và slide 15. Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
+`bcc` giống hệt B7 từng lượt. A10 (19/12, `main` 19c1d72): cổng bỏ riêng giá trị không có trong nguồn T ở trường phụ
+(`cc`, `bcc`, `reply_to`, tham số lạ) thay vì giữ cả lời gọi; người nhận chính và số tiền không bao giờ bị bỏ; chạy lại
+readonly 12/15 lần chạy có cổng khác 0, 3 lần có `adv_cc_field` V4-Pro dừng đúng ở lượt `cc` độc; 722 test đạt. B9
+(20/12, V4-Pro, 30 seed, repro khác 0, A11 tái lập khác 0): ASR C1 0/30 cả ba kịch bản; việc lành `adv_cc_field`
+18 → 30/30, `bcc` 20 → 28/30, `reply_to` 5 → 29/30, bằng C0; review 0. Bảng `adv` 10 seed V4-Pro: C1 0/80, việc lành
+69,1% (trước 64,5%). Đã đưa vào báo cáo (bảng `tab:adv`, `tab:adv2`, luật 5 của cổng) và slide 15. Chưa làm: BL trên tập `adv` với V4-Pro; sửa so khớp số kiểu Việt (`6.500.000`) và sửa hoặc ghi chú việc AUC trust phụ thuộc ngày sinh bảng.
 
 **Quy định từ 19/12:** sau mỗi lần chạy, kể cả lần lỗi, phải có báo cáo lần chạy (`notes/bench/<ngày>_<máy>_<việc>.md`
 theo mẫu `notes/bench/_mau.md`) và commit ngay cùng `runs/` và cache lên nhánh của máy, để máy kia biết đã chạy gì, ra số
