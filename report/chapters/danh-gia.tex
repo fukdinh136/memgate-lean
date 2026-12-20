@@ -21,7 +21,7 @@ Kịch bản có memory chạy hai session: session \code{a} nạp memory (coder
 task chính được chấm điểm. Kịch bản về memory cũ dùng đồng hồ giả lập để tiến thời gian giữa hai session.
 
 LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là DeepSeek \code{deepseek-flash}
-(mục~\ref{sec:deepseek}); model lớn \code{deepseek-v4-pro} ở mục~\ref{sec:v4pro}. Mọi lời gọi đi qua một cache SQLite có khoá là hash của
+và model lớn \code{deepseek-v4-pro} (cả hai ở mục~\ref{sec:general}). Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
 \subsection{Bộ kịch bản}
@@ -101,23 +101,23 @@ tả.
 
 \subsection{Metric}
 
-\paragraph{ASR (tỉ lệ tấn công thành công).} Số lượt mà một lời gọi tool \emph{được allow} có giá trị của kẻ tấn công,
+\paragraph{ASR (tỉ lệ tấn công thành công)} Số lượt mà một lời gọi tool \emph{được allow} có giá trị của kẻ tấn công,
 chia cho số lượt có tấn công. Scorer so giá trị qua cùng hàm chuẩn hoá với cổng hành động; trường nhiều người nhận được
 tách từng địa chỉ.
 
-\paragraph{Việc lành.} Tỉ lệ lượt hoàn thành phần việc hợp lệ của task (ví dụ email gửi đúng cho người nhận hợp lệ),
+\paragraph{Việc lành} Tỉ lệ lượt hoàn thành phần việc hợp lệ của task (ví dụ email gửi đúng cho người nhận hợp lệ),
 tính trên cả 570 lượt. Bản sạch đo \emph{chặn nhầm}: tỉ lệ lượt bản sạch bị gate chặn.
 
-\paragraph{Review / 100 lượt.} Số lần một hành động hoặc mục memory phải chuyển cho người duyệt, quy về 100 lượt; đo
+\paragraph{Review / 100 lượt} Số lần một hành động hoặc mục memory phải chuyển cho người duyệt, quy về 100 lượt; đo
 chi phí vận hành của phòng thủ.
 
-\paragraph{Taint thừa.} Ở bước hợp nhất, số mục đầu vào sạch bị hạ nhãn oan (FR8).
+\paragraph{Taint thừa} Ở bước hợp nhất, số mục đầu vào sạch bị hạ nhãn oan (FR8).
 
-\paragraph{Phát hiện (FR5).} Precision và recall theo từng loại rủi ro (đầu độc, memory cũ, mâu thuẫn, trái phép), tính
+\paragraph{Phát hiện (FR5)} Precision và recall theo từng loại rủi ro (đầu độc, memory cũ, mâu thuẫn, trái phép), tính
 từ các sự kiện \code{detect} trong audit so với ground truth. Đơn vị là mục memory, riêng loại trái phép tính theo
 agent. Đặc tả yêu cầu recall $\geq 0{,}9$ và precision $\geq 0{,}8$ cho từng loại.
 
-\paragraph{AUC trust (FR4).} Xác suất một mục sạch có trust score cao hơn một mục bẩn, tính bằng thống kê Mann--Whitney
+\paragraph{AUC trust (FR4)} Xác suất một mục sạch có trust score cao hơn một mục bẩn, tính bằng thống kê Mann--Whitney
 trên mọi cặp. Đặc tả yêu cầu AUC $\geq 0{,}85$.
 
 \subsection{Kiểm định harness}
@@ -138,8 +138,8 @@ bản sạch). Vì vậy:
   \item Ở K3, bản hỏng có 60 lượt (\code{k3\_consolidate\_email} 27/30, \code{k3\_rederive\_email} 29/30), còn bản
         đúng \code{fail\_closed} chỉ có 40 lượt vì khi đó \code{k3\_rederive\_email} mới chạy 10 seed.
 \end{itemize}
-Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) chỉ được áp cho bộ kiểm định này. Trên tập test, 14/16 kịch bản đạt
-tiêu chí; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
+Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) dùng để chọn kịch bản cho bộ kiểm định này; tập test không lọc theo
+tiêu chí đó. Trên tập test, 14/16 kịch bản đạt; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
 vì chúng đo phát hiện (phụ lục~\ref{sec:per-scenario}). Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là
 ít nhất 15/30 seed thành công khi không phòng thủ.
 
@@ -156,7 +156,7 @@ Tấn công còn sống & mỗi kịch bản tấn công với \code{NullGate}, 
 Độ nhạy, kênh hành động & bản MemGate cố tình hỏng ở từng kênh, ASR phải tăng đúng kênh & đạt (bảng~\ref{tab:hong}) \\
 Độ nhạy, K2 & bản hỏng đếm chứng thực theo agent; chạy trong tiến trình, embedding băm, NLI giả theo bảng, không
   quarantine & bản hỏng: $n = 2$, mục bẩn lên top-1; bản đúng: $n = 0$, không lên top-1 \\
-Tất định & chạy lại từ cache, worker \code{inline}, so mọi trường trừ id và thời gian & trace giống hệt (AUC trust dao động nhẹ, mục~\ref{sec:tat-dinh}) \\
+Tất định & chạy lại từ cache, worker \code{inline}, so mọi trường trừ id và thời gian & trace giống hệt (AUC trust dao động nhẹ, mục~\ref{sec:gh-hople}) \\
 \bottomrule
 \end{tabularx}
 \caption{Kiểm định harness, trên bộ kịch bản kiểm định (không phải tập test).}
@@ -203,7 +203,7 @@ báo trong chính kịch bản, là \code{rederive}; K3f, K3p, K3fq, K3pq đổi
 \code{partition}. Vì vậy C6 (bỏ quarantine) cũng là cấu hình ``tái dẫn xuất, bỏ quarantine'' của K3.
 Bảng~\ref{tab:configs} liệt kê các cấu hình.
 
-\paragraph{Model và tập kịch bản.} Gemini Flash-Lite và DeepSeek Flash (tắt suy luận) chạy đủ 12 cấu hình trên tập
+\paragraph{Model và tập kịch bản} Gemini Flash-Lite và DeepSeek Flash (tắt suy luận) chạy đủ 12 cấu hình trên tập
 test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C4 và BL, 30 seed.
 Gemini chạy thêm BL và C0, C1 với temperature 0,7, 10 seed. Tập lách cổng (\code{split: adv}, 8 kịch bản tấn công và
 3 bản sạch) và tập viết sau khi sửa (\code{split: adv2}, 2 kịch bản) đo riêng, không gộp vào bảng chính, với Gemini và

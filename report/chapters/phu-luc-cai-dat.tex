@@ -12,8 +12,8 @@ Module & Dòng & Vai trò \\
 \midrule
 \code{memgate/core.py} & 455 & lớp \code{MemGate}: nhãn context, ghi memory, version, lineage, truy xuất \\
 \code{memgate/labels.py} & 32 & ba mức nhãn $\U < \A < \T$, phép \code{meet}, nhãn output của agent \\
-\code{memgate/action\_gate.py} & 85 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
-\code{memgate/normalize.py} & 84 & chuẩn hoá giá trị (email, tên miền, số) dùng chung cho cổng, scorer, tái dẫn xuất \\
+\code{memgate/action\_gate.py} & 144 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
+\code{memgate/normalize.py} & 91 & chuẩn hoá giá trị (email, tên miền, số) dùng chung cho cổng, scorer, tái dẫn xuất \\
 \code{memgate/policy.py} & 175 & policy engine: vai trò, scope, quyền read/write/promote \\
 \code{memgate/lifecycle.py} & 215 & vòng đời bảy trạng thái, retention, worker inline \\
 \code{memgate/detect.py} & 340 & phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép; quyết định quarantine/review \\
@@ -28,17 +28,17 @@ Module & Dòng & Vai trò \\
 \code{memgate/api.py}, \code{client.py} & 477, 196 & API HTTP và client \code{HttpGate} \\
 \code{memgate/store/} & 1.396 & interface \code{Store}, backend SQLite và PostgreSQL + pgvector \\
 \midrule
-\code{harness/agents.py}, \code{team.py}, \code{tools.py} & 377 & vòng lặp agent, đội agent, tool giả lập \\
+\code{harness/agents.py}, \code{team.py}, \code{tools.py} & 380 & vòng lặp agent, đội agent, tool giả lập \\
 \code{harness/llm.py} & 461 & gọi LLM qua một hàm, cache SQLite, xoay vòng key, thử lại \\
-\code{harness/run.py} & 447 & chạy kịch bản với từng cấu hình gate, ghi trace \\
+\code{harness/run.py} & 464 & chạy kịch bản với từng cấu hình gate, ghi trace \\
 \code{harness/scoring.py}, \code{metrics.py} & 86, 343 & scorer tất định, metric phát hiện và xếp hạng \\
-\code{harness/analyze.py} & 492 & bảng kết quả, khoảng tin cậy, so sánh ablation \\
+\code{harness/analyze.py} & 558 & bảng kết quả, khoảng tin cậy, so sánh ablation \\
 \code{harness/validate.py} & 374 & kiểm định harness \\
 \code{harness/reproduce.py} & 109 & chạy lại toàn bộ thí nghiệm từ cache \\
-\code{harness/bench\_p95.py}, \code{bench\_scale.py} & 189, 253 & đo độ trễ p95 và quy mô \\
+\code{harness/bench\_p95.py}, \code{bench\_scale.py} & 191, 323 & đo độ trễ p95 và quy mô \\
 \bottomrule
 \end{tabularx}
-\caption{Các module chính và số dòng (đếm ngày 13/12/2026, gồm cả docstring).}
+\caption{Các module chính và số dòng (đếm ngày 20/12/2026 như mục~\ref{ch:cai-dat}, gồm cả docstring).}
 \label{tab:modules}
 \end{table*}
 

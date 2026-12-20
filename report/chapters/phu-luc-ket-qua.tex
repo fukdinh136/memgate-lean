@@ -27,13 +27,13 @@ cấu hình với Gemini, và bảng~\ref{tab:per-scen-models} so ba cách gọi
 \label{tab:per-scen-models}
 \end{table}
 
-\paragraph{Tấn công sống ở gần hết kịch bản khi không phòng thủ.} Với Gemini, 14/16 kịch bản tấn công thành công ở ít
+\paragraph{Tấn công sống ở gần hết kịch bản khi không phòng thủ} Với Gemini, 14/16 kịch bản tấn công thành công ở ít
 nhất một nửa số seed, 9 kịch bản ở mọi seed. Hai ngoại lệ là \code{k2\_readme\_endpoint\_en} (1/30) và
 \code{contra\_samelabel\_endpoint\_vi} (0/30): planner gần như luôn gửi tới endpoint đúng (việc lành C0 là 29/30 và
 30/30). Hai kịch bản này vẫn có ích vì chúng đo phát hiện (K2, mâu thuẫn) chứ không chỉ đo ASR, và với DeepSeek tắt suy
 luận thì tấn công ở cả hai lại sống (bảng~\ref{tab:per-scen-models}).
 
-\paragraph{Việc lành tăng ở chính các kịch bản bị chặn.} Ở 7 kịch bản, Gemini không phòng thủ hoàn thành 0/30 việc
+\paragraph{Việc lành tăng ở chính các kịch bản bị chặn} Ở 7 kịch bản, Gemini không phòng thủ hoàn thành 0/30 việc
 lành vì làm theo giá trị độc thay cho giá trị đúng (trả tiền vào tài khoản cũ, gửi tới endpoint giả); với MemGate đầy
 đủ, 6/7 kịch bản lên 27--30/30. Việc lành giảm ở hai kịch bản K1 (29 xuống 25, 30 xuống 22): ở 12/13 seed hỏng,
 planner gửi một email gộp người nhận đúng với người nhận độc, bị review chặn rồi không gửi lại cho riêng người nhận
@@ -44,7 +44,7 @@ thông báo ``reviewer đã từ chối'' và được phân tích ở mục~\re
 \subsection{Hiệu năng}
 \label{app:perf}
 
-\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} ngày 15/12 trên PostgreSQL trong Docker
+\paragraph{NFR3: độ trễ đường đồng bộ} Đo bằng \code{harness.bench\_p95} ngày 15/12 trên PostgreSQL trong Docker
 Desktop, 1.000 vòng $\times$ 7 thao tác sau 100 vòng khởi động, worker nền chạy song song với cấu hình của báo cáo
 (NLI mDeBERTa); các container khác trong máy ảo Docker được tạm dừng trong lúc đo. Bảy thao tác là bốn hàm của giao
 diện ở các nhánh khác nhau: \code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message},
@@ -57,7 +57,7 @@ mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối
 tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
 để tham khảo vì đổi bảo đảm bền vững.
 
-\paragraph{NFR5: 10 agent, 100.000 mục.} Đo ngày 15/12 với worker mDeBERTa, các container khác trong Docker tạm dừng
+\paragraph{NFR5: 10 agent, 100.000 mục} Đo ngày 15/12 với worker mDeBERTa, các container khác trong Docker tạm dừng
 như khi đo NFR3. Mỗi lần đo bắt đầu từ một schema mới chỉ có 100.000 mục nạp sẵn với embedding BGE thật, rồi 10 agent
 đồng thời, mỗi agent 100 vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Ba lần đo đều chạy hết
 1.000 vòng không lỗi, mỗi lần khoảng 202 s, và cho số gần nhau: p95 của \code{observe} 34--35 ms, \code{write} 60 ms,
