@@ -130,7 +130,7 @@ ngẫu nhiên rồi so mọi trường còn lại (hành động, quyết địn
 trùng khớp. Biến \code{MEMGATE\_EMBED\_MODEL=onnx} chọn embedding ONNX như trong
 báo cáo; đặt \code{hash} thì chạy nhanh hơn nhưng thứ hạng truy xuất khác, nên số liệu sẽ khác.
 
-Phần bổ sung ở mục~\ref{sec:bench2} chạy bằng \code{harness.run} (lệnh đầy đủ trong báo cáo từng lần chạy,
+Tập lách cổng, baseline prompt, temperature 0,7 và V4-Pro (mục~\ref{sec:bench2}, \ref{sec:kq-bl}, \ref{sec:general}) chạy bằng \code{harness.run} (lệnh đầy đủ trong báo cáo từng lần chạy,
 \code{notes/bench/}); trace nằm trong \code{runs/A\_*} (Gemini) và \code{runs/B\_*} (V4-Pro), chạy lại với
 \code{LLM\_CACHE=readonly} rồi so bằng \code{harness.compare\_runs}. Ví dụ baseline và tập lách cổng:
 

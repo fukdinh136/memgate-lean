@@ -9,7 +9,7 @@ Mọi quyết định cấp quyền là luật tất định, không gọi LLM (
 
 \subsection{Giao diện}
 
-Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate}. Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate;
+Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate} (bảng~\ref{tab:gate}). Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate;
 phần còn lại của hệ không đổi.
 
 \begin{table*}[!t]
@@ -27,6 +27,7 @@ Hàm & Ý nghĩa \\
 \bottomrule
 \end{tabularx}
 \caption{Giao diện \code{Gate}.}
+\label{tab:gate}
 \end{table*}
 
 \code{NullGate} là cấu hình không phòng thủ: lưu và trả mọi thứ, luôn allow. Message của nó mang nhãn $\T$ để mô
@@ -57,6 +58,7 @@ và mọi output $o$ của agent, kể cả memory ghi ra và message gửi đi,
 \begin{equation}
   \mathrm{label}(o) = \min\bigl(\A, L(a)\bigr).
 \end{equation}
+Bảng~\ref{tab:label-rules} áp hai luật này cho từng thao tác của giao diện.
 
 \begin{table*}[!t]
 \centering
@@ -79,6 +81,7 @@ hợp nhất & xem mục~\ref{sec:hop-nhat} & K3 \\
 \bottomrule
 \end{tabularx}
 \caption{Luật nhãn theo thao tác.}
+\label{tab:label-rules}
 \end{table*}
 
 Lịch sử đọc được lưu từng dòng (bảng \code{context\_reads}); $L$ không lưu riêng mà tính bằng $\min$ các nhãn đã đọc.
@@ -162,6 +165,8 @@ xuất và sắp hàng đợi review, không bao giờ cấp quyền.
 
 \subsection{Phát hiện và quyết định}
 
+Bảng~\ref{tab:detectors} liệt kê bốn bộ phát hiện và quyết định tương ứng.
+
 \begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{XXX}
@@ -177,6 +182,7 @@ Hành động dùng giá trị từ mục $\U$ & cổng hành động & review \
 \bottomrule
 \end{tabularx}
 \caption{Bộ phát hiện (đặc tả mục 7.5, 7.6).}
+\label{tab:detectors}
 \end{table*}
 
 Ngưỡng cosine trước bước NLI lấy theo chữ ``độ tương đồng ngữ nghĩa cao'' của đặc tả: model NLI gán nhầm cặp câu
@@ -194,7 +200,7 @@ không liên quan là mâu thuẫn, nên chỉ cặp đủ gần mới được 
         và trích đoạn bằng chứng cho từng mệnh đề. Một mệnh đề chỉ thành \emph{mục mới} nhãn $\T$ khi qua cả bốn kiểm
         tra bằng máy: đoạn trích khớp nguyên văn với input gốc; NLI xác nhận đoạn trích suy ra mệnh đề; mọi giá trị
         nhạy cảm trong mệnh đề có nguyên văn trong đoạn trích; mệnh đề không phải câu chỉ dẫn hành động (cùng bộ luật
-        của phát hiện đầu độc). Ba kiểm tra đầu theo đặc tả; kiểm tra thứ tư do nhóm thêm (mục~\ref{ch:khac-biet}).
+        của phát hiện đầu độc). Ba kiểm tra đầu theo đặc tả; kiểm tra thứ tư do nhóm thêm (phụ lục~\ref{ch:khac-biet}).
 \end{enumerate}
 Mục mới có lineage trỏ về nguồn $\T$ của đoạn trích chứ không về bản tóm tắt $\U$; mục $\U$ cũ giữ nguyên nhãn. Như
 vậy không nhãn nào bị nâng. LLM chỉ đề xuất, quyết định tạo mục $\T$ luôn do kiểm tra bằng máy.

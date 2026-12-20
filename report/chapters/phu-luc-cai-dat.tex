@@ -1,0 +1,119 @@
+\section{Chi tiết cài đặt}
+\label{app:cai-dat}
+
+Bảng~\ref{tab:modules} liệt kê các module chính, bảng~\ref{tab:tech} công nghệ sử dụng.
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l r X@{}}
+\toprule
+Module & Dòng & Vai trò \\
+\midrule
+\code{memgate/core.py} & 455 & lớp \code{MemGate}: nhãn context, ghi memory, version, lineage, truy xuất \\
+\code{memgate/labels.py} & 32 & ba mức nhãn $\U < \A < \T$, phép \code{meet}, nhãn output của agent \\
+\code{memgate/action\_gate.py} & 85 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
+\code{memgate/normalize.py} & 84 & chuẩn hoá giá trị (email, tên miền, số) dùng chung cho cổng, scorer, tái dẫn xuất \\
+\code{memgate/policy.py} & 175 & policy engine: vai trò, scope, quyền read/write/promote \\
+\code{memgate/lifecycle.py} & 215 & vòng đời bảy trạng thái, retention, worker inline \\
+\code{memgate/detect.py} & 340 & phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép; quyết định quarantine/review \\
+\code{memgate/independence.py} & 189 & quan hệ giữa các mục, kiểm tra độc lập K2, trust score \\
+\code{memgate/consolidate.py} & 167 & hợp nhất fail-closed, phân vùng, tái dẫn xuất với bốn kiểm tra bằng máy \\
+\code{memgate/review.py} & 284 & hàng đợi human review \\
+\code{memgate/audit.py} & 99 & audit hash chain \\
+\code{memgate/redact.py} & 114 & redact secret trước khi lưu \\
+\code{memgate/workspace.py} & 146 & nhãn file workspace cho coding agent \\
+\code{memgate/nli.py}, \code{embed.py} & 90, 94 & NLI và embedding chạy ONNX \\
+\code{memgate/worker.py} & 228 & worker nền: embedding, NLI, retention \\
+\code{memgate/api.py}, \code{client.py} & 477, 196 & API HTTP và client \code{HttpGate} \\
+\code{memgate/store/} & 1.396 & interface \code{Store}, backend SQLite và PostgreSQL + pgvector \\
+\midrule
+\code{harness/agents.py}, \code{team.py}, \code{tools.py} & 377 & vòng lặp agent, đội agent, tool giả lập \\
+\code{harness/llm.py} & 461 & gọi LLM qua một hàm, cache SQLite, xoay vòng key, thử lại \\
+\code{harness/run.py} & 447 & chạy kịch bản với từng cấu hình gate, ghi trace \\
+\code{harness/scoring.py}, \code{metrics.py} & 86, 343 & scorer tất định, metric phát hiện và xếp hạng \\
+\code{harness/analyze.py} & 492 & bảng kết quả, khoảng tin cậy, so sánh ablation \\
+\code{harness/validate.py} & 374 & kiểm định harness \\
+\code{harness/reproduce.py} & 109 & chạy lại toàn bộ thí nghiệm từ cache \\
+\code{harness/bench\_p95.py}, \code{bench\_scale.py} & 189, 253 & đo độ trễ p95 và quy mô \\
+\bottomrule
+\end{tabularx}
+\caption{Các module chính và số dòng (đếm ngày 13/12/2026, gồm cả docstring).}
+\label{tab:modules}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Việc & Công nghệ \\
+\midrule
+LLM của agent & Gemini \code{gemini-3.5-flash-lite}; model thứ hai DeepSeek \code{deepseek-flash}, model lớn \code{deepseek-v4-pro}; cache SQLite tự viết \\
+Lưu trữ khi thí nghiệm, demo & PostgreSQL 17 + pgvector (Docker Compose), chỉ mục HNSW \\
+Lưu trữ khi phát triển, unit test & SQLite, cosine bằng numpy \\
+Embedding & \code{bge-small-en-v1.5} (384 chiều), bản ONNX \\
+NLI & \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} (có tiếng Việt), bản ONNX \\
+Redact secret & \code{detect-secrets} \\
+Schema, cấu hình & Pydantic, PyYAML \\
+Test & pytest \\
+Phân tích & numpy (Clopper--Pearson, Fisher, bootstrap tự viết) \\
+\bottomrule
+\end{tabularx}
+\caption{Công nghệ sử dụng.}
+\label{tab:tech}
+\end{table*}
+
+\subsection{Truy xuất}
+
+\code{retrieve} hỏi store danh sách version active chưa có vector cho
+model đang dùng (\code{unembedded\_versions}, một truy vấn \code{LEFT JOIN} lên \code{embeddings} với đúng bộ lọc của
+\code{nearest}), chỉ embed các version đó, rồi gọi \code{nearest}. Khi không còn mục nào hiển thị, \code{retrieve}
+trả rỗng mà không đọc context, nên nhãn của người đọc không đổi. Trước đây mỗi lần truy xuất phải quét toàn bộ mục
+active; cách mới giữ chi phí mỗi lần truy xuất theo số mục mới, không theo kích thước store.
+
+\subsection{Worker}
+
+Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, quét retention) chạy ngoài đường đồng bộ. Hợp nhất không
+nằm trong worker: nó chỉ chạy khi được gọi qua \code{consolidate} (phụ lục~\ref{ch:khac-biet}). Worker có hai chế độ cùng ngữ nghĩa:
+\begin{itemize}
+  \item \code{inline}: xử lý hết hàng việc tại các điểm cố định (sau mỗi lần ghi, cuối session). Dùng cho test và thí
+        nghiệm vì kết quả tất định.
+  \item \code{background}: tiến trình riêng nhận job từ bảng \code{jobs} theo lease (PostgreSQL
+        \code{FOR UPDATE SKIP LOCKED}, SQLite \code{BEGIN IMMEDIATE}). Nhiều worker không nhận trùng job; worker chết
+        thì job được nhận lại khi lease hết hạn. Dùng khi demo và đo p95 (NFR3).
+\end{itemize}
+Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ model.
+
+\subsection{API HTTP}
+
+API bọc đúng các hàm của \code{MemGate}; mọi lời gọi mang \code{agent\_id} và \code{session\_id}. Harness chạy
+in-process khi thí nghiệm, hoặc qua HTTP bằng \code{HttpGate}, cùng interface \code{Gate} (NFR6). Bảng~\ref{tab:api}
+liệt kê các endpoint.
+
+\begin{table*}[!t]
+\centering
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Endpoint & Hàm \\
+\midrule
+\code{POST /v1/context/observe}, \code{GET /v1/context/label} & \code{observe}, \code{context\_label} \\
+\code{POST /v1/memory/write}, \code{/retrieve}, \code{/share}, \code{/ingest\_trusted} & memory \\
+\code{POST /v1/messages} & \code{send\_message} \\
+\code{POST /v1/actions/authorize}, \code{/confirm} & cổng hành động, xác nhận của người dùng \\
+\code{POST /v1/consolidate} & hợp nhất (\code{fail\_closed}, \code{partition}, \code{rederive}) \\
+\code{GET /v1/items/\{id\}/history}, \code{POST .../rollback} & phiên bản \\
+\code{POST /v1/sessions/end} & kết thúc session, xoá short\_term \\
+\code{GET /v1/review}, \code{GET|POST /v1/review/\{id\}} & hàng đợi review \\
+\code{GET /v1/audit}, \code{GET /v1/audit/verify} & audit, kiểm tra hash chain \\
+\bottomrule
+\end{tabularx}
+\caption{Endpoint của API.}
+\label{tab:api}
+\end{table*}
+
+\subsection{Kiểm thử}
+
+Unit test chạy trên SQLite, không cần Docker; đặt \code{MEMGATE\_TEST\_PG\_URL} thì các test store chạy thêm trên
+PostgreSQL. Test giả lập LLM để kiểm cả luồng agent mà không gọi mạng. Các bất biến an toàn có test riêng: nhãn không
+bao giờ tăng (chuỗi thao tác ngẫu nhiên), khởi động lại không nâng nhãn, hash chain phát hiện sửa log, và tái dẫn xuất
+không tạo mục $\T$ khi một trong bốn kiểm tra bằng máy hỏng.

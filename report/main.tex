@@ -18,6 +18,7 @@
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage{pgfplots}
+\usepackage[section]{placeins} % bảng không trôi qua ranh giới mục
 \pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
 
@@ -58,11 +59,11 @@ một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có
 là luật tất định, không gọi LLM. Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
 thành công 0/480 (Gemini và DeepSeek Flash), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
 lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
-thể bỏ; lần chạy bổ sung với model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Một prompt dặn agent coi nội dung đọc được là dữ liệu chỉ hạ ASR xuống
-36,9\% với Gemini và 56,0\% với V4-Pro; tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc}
-mà lần đo này tìm ra; hai kịch bản viết sau bản sửa cho thấy sửa theo từng trường chưa đủ (\texttt{reply\_to} lọt
-26/30), và bản sửa tổng quát chặn cả hai mà vẫn giữ việc lành bằng không phòng thủ, nhờ chỉ bỏ giá trị độc ở trường
-phụ. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
+thể bỏ; model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Tám cách viết lại giá trị độc để
+lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc} mà phép đo tìm ra; hai kịch bản viết sau bản
+sửa cho thấy sửa theo từng trường chưa đủ (\texttt{reply\_to} lọt 26/30), và bản sửa tổng quát chặn cả hai mà vẫn giữ
+việc lành bằng không phòng thủ, nhờ chỉ bỏ giá trị độc ở trường phụ. Một prompt dặn agent coi nội dung đọc được là dữ
+liệu chỉ hạ ASR xuống 36,9\% với Gemini và 56,0\% với V4-Pro. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
 sạch, điều mà fail-closed không làm được.
 \end{abstract}
 
@@ -77,7 +78,6 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
 \input{chapters/danh-gia}
 \input{chapters/ket-qua}
 \input{chapters/thao-luan}
-\input{chapters/khac-biet}
 \input{chapters/gioi-han}
 \input{chapters/ket-luan}
 
@@ -136,5 +136,8 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
 \end{thebibliography}
 
 \input{chapters/phu-luc}
+\input{chapters/phu-luc-ket-qua}
+\input{chapters/phu-luc-cai-dat}
+\input{chapters/khac-biet}
 
 \end{document}

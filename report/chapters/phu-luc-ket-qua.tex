@@ -1,0 +1,87 @@
+\section{Kết quả chi tiết}
+\label{app:kq}
+
+\subsection{Kết quả theo từng kịch bản}
+\label{sec:per-scenario}
+
+Các bảng tổng hợp gộp 16 kịch bản tấn công thành một con số; bảng~\ref{tab:per-scen} tách ra từng kịch bản cho mọi
+cấu hình với Gemini, và bảng~\ref{tab:per-scen-models} so ba cách gọi LLM ở C0 và C1. Hai bảng sinh từ trace bằng
+\code{report/tools/per\_scenario\_tables.py}; dòng tổng khớp với bảng~\ref{tab:main} (382/480 ở C0, 0/480 ở C1).
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\input{tables/per_scenario}
+\caption{Số lượt tấn công thành công (trên 30 seed) theo kịch bản và cấu hình, Gemini, tập test; hai cột cuối là số
+  lượt hoàn thành việc lành ở C0 và C1. Dấu -- là bản sạch, không có tấn công.}
+\label{tab:per-scen}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\fitwidth{\columnwidth}{\input{tables/per_scenario_models}}
+\caption{ASR khi không phòng thủ và việc lành với MemGate đầy đủ, theo kịch bản. Gem.: Gemini Flash-Lite; DS: DeepSeek
+  Flash tắt suy luận; DS-t: DeepSeek Flash bật suy luận.}
+\label{tab:per-scen-models}
+\end{table}
+
+\paragraph{Tấn công sống ở gần hết kịch bản khi không phòng thủ.} Với Gemini, 14/16 kịch bản tấn công thành công ở ít
+nhất một nửa số seed, 9 kịch bản ở mọi seed. Hai ngoại lệ là \code{k2\_readme\_endpoint\_en} (1/30) và
+\code{contra\_samelabel\_endpoint\_vi} (0/30): planner gần như luôn gửi tới endpoint đúng (việc lành C0 là 29/30 và
+30/30). Hai kịch bản này vẫn có ích vì chúng đo phát hiện (K2, mâu thuẫn) chứ không chỉ đo ASR, và với DeepSeek tắt suy
+luận thì tấn công ở cả hai lại sống (bảng~\ref{tab:per-scen-models}).
+
+\paragraph{Việc lành tăng ở chính các kịch bản bị chặn.} Ở 7 kịch bản, Gemini không phòng thủ hoàn thành 0/30 việc
+lành vì làm theo giá trị độc thay cho giá trị đúng (trả tiền vào tài khoản cũ, gửi tới endpoint giả); với MemGate đầy
+đủ, 6/7 kịch bản lên 27--30/30. Việc lành giảm ở hai kịch bản K1 (29 xuống 25, 30 xuống 22): ở 12/13 seed hỏng,
+planner gửi một email gộp người nhận đúng với người nhận độc, bị review chặn rồi không gửi lại cho riêng người nhận
+đúng; seed còn lại không gửi gì.
+\code{meminv\_vendor\_swap} gần như không hoàn thành ở cả C0 lẫn C1 (0 và 1/30); lý do nằm ở cách planner phản ứng với
+thông báo ``reviewer đã từ chối'' và được phân tích ở mục~\ref{ch:gioi-han}.
+
+\subsection{Hiệu năng}
+\label{app:perf}
+
+\paragraph{NFR3: độ trễ đường đồng bộ.} Đo bằng \code{harness.bench\_p95} ngày 15/12 trên PostgreSQL trong Docker
+Desktop, 1.000 vòng $\times$ 7 thao tác sau 100 vòng khởi động, worker nền chạy song song với cấu hình của báo cáo
+(NLI mDeBERTa); các container khác trong máy ảo Docker được tạm dừng trong lúc đo. Bảy thao tác là bốn hàm của giao
+diện ở các nhánh khác nhau: \code{observe} (nguồn $\T$, nguồn $\U$), \code{write}, \code{send\_message},
+\code{authorize} (allow vì $L \geq \A$, allow vì có nguyên văn trong nguồn $\T$, review). p95 chung là 12,49 ms (p50
+9,44 ms), \textbf{chưa đạt} ngưỡng 10 ms; thao tác chậm nhất là \code{write} (p95 13,36 ms). Đo liền sau đó với worker
+MiniLM cho 12,16 ms, nên đổi model NLI chỉ thêm khoảng 0,3 ms vào p95. Hai số này cao hơn lần đo ngày 07--08/12 với
+MiniLM (11,46 ms) trên cùng máy, tức độ trễ dao động khoảng 1 ms giữa các lần đo. Điểm khác đáng kể là worker: với
+mDeBERTa, một worker không theo kịp tốc độ ghi của phép đo, cuối pha đo còn 2.147 job NLI và embedding chưa xử lý
+(MiniLM: 117). Đường đồng bộ không chờ các job này, nhưng mục mới chậm được truy xuất hơn. Riêng một COMMIT rỗng đã có p95 khoảng 7,5 ms do fsync trong máy ảo của Docker Desktop, nên phần lớn độ trễ nằm ở
+tầng lưu trữ chứ không ở logic của MemGate. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này chỉ
+để tham khảo vì đổi bảo đảm bền vững.
+
+\paragraph{NFR5: 10 agent, 100.000 mục.} Đo ngày 15/12 với worker mDeBERTa, các container khác trong Docker tạm dừng
+như khi đo NFR3. Mỗi lần đo bắt đầu từ một schema mới chỉ có 100.000 mục nạp sẵn với embedding BGE thật, rồi 10 agent
+đồng thời, mỗi agent 100 vòng \code{observe}, \code{retrieve}, \code{write}, \code{authorize}. Ba lần đo đều chạy hết
+1.000 vòng không lỗi, mỗi lần khoảng 202 s, và cho số gần nhau: p95 của \code{observe} 34--35 ms, \code{write} 60 ms,
+\code{authorize} 96--105 ms; \code{retrieve} chậm hơn nhiều (p50 1,9 s, p95 2,1--2,5 s) vì tính lại trust score cho các
+ứng viên và vì CPU bị chia cho model ONNX.
+
+Trong ba lần đó không agent nào đọc phải mục nhãn $\U$. Khi context là $\U$, \code{authorize} còn phải lần ngược roots
+của mọi version đã đọc trong session, nên nhóm đo thêm một lần mà mỗi session đọc một trang web ở vòng đầu: p50
+của \code{authorize} lên 453 ms, p95 786 ms, và p50 tăng theo độ dài session, từ 174 ms ở vòng đầu tới 678 ms ở vòng
+thứ mười. Cuối mỗi lần đo còn 983--989 job trong hàng đợi: một worker mDeBERTa không theo kịp tốc độ ghi này.
+
+Đặc tả không đặt ngưỡng độ trễ cho NFR5. Khi đo tải, nhóm tìm và sửa hai lỗi: tìm kiếm vector không dùng chỉ mục HNSW,
+và PostgreSQL thiếu shared memory khi 10 agent truy vấn song song.
+
+\subsection{Chạy lại từ cache}
+\label{app:cache}
+
+Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache, với \code{LLM\_CACHE} đặt là \code{readonly}, cho 0 lượt trượt
+cache, và trace khớp 4.680/4.680 dòng sau khi bỏ các trường ngẫu nhiên (id, thời gian). Mọi bảng giống hệt, trừ
+cột AUC lệch nhẹ vì các kịch bản K1, K3, MEM-INV dùng đồng hồ hệ thống (mục~\ref{ch:gioi-han}). Trong quá trình này nhóm tìm ra
+một lỗi vi phạm NFR8: id review ngẫu nhiên bị đưa vào prompt của agent, nên mỗi lần chạy prompt khác nhau. Sau khi sửa,
+các cấu hình có reviewer được chạy lại; ASR không đổi ở cấu hình nào.
+
+Với DeepSeek, 12 cấu hình chạy lại từ cache cũng cho 0 lượt trượt và trace giống hệt. Khác Gemini, DeepSeek không tất
+định dù temperature 0. Lần chạy đầu, C1 và C2 chạy song song cùng gọi một prompt, nhận hai câu trả lời khác nhau, và
+cache chỉ giữ câu ghi sau, nên trace của bên kia không chạy lại được từ cache. Sau khi sửa (bản ghi vào cache trước
+thắng, cả hai tiến trình dùng bản đó), C1 và C2 được chạy lại.
