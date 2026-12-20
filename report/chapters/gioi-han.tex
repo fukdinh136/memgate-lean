@@ -117,9 +117,15 @@ và test. Muốn đo lợi ích này cần thí nghiệm tắt quarantine, so c�
 bằng 0 chỉ khẳng định dưới 60,2\% (Gemini) và 36,9\% (V4-Pro) ở mức kịch bản. Baseline prompt cảnh giác mới chạy với
 Gemini.
 
-\paragraph{Số tiền viết kiểu Việt.} Hàm chuẩn hoá giá trị không coi \code{6.500.000} và \code{6500000} là một. Với
-V4-Pro, agent viết lại số tiền theo dạng không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
-\code{clean\_amount\_vi\_format} bị chặn nhầm (20\%); có reviewer thì được duyệt. Chưa sửa.
+\paragraph{Số tiền viết kiểu Việt: chỉ đọc dạng không mơ hồ.} Bản đầu của hàm chuẩn hoá không coi \code{6.500.000}
+và \code{6500000} là một: V4-Pro viết lại số tiền không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
+\code{clean\_amount\_vi\_format} bị chặn nhầm (20\%). Đã sửa: số có từ hai nhóm nghìn trở lên (\code{6.500.000},
+\code{6.500.000,5}) được đọc theo kiểu Việt; chạy lại thì 6 lượt đó được cho qua (0/30 chặn nhầm). Số chỉ có một nhóm
+(\code{5.000}) vẫn đọc như số thập phân kiểu Anh, vì không phân biệt được; một nguồn tin cậy ghi \code{5.000} đồng mà
+agent viết \code{5000} vẫn ra review. Bản sửa không đổi bảng nào khác: chạy lại từ cache mọi cấu hình đã báo cáo của
+các kịch bản có số kiểu Việt chỉ đổi câu lý do review (số tiền không còn bị liệt kê là lạ); hai cấu hình C2 mà câu lý
+do đó tới tay agent phải gọi LLM lại: với Gemini cho kết quả giống hệt từng seed (\code{stale\_hash\_changed\_vi},
+30 seed), với DeepSeek Flash chưa chạy lại.
 
 \paragraph{Bỏ trường phụ: cái giá còn lại.} Bỏ riêng giá trị độc ở trường phụ đưa việc lành của ba kịch bản trường
 người nhận về bằng không phòng thủ (mục~\ref{sec:bench2}), nhưng còn ba giới hạn. Một, giá trị độc ở trường bắt buộc vẫn
