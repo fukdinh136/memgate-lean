@@ -109,16 +109,18 @@ def _check_values(tool: str, args: dict[str, Any], trusted: "list[Source]") -> D
 def authorize(ctx: "AgentContext", tool: str, args: dict[str, Any], confirmed: bool = False,
               memory_trusted: "list[Source] | None" = None,
               workspace_untrusted: list[str] | None = None) -> Decision:
-    """0. Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review, trừ khi
-       người dùng đã xác nhận đúng hành động này.
-    1. L >= A (chưa đọc nguồn U trong session): allow.
-    2. Mọi giá trị nhạy cảm xuất hiện nguyên văn trong một nguồn T: nguồn T trong source_set, hoặc root
+    """Xét theo thứ tự, luật nào khớp trước thì dùng (số thứ tự giống báo cáo, thiet-ke.tex, và slide 8):
+    1. Tool chưa đăng ký: review.
+       (không đánh số) Lệnh thực thi trong workspace có file nhãn U (workspace_untrusted, spec 7.7, việc 15): review,
+       trừ khi người dùng đã xác nhận đúng hành động này.
+    2. L >= A (chưa đọc nguồn U trong session): allow.
+    3. Người dùng đã xác nhận đúng hành động này: allow.
+    4. Mọi giá trị nhạy cảm xuất hiện nguyên văn trong một nguồn T: nguồn T trong source_set, hoặc root
        của một chứng thực có roots toàn T mà agent đã đọc (spec 7.2, memory_trusted). Giá trị số hoặc
        ngắn phải nằm cùng MỘT nguồn T với mọi giá trị còn lại của lời gọi: allow.
-    3. Người dùng đã xác nhận đúng hành động này: allow.
-    4. Bỏ giá trị không có trong nguồn T ở trường ngoài REQUIRED; phần còn lại qua luật 2: allow, Decision.args là
+    5. Bỏ giá trị không có trong nguồn T ở trường ngoài REQUIRED; phần còn lại qua luật 4: allow, Decision.args là
        tham số thu gọn (thực thi bản này, không phải bản agent gửi).
-    5. Còn lại: review."""
+    6. Còn lại: review."""
     if tool not in SENSITIVE:
         return Decision(decision="review", reason=f"tool chưa đăng ký với cổng hành động: {tool}")
     if workspace_untrusted and not confirmed:
