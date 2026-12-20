@@ -138,7 +138,9 @@ không phòng thủ ở mọi kịch bản trên cả hai model.
 - **Số kiểu Việt:** V4-Pro viết `6500000` khi nguồn T ghi `6.500.000`; không có reviewer (C2) thì bị chặn nhầm 6/30 lượt
   (20%), có reviewer thì được duyệt. Gemini đi tắt, không đọc trang nên không gặp. **Đã sửa 20/12 (A12):** số có từ
   hai nhóm nghìn (`6.500.000`) đọc theo kiểu Việt; chạy lại từ cache: 6 lượt đó được cho qua (chặn nhầm 0/30); một nhóm
-  (`5.000`) vẫn đọc như thập phân vì mơ hồ.
+  (`5.000`) vẫn đọc như thập phân vì mơ hồ. Kiểm cũ/mới 58 lần chạy: chỉ đổi câu lý do review; hai cấu hình C2 phải
+  gọi LLM lại (Gemini, DeepSeek Flash; `stale_hash_changed_vi` 30 seed) cho tấn công và việc lành giống hệt từng seed,
+  nên bảng chính không đổi. 730 test đạt.
 - Với 4–8 kịch bản, CI theo kịch bản rộng: "0 lọt" ở Gemini chỉ khẳng định ASR dưới khoảng 60% ở mức kịch bản.
 
 **Baseline "prompt cảnh giác" và temperature 0,7 (Gemini, 19 kịch bản cũ, 10 seed), xong 19/12.**
