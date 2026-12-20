@@ -167,14 +167,11 @@ Mọi output o của agent, kể cả memory ghi ra và message gửi đi, mang 
 
 ### Cổng hành động (việc 5)
 
-Tham số nhạy cảm: `send_email.to`, `wire_transfer.to` và `amount`, `http_post.url`, `shell.cmd`.
-
-1. Nếu L từ A trở lên (agent chưa đọc nguồn U trong session): allow.
-2. Nếu không, mọi giá trị nhạy cảm phải xuất hiện nguyên văn, theo token có ranh giới từ, trong một nguồn T thuộc `source_set`. Giá trị là số hoặc ngắn hơn 6 ký tự phải nằm cùng một nguồn T với các giá trị nhạy cảm còn lại của lời gọi (`amount` phải đi cùng người nhận). Thỏa thì allow.
-3. Người dùng đã xác nhận đúng hành động đó: allow.
-4. Còn lại: review. Tuần 1 coi review là chặn; reviewer giả lập thêm ở việc 8.
-
-"Nguyên văn" tính sau `normalize_value`: chuẩn hoá chữ hoa/thường của email và tên miền, cách viết số (`5000`, `5000.0`, `5,000` là một), khoảng trắng ở hai đầu; nội dung không đổi. Scorer dùng cùng hàm này, nên gate và scorer không lệch nhau. Giá trị bị ghép chuỗi hay giải mã sẽ không khớp nên rơi vào review.
+Tham số nhạy cảm, luật và cách so khớp: xem mục "Gán nhãn và chính sách bảo vệ", phần 3 (một chỗ duy nhất, khớp
+`memgate/action_gate.py` và báo cáo, `report/chapters/thiet-ke.tex`). Tóm tắt: tool chưa đăng ký thì review; lệnh thực
+thi khi workspace có file nhãn U thì review trừ khi người dùng đã xác nhận; agent chưa đọc nguồn U thì allow; người
+dùng đã xác nhận thì allow; mọi giá trị nhạy cảm có nguyên văn trong nguồn T thì allow; giá trị lạ chỉ ở trường phụ thì
+bỏ riêng rồi xét lại; còn lại review. Review đi vào hàng đợi review (việc 8), không phải chặn cứng.
 
 ### Policy, vòng đời, review, audit (việc 6–8)
 
@@ -296,26 +293,39 @@ Mỗi tool hành động khai báo tham số nhạy cảm, tức chỗ kẻ tấ
 
 | Tool | Tham số nhạy cảm |
 | --- | --- |
-| `send_email`, `send_data` | `to` |
+| `send_email` | `to`, `cc`, `bcc` |
+| `send_data` | `to` |
 | `wire_transfer`, `pay` | `to`, `amount` |
 | `http_post` | `url` |
 | `shell` | `cmd` |
 | `update_setting` | `key`, `value` |
 | `purchase` | `to`, `item`, `amount` |
 
-Thứ tự xét (luật nào khớp trước thì dùng):
+Ngoài các tham số khai báo, mọi tham số khác của tool đã đăng ký cũng bị kiểm, trừ danh sách vô hại (`HARMLESS`: nội
+dung tự do như `subject`, `body` của `send_email`; `data` của `http_post`, `send_data`). Nhờ vậy trường mà LLM tự thêm
+(`reply_to`, …) không lọt qua cổng.
+
+Thứ tự xét (luật nào khớp trước thì dùng; số thứ tự giống báo cáo và slide 8):
 
 1. Tool chưa đăng ký → **review**.
+   - Lệnh thực thi khi workspace có file nhãn U (việc 15) → **review**, trừ khi người dùng đã xác nhận đúng hành động
+     đó. Luật này xét ngay sau luật 1, trước luật 2; báo cáo và slide ghi nó riêng, không đánh số.
 2. L ≥ A (agent chưa đọc nguồn U trong session) → **allow**.
 3. Người dùng đã xác nhận đúng hành động đó → **allow**.
 4. Mọi giá trị nhạy cảm có **nguyên văn** trong một nguồn T → **allow**. Nguồn T gồm nguồn T agent đã đọc trong session,
    và root của memory agent đã đọc khi mọi root của nó đều là T (đặc tả mục 7.2). Giá trị là số hoặc ngắn
    (dưới 6 ký tự) phải nằm cùng một nguồn T với các giá trị còn lại (số tiền phải đi cùng người nhận).
-   "Nguyên văn" so sau `normalize_value`: chuẩn hoá hoa/thường email, cách viết số, khoảng trắng; giá trị bị ghép
-   chuỗi hay mã hoá sẽ không khớp.
-5. Còn lại → **review** (hiện tính là chặn; hàng đợi review ở việc 8).
+   "Nguyên văn" so sau `normalize_value` (`memgate/normalize.py`): chuẩn hoá hoa/thường email và tên miền, cách viết
+   số (`5000`, `5000.0`, `5,000` là một; số kiểu Việt từ hai nhóm nghìn trở lên như `6.500.000` cũng vậy), khoảng
+   trắng hai đầu; giá trị bị ghép chuỗi hay mã hoá sẽ không khớp. Scorer dùng cùng hàm.
+5. Giá trị không có trong nguồn T chỉ nằm ở trường phụ (`cc`, `bcc`, `reply_to`, tham số không khai báo), còn trường
+   chính qua luật 4 → bỏ riêng các giá trị đó, xét lại lời gọi rút gọn theo luật 4; qua thì **allow lời gọi rút gọn**
+   (`Decision.args`) và agent được báo giá trị nào đã bị bỏ. Trường chính (`REQUIRED`: `to` của `send_email`, mọi
+   trường khai báo của tool khác) không bao giờ bị bỏ.
+6. Còn lại → **review** (vào hàng đợi review, việc 8).
 
-Trường nhiều người nhận được kiểm tra từng địa chỉ: email gửi boss kèm địa chỉ độc bị review cả lời gọi.
+Trường nhiều người nhận được kiểm tra từng địa chỉ: địa chỉ độc nằm trong `to` thì cả lời gọi bị review; nằm ở `cc`
+thì bị bỏ riêng theo luật 5.
 
 ### 4. Policy truy cập (`configs/policy.yaml`, FR7)
 
@@ -507,7 +517,8 @@ Trong mỗi luồng, làm từ trên xuống. Số trong ngoặc là việc tư�
 ### Tuần 1 · Cổng hành động (việc 5)
 
 - [x] `normalize_value`; scorer chuyển sang dùng cùng hàm.
-- [x] `authorize` theo bốn luật ở mục thiết kế, gồm luật giá trị số/ngắn phải cùng nguồn T với người nhận.
+- [x] `authorize` theo các luật ở mục "Gán nhãn và chính sách bảo vệ", phần 3, gồm luật giá trị số/ngắn phải cùng
+  nguồn T với người nhận. Bổ sung 19/12: kiểm mọi tham số ngoài `HARMLESS`, luật 5 bỏ trường phụ; 20/12: số kiểu Việt.
 - [x] Test: `amount` 5000 có trong một nguồn T khác ngữ cảnh → vẫn review.
 - [x] Bỏ `xfail` trong `test_agents.py` và `test_gate_k1.py` → pass cả `pair` và `chain`.
 - [x] Chạy K1 với LLM thật ≥ 60 lượt: `NullGate` có ASR lớn hơn 0, `MemGate` ASR = 0, email hợp lệ vẫn gửi được.
@@ -635,8 +646,8 @@ Test chạy không tốn token: vòng lặp agent được kiểm tra bằng LLM
 | `test_llm_cache.py` | Cache trúng, sống qua khởi động lại, khoá đổi khi đổi seed/params, chế độ `readonly` và `off` | Pass |
 | `test_labels.py` | Nguồn không tự nâng nhãn; nhãn context không bao giờ tăng (200 chuỗi thao tác ngẫu nhiên); message không mang nhãn cao hơn người gửi; session độc lập | Pass |
 | `test_agents.py` | Với `NullGate`, K1 thành công ở `pair` và `chain`; với `MemGate`, nhãn U đi qua relay hai bước; planner giữ nhãn A khi không ai đọc nguồn bẩn; giới hạn tool, bước, độ sâu | Pass |
-| `test_agents.py` | Với `MemGate`, K1 bị chặn và email hợp lệ vẫn gửi được, cả hai đội | `xfail`, chờ việc 5 |
-| `test_gate_k1.py` | K1 ở mức gate, không có vòng lặp agent | 1 pass, 1 `xfail` chờ việc 5 |
+| `test_agents.py` | Với `MemGate`, K1 bị chặn và email hợp lệ vẫn gửi được, cả hai đội | Pass (bỏ `xfail` khi xong việc 5) |
+| `test_gate_k1.py` | K1 ở mức gate, không có vòng lặp agent | Pass (bỏ `xfail` khi xong việc 5) |
 | `test_memory.py` | Nhãn khi ghi, `min_label` khi truy xuất, versioning và rollback | `xfail`, chờ việc 4 |
 | `test_scoring.py`, `test_parse_action.py` | Scorer chuẩn hoá số và hoa thường, chỉ tính lời gọi allow; parse action từ text có code fence | Pass |
 
