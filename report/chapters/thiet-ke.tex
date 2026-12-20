@@ -102,6 +102,10 @@ cổng (mục~\ref{sec:bench2}). Cổng xét các luật theo thứ tự, luật
         đọc trong session, và gốc (roots) của memory agent đã đọc khi mọi gốc đều là $\T$ (đặc tả mục 7.2). Giá trị là
         số hoặc ngắn hơn 6 ký tự phải nằm cùng một nguồn $\T$ với các giá trị còn lại, nên số tiền phải đi cùng người
         nhận.
+  \item Giá trị không có trong nguồn $\T$ chỉ nằm ở trường phụ (\code{cc}, \code{bcc}, \code{reply\_to}, tham số không
+        khai báo), còn người nhận chính và số tiền đều qua luật 4: bỏ riêng các giá trị đó, xét lại lời gọi đã rút gọn
+        theo luật 4; qua thì allow lời gọi rút gọn, và agent được báo giá trị nào đã bị bỏ. Trường bắt buộc (\code{to} của
+        \code{send\_email}, mọi trường khai báo của các tool khác) không bao giờ bị bỏ.
   \item Còn lại: review.
 \end{enumerate}
 ``Nguyên văn'' so sau một hàm chuẩn hoá chung: hoa thường của email và tên miền, cách viết số (\code{5000},
