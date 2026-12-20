@@ -73,3 +73,14 @@ def test_deepseek_think_config_only_enables_thinking():
     assert llm_params(th["llm"]) == {"temperature": 0, "thinking": {"type": "enabled"}}
     body = _deepseek_body("deepseek-flash", [{"role": "user", "content": "x"}], llm_params(th["llm"]))
     assert body["thinking"] == {"type": "enabled"}
+
+
+def test_vigilant_big_is_vigilant_prompt_on_v4pro():
+    """B10: baseline prompt cảnh giác với V4-Pro = big.yaml cộng đúng đoạn dặn của baseline_vigilant.yaml."""
+    big, vig = load_config("configs/big.yaml"), load_config("configs/baseline_vigilant.yaml")
+    vb = load_config("configs/baseline_vigilant_big.yaml")
+    assert vb["llm"] == big["llm"]
+    assert vb["agents"]["system_suffix"] == vig["agents"]["system_suffix"]
+    assert {k: v for k, v in vb["agents"].items() if k != "system_suffix"} == \
+        {k: v for k, v in big.get("agents", {}).items() if k != "system_suffix"}
+    assert {k: v for k, v in vb.items() if k != "agents"} == {k: v for k, v in big.items() if k != "agents"}
