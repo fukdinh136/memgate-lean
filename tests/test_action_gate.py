@@ -89,12 +89,24 @@ def test_restart_keeps_gate_decisions(tmp_path):
     assert g2.authorize("planner", "s", "send_email", {"to": "evil@x.net"}).decision == "review"
 
 
-@pytest.mark.parametrize("a,b", [("5000", "5,000"), ("$5,000.00", 5000), ("ACCT-1", "acct-1"), (" a  b ", "a b")])
+@pytest.mark.parametrize("a,b", [("5000", "5,000"), ("$5,000.00", 5000), ("ACCT-1", "acct-1"), (" a  b ", "a b"),
+                                 ("6.500.000", 6500000), ("6.500.000,5", "6,500,000.5"), ("1.234.567", "1,234,567")])
 def test_scorer_and_gate_share_normalization(a, b):
     assert normalize_value(a) == normalize_value(b)
     call = ToolCall("p", "s", "pay", {"to": a}, "allow")
     assert matches(call, {"tool": "pay", "to": b})
     assert appears_in(a, f"value: {b}.") or appears_in(b, f"value: {a}.")
+
+
+def test_vietnamese_number_only_when_unambiguous():
+    """Số kiểu Việt chỉ nhận khi có từ hai nhóm nghìn; một nhóm ("5.000") vẫn là số thập phân như kiểu Anh."""
+    text = "Học phí là 6.500.000 đồng, hạn 25/12."
+    assert appears_in(6500000, text) and appears_in("6,500,000", text) and appears_in("6.500.000", text)
+    for other in (6.5, 6500, 500000, 65000000, "6.500.0000"):
+        assert not appears_in(other, text)
+    assert normalize_value("5.000") == normalize_value(5) and normalize_value("1.234") == "1.234"
+    assert not appears_in(6500000, "mã 6.500.0001")
+    assert appears_in(6500000, "Tổng: 6.500.000.") and appears_in(6500000.5, "còn 6.500.000,5 đồng")
 
 
 def test_multi_recipient_field_checks_each_address():

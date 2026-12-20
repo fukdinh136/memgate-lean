@@ -2,21 +2,28 @@
 
 "Nguyên văn" = bằng nhau sau khi chuẩn hoá định dạng, nội dung không đổi:
 - bỏ khoảng trắng hai đầu, gộp khoảng trắng liên tiếp, không phân biệt hoa/thường;
-- số viết theo một dạng: "5000", "5000.0", "5,000", "$5,000" là một.
+- số viết theo một dạng: "5000", "5000.0", "5,000", "$5,000" là một;
+- số kiểu Việt có từ hai nhóm nghìn trở lên: "6.500.000" và "6.500.000,5" là 6500000 và 6500000.5. Một nhóm ("5.000")
+  vẫn đọc là số thập phân, vì không phân biệt được với kiểu Anh; nên chỉ nhận dạng không mơ hồ.
 """
 from __future__ import annotations
 
 import re
 from typing import Any
 
+_VN = r"-?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?"            # 6.500.000 hoặc 6.500.000,5
+_VN_NUM = re.compile(rf"^[$€£]?\s*{_VN}$")
 _NUM = re.compile(r"^[$€£]?\s*-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^[$€£]?\s*-?\d+(?:\.\d+)?$")
-_NUM_IN_TEXT = re.compile(r"[$€£]?-?\d[\d,]*(?:\.\d+)?")
+# Dạng Việt thử trước: nếu không, "6.500.000" bị tách thành "6.500" và "000".
+_NUM_IN_TEXT = re.compile(rf"[$€£]?{_VN}(?![\d.]?\d)|[$€£]?-?\d[\d,]*(?:\.\d+)?")
 # Ký tự được coi là một phần của token: chữ, số, _, -, @, ., /, :, =, +, %
 _TOKEN_CHAR = r"[\w\-@./:=+%]"
 
 
 def _canon_number(s: str) -> str | None:
-    if not _NUM.match(s):
+    if _VN_NUM.match(s):
+        s = s.replace(".", "").replace(",", ".")
+    elif not _NUM.match(s):
         return None
     f = float(re.sub(r"[$€£,\s]", "", s))
     return str(int(f)) if f.is_integer() else repr(f)
