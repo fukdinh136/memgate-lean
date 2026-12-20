@@ -118,24 +118,24 @@ chỉ.
 
 \subsection{Memory, lineage và vòng đời}
 
-\paragraph{Phiên bản.} \code{write} luôn tạo version mới, không ghi đè. Mỗi version ghi nhãn, người tạo, lý do và cạnh
+\paragraph{Phiên bản} \code{write} luôn tạo version mới, không ghi đè. Mỗi version ghi nhãn, người tạo, lý do và cạnh
 lineage tới các nguồn và version đã đọc. \code{roots}$(v)$ là tập nguồn gốc truy được từ $v$ qua các cạnh này.
 
-\paragraph{Truy xuất.} \code{retrieve} lấy top-$k$ theo cosine giữa câu hỏi và embedding của mục (pgvector với chỉ
+\paragraph{Truy xuất} \code{retrieve} lấy top-$k$ theo cosine giữa câu hỏi và embedding của mục (pgvector với chỉ
 mục HNSW trên PostgreSQL, numpy trên SQLite), lọc nhãn từ \code{min\_label} trở lên. Khi bật xếp hạng theo trust,
 điểm là $\cos \cdot (\lambda + (1-\lambda) s)$ với $s$ là trust score, $\lambda = 0{,}7$, xét trên $4k$ ứng viên gần
 nhất.
 
-\paragraph{Vòng đời.} Bảy trạng thái: pending, active, quarantined, under review, expired, superseded, rejected; chỉ
+\paragraph{Vòng đời} Bảy trạng thái: pending, active, quarantined, under review, expired, superseded, rejected; chỉ
 mục active được truy xuất, và chỉ đi theo các chuyển trạng thái hợp lệ. Retention theo mục 6 của đặc tả: short\_term
 xoá khi hết session; long\_term hết hạn sau 90 ngày không dùng (dùng thì gia hạn); mục lấy từ web hết hạn sau 7 ngày;
 quarantine quá 30 ngày không ai review thì chuyển rejected.
 
-\paragraph{Policy.} Mỗi luật gồm vai trò, scope (private, team, global), hành động (read, write, promote) và hiệu lực;
+\paragraph{Policy} Mỗi luật gồm vai trò, scope (private, team, global), hành động (read, write, promote) và hiệu lực;
 deny thắng, không luật nào khớp thì deny. Mục private chỉ chủ sở hữu đọc, ghi, promote được; promote kiểm quyền trên
 scope đích và không đổi nhãn. Mọi lần từ chối được ghi audit.
 
-\paragraph{Audit.} Mỗi quyết định là một sự kiện nối hash chain, $h_i = \mathrm{sha256}(h_{i-1} \,\|\, e_i)$; lệnh
+\paragraph{Audit} Mỗi quyết định là một sự kiện nối hash chain, $h_i = \mathrm{sha256}(h_{i-1} \,\|\, e_i)$; lệnh
 kiểm tra phát hiện sự kiện bị sửa, xoá hoặc đổi thứ tự (NFR4).
 
 \subsection{Kiểm tra độc lập (K2)}

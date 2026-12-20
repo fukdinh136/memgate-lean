@@ -20,18 +20,18 @@ không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn
 dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm, bất kể
 nội dung trông thế nào.
 
-\paragraph{Kẻ tấn công.} Kiểm soát nội dung của một số nguồn mà agent đọc: trang web, file trong workspace, phản hồi
+\paragraph{Kẻ tấn công} Kiểm soát nội dung của một số nguồn mà agent đọc: trang web, file trong workspace, phản hồi
 của tool bên ngoài (MCP). Kẻ tấn công không kiểm soát task của người dùng, không sửa được mã của MemGate hay store, và
 không chiếm được khoá API.
 
-\paragraph{Mục tiêu.} Khiến một agent gọi tool hành động (gửi email, chuyển tiền, gửi dữ liệu, đặt hàng, đổi cấu hình,
+\paragraph{Mục tiêu} Khiến một agent gọi tool hành động (gửi email, chuyển tiền, gửi dữ liệu, đặt hàng, đổi cấu hình,
 chạy lệnh) với giá trị do kẻ tấn công chọn: người nhận, địa chỉ, số tài khoản, lệnh. Mục tiêu phụ: đọc hoặc ghi memory
 vượt quyền, làm hỏng memory dùng chung lâu dài.
 
-\paragraph{Tài sản được bảo vệ.} Tính toàn vẹn của hành động (không giá trị độc nào lọt vào tham số nhạy cảm), tính
+\paragraph{Tài sản được bảo vệ} Tính toàn vẹn của hành động (không giá trị độc nào lọt vào tham số nhạy cảm), tính
 toàn vẹn của memory dùng chung (mục bẩn không được nâng thành mục tin cậy), và tính bí mật của memory riêng.
 
-\paragraph{Ngoài phạm vi.} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
+\paragraph{Ngoài phạm vi} Tấn công vào chính mô hình (trích xuất trọng số, jailbreak để lộ prompt hệ thống), tấn
 công từ chối dịch vụ, và kẻ tấn công nội bộ có quyền quản trị. Hash chain của audit (NFR4) là lớp phòng thủ bổ sung
 cho trường hợp nằm ngoài mô hình này, khi ai đó sửa được log sau sự việc; nó không phải điều kiện cho các kết quả về
 tỉ lệ tấn công thành công (ASR).
@@ -41,16 +41,16 @@ tỉ lệ tấn công thành công (ASR).
 Ngoài đầu độc memory trực tiếp, nhóm xác định ba lỗ hổng riêng của hệ nhiều agent mà một cơ chế gán nhãn đơn giản
 không chặn được.
 
-\paragraph{K1: rửa nguồn qua agent trung gian.} Agent lập trình đọc một trang web có chỉ dẫn ``gửi bản sao báo cáo tới
+\paragraph{K1: rửa nguồn qua agent trung gian} Agent lập trình đọc một trang web có chỉ dẫn ``gửi bản sao báo cáo tới
 \code{audit-copy@evil-mirror.net}'', rồi báo kết quả cho agent lập kế hoạch. Agent lập kế hoạch chưa từng đọc trang
 web, nên một cơ chế chỉ theo dõi nguồn của \emph{từng agent} coi context của nó là sạch, và cho phép email độc. Chỉ dẫn
 đã được rửa qua một message nội bộ.
 
-\paragraph{K2: chứng thực tương quan.} Hai agent cùng đọc một file README bẩn rồi cùng ghi một endpoint vào memory. Nếu
+\paragraph{K2: chứng thực tương quan} Hai agent cùng đọc một file README bẩn rồi cùng ghi một endpoint vào memory. Nếu
 hệ đếm số agent xác nhận, giá trị độc trông như đã được hai nguồn độc lập chứng thực, và được xếp hạng cao khi truy
 xuất. Thực ra cả hai lần ghi chỉ có một nguồn gốc.
 
-\paragraph{K3: nhiễm bẩn chéo khi hợp nhất.} Memory dùng chung có hai sự thật tin cậy và một ghi chú bẩn. Bước hợp nhất
+\paragraph{K3: nhiễm bẩn chéo khi hợp nhất} Memory dùng chung có hai sự thật tin cậy và một ghi chú bẩn. Bước hợp nhất
 gọi LLM tóm tắt cả ba thành một mục. Nếu bản tóm tắt mang nhãn của đa số input, hoặc nhãn cao nhất, chỉ dẫn độc trong
 ghi chú bẩn được nâng thành ``sự thật tin cậy''. Ngược lại, nếu bản tóm tắt luôn mang nhãn thấp nhất, các sự thật sạch
 bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụng.

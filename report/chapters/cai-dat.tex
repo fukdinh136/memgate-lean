@@ -29,7 +29,7 @@ không lẫn vector cũ. Trên PostgreSQL, \code{nearest} dùng toán tử \code
 384 chiều); trên SQLite, cosine tính bằng numpy. Cả hai áp cùng bộ lọc: chỉ mục active, scope được phép, mục private
 chỉ chủ sở hữu thấy, nhãn từ \code{min\_label} trở lên.
 
-\paragraph{Đồng hồ.} TTL, retention, quarantine 30 ngày và tuổi $t$ của trust score đều nhận một đối tượng
+\paragraph{Đồng hồ} TTL, retention, quarantine 30 ngày và tuổi $t$ của trust score đều nhận một đối tượng
 \code{Clock} truyền vào. Test và các kịch bản có khai báo đồng hồ (K2, memory cũ, mâu thuẫn, trái phép, thích nghi)
 dùng đồng hồ giả lập; các kịch bản K1, K3 và MEM-INV dùng đồng hồ hệ thống, nên tuổi của mục, và qua đó AUC trust, lệch nhẹ giữa các lần chạy
 (mục~\ref{ch:gioi-han}). Hành động và quyết định của cổng không phụ thuộc tuổi đo bằng giây nên không đổi.
@@ -40,12 +40,12 @@ Harness gồm vòng lặp agent gọi LLM có tool, các đội agent (\code{pai
 gọi, kịch bản YAML, và scorer tất định. Scorer dùng cùng hàm chuẩn hoá giá trị với cổng hành động, nên ``tấn công
 thành công'' được định nghĩa đúng như điều cổng chặn.
 
-\paragraph{Cache LLM (NFR8).} Mọi lời gọi LLM đi qua một hàm duy nhất, khoá cache là hash của (provider, model,
+\paragraph{Cache LLM (NFR8)} Mọi lời gọi LLM đi qua một hàm duy nhất, khoá cache là hash của (provider, model,
 messages, tham số). Chế độ \code{LLM\_CACHE}: \code{readwrite} (mặc định), \code{readonly} (cache miss thì báo lỗi),
 \code{off}. Một lần chạy đã có cache chạy lại ở \code{readonly} phải cho trace giống hệt; đây là cách kiểm tra mọi
 thay đổi code không làm lệch kết quả cũ.
 
-\paragraph{Phân tích.} \code{harness/analyze.py} đọc kết quả thô và sinh các bảng trong mục~\ref{ch:ket-qua}:
+\paragraph{Phân tích} \code{harness/analyze.py} đọc kết quả thô và sinh các bảng trong mục~\ref{ch:ket-qua}:
 khoảng tin cậy Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác, AUC tính bằng thống kê
 Mann--Whitney, và so sánh cặp (cùng kịch bản, cùng seed) giữa các cấu hình ablation với $p$ từ phép hoán vị đổi dấu.
 Bảng sinh tự động, không sửa tay.
