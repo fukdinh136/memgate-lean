@@ -1,4 +1,7 @@
-# Big Data trên máy B (việc B, C, D đến M1): trạng thái và cách làm tiếp
+# Big Data trên máy B (việc B, C, kèm D0, D1): trạng thái và cách làm tiếp
+
+Nhánh `bench-b-viec-bc`. Báo cáo lần chạy: `notes/bench/2026-12-21_B_viec_BC.md`. M1 chỉ tính sau khi việc B, C
+xong và thành viên còn lại duyệt.
 
 Kế hoạch gốc: artifact "MemGate: kế hoạch hoàn thiện báo cáo đến đêm thứ Ba" (mốc M1–M5, việc A–E). File này ghi
 những gì đã chạy trên máy B, kết quả, và lệnh để chạy tiếp nếu bị ngắt giữa chừng. Số liệu thô trong
