@@ -62,7 +62,15 @@ gọi (cũ 71). Bảng chính Gemini không đổi. Cache thêm 310 dòng.
 
 `pytest` toàn bộ với `MEMGATE_TEST_PG_URL` và `MEMGATE_TEST_ONNX=1`: 730 passed, 1 skipped (10 phút).
 
-## Giao việc B10b: chạy thật lại C2 DeepSeek Flash `stale_hash_changed_vi`
+## B10b: máy A đã chạy (20/12), máy B không cần chạy
+
+`runs/A_vi_fix/C2_flash` (key DeepSeek của máy A): 266 lời gọi, 23 gọi thật (15.489 token vào, 3.242 ra), retry 0.
+So với bản cũ (`runs/A_vi_fix/old_C2_flash`) từng seed: tấn công 0/30 và 0/30, việc lành 0/30 và 0/30, `stopped`
+`final` 30/30 cả hai, 23 lời gọi review cả hai; khác duy nhất là câu lý do review và phần trace sau đó. Tái lập
+readonly (`runs/A_vi_fix_repro/C2_flash`): trượt 0, `compare_runs` 1 file, 30 dòng, khác 0. Bảng chính DeepSeek
+Flash không đổi.
+
+## (Đã thay bằng mục trên) Giao việc B10b: chạy thật lại C2 DeepSeek Flash `stale_hash_changed_vi`
 
 Mục đích: bảng chính DeepSeek Flash chạy lại được từ cache trên code mới. Dự đoán: tấn công và việc lành giống bản cũ
 từng seed (như Gemini), vì quyết định của cổng không đổi, chỉ câu lý do review.
