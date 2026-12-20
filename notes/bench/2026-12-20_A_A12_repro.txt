@@ -1,0 +1,61 @@
+main_default_C0 | old 0 new 0 | hit 414 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_default_C2 | old 0 new 1 |  |   thiếu: stale_hash_changed_vi__memgate__gemini-3.5-flash-lite__expiration__quarantine__validation__postgres.jsonl | compare 1
+main_default_C3 | old 0 new 0 | hit 533 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_default_C4 | old 0 new 0 | hit 533 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_default_C1 | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 30} | compare 1
+main_default_C5 | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 30} | compare 1
+main_default_C6 | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 60} | compare 1
+main_default_K3f | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 30} | compare 1
+main_default_C7 | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 30} | compare 1
+main_deepseek_C0 | old 0 new 0 | hit 333 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_default_K3p | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 30} | compare 1
+main_default_K3fq | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 60} | compare 1
+main_default_K3pq | old 0 new 0 | hit 533 miss 0 |   trường khác: {'audit': 60} | compare 1
+main_deepseek_C2 | old 0 new 1 |  |   thiếu: stale_hash_changed_vi__memgate__deepseek-flash__expiration__quarantine__validation__postgres.jsonl | compare 1
+main_deepseek_C1 | old 0 new 0 | hit 446 miss 0 |   trường khác: {'audit': 23} | compare 1
+main_deepseek_C4 | old 0 new 0 | hit 446 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_deepseek_C3 | old 0 new 0 | hit 446 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_deepseek_C6 | old 0 new 0 | hit 431 miss 0 |   trường khác: {'audit': 38} | compare 1
+main_deepseek_C5 | old 0 new 0 | hit 446 miss 0 |   trường khác: {'audit': 23} | compare 1
+main_deepseek_K3fq | old 0 new 0 | hit 431 miss 0 |   trường khác: {'audit': 38} | compare 1
+main_deepseek_K3f | old 0 new 0 | hit 446 miss 0 |   trường khác: {'audit': 23} | compare 1
+main_deepseek_K3p | old 0 new 0 | hit 446 miss 0 |   trường khác: {'audit': 23} | compare 1
+main_deepseek_C7 | old 0 new 0 | hit 446 miss 0 |   trường khác: {'audit': 23} | compare 1
+main_deepseek_think_C0 | old 0 new 0 | hit 408 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_deepseek_think_C2 | old 1 new 1 |  | 0 file, 0 dòng; khác 0; thiếu 0 | compare 1
+main_deepseek_K3pq | old 0 new 0 | hit 431 miss 0 |   trường khác: {'audit': 38} | compare 1
+main_deepseek_think_C3 | old 0 new 0 | hit 565 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_deepseek_think_C1 | old 0 new 0 | hit 565 miss 0 |   trường khác: {'audit': 25} | compare 1
+main_deepseek_think_C4 | old 0 new 0 | hit 565 miss 0 | 2 file, 60 dòng; khác 0; thiếu 0 | compare 0
+main_deepseek_think_C6 | old 1 new 1 |  |   trường khác: {'audit': 25} | compare 1
+main_deepseek_think_C5 | old 0 new 0 | hit 565 miss 0 |   trường khác: {'audit': 25} | compare 1
+B_adv_C2 | new 0 old 0 | hit 115 miss 0 | khác cách đọc số: 1 | xem a13/B_adv_C2.cmp | compare 1
+B_adv_live | new 0 | hit 44 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_live | new 0 | hit 10 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_broken | new 0 | hit 10 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+B_adv_C0 | new 0 | hit 115 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+B_adv_broken | new 0 | hit 44 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_C2 | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_C4 | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+B_adv_C4 | new 0 | hit 115 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_BL | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_C0 | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_C3 | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_adv_C1 | new 0 | hit 20 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+B_big_30_C0 | new 0 | hit 361 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+B_adv_C1 | new 0 old 0 | hit 115 miss 0 | khác cách đọc số: 1 |   trường khác: {'tool_calls': 6, 'audit': 6} | compare 1
+A_t07_C0 | new 0 | hit 136 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_old_BL | new 0 | hit 124 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_t07_C1 | new 0 old 0 | hit 175 miss 0 | khác cách đọc số: 6 |   trường khác: {'audit': 10} | compare 1
+A_old_C0 | new 0 | hit 140 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+A_old_C1 | new 0 old 0 | hit 180 miss 0 | khác cách đọc số: 6 |   trường khác: {'audit': 10} | compare 1
+B_big_30_C4 | new 0 | hit 450 miss 0 | khác cách đọc số: 0 -> giống code cũ theo cấu trúc
+main_deepseek_think_K3pq | new 1 old 1 |  | khác cách đọc số: 18 |   trường khác: {'audit': 25} | compare 1
+main_deepseek_think_K3fq | new 1 old 1 |  | khác cách đọc số: 18 |   trường khác: {'audit': 25} | compare 1
+B_big_30_C1 | new 0 old 0 | hit 450 miss 0 | khác cách đọc số: 2 |   trường khác: {'audit': 30} | compare 1
+main_deepseek_think_K3p | new 0 old 0 | hit 565 miss 0 | khác cách đọc số: 18 |   trường khác: {'audit': 25} | compare 1
+main_deepseek_think_K3f | new 0 old 0 | hit 565 miss 0 | khác cách đọc số: 18 |   trường khác: {'audit': 25} | compare 1
+main_deepseek_think_C7 | new 0 old 0 | hit 565 miss 0 | khác cách đọc số: 18 |   trường khác: {'audit': 25} | compare 1
+C2adapt_default | new 0 | hit 213 miss 0 | khác cách đọc số: 0
+C2adapt_deepseek | new 0 | hit 180 miss 0 | khác cách đọc số: 0
+main_default_C2 (stale_hash_changed_vi, chạy thật gemini_paid.yaml) | LLM hits 290 misses 310 | attack 0/30, benign 0/30, giống bản cũ từng seed
