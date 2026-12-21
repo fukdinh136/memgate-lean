@@ -77,6 +77,9 @@ C (8/8 lần) và B2 đã xong lúc 03:44 ngày 21/12; kết quả và nhận x�
 `notes/bench/2026-12-21_B_viec_BC.md`, bảng ở `results/bigdata/summary.md`. Trạng thái: chờ thành viên còn lại duyệt;
 M1 chỉ tính sau khi duyệt.
 
+C ở N = 4, 8 đo lại 21/12 11:04–11:26 sau khi merge `bench-a` b1daf4b (sửa deadlock worker): 3,97 và
+3,20 job/s, deadlock 24 trước / 24 sau (`pg_stat_database`), không có deadlock mới. Số đo đầu ở 4, 8 bị thay.
+
 Chạy lại C hoặc B2 nếu cần: lệnh ở mục "Đã xong" và trong báo cáo. D2 ở 10k đã chạy 21/12 (`results/bigdata/s10k.json`, mục D2 trong báo cáo). Còn lại sau M1 (theo lịch): bench1m (tuỳ chọn, cần
 `maintenance_work_mem` ≥ 2 GB), B1 cho schema của bench an toàn (chưa biết tên schema), số tool call từ trace cho B1,
-và (nếu cần kết luận nút thắt chắc hơn) chạy lại C ở N = 4, 8 kèm `scripts/resources.py`.
+và (nếu cần kết luận nút thắt; hiện chưa kết luận) chạy lại C ở N = 4, 8 kèm `scripts/resources.py`.

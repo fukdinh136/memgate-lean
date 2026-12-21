@@ -1,5 +1,3 @@
-worker-86410-21ae26: store=127.0.0.1:5432/memgate batch=8 poll=0.2s
+worker-2028-d4d117: store=127.0.0.1:5432/memgate batch=8 poll=0.2s
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-[worker-86410-21ae26] job lỗi: DatabaseError: {'S': 'ERROR', 'V': 'ERROR', 'C': '40P01', 'M': 'deadlock detected', 'D': 'Process 150744 waits for ShareLock on transaction 312515; blocked by process 150747.\nProcess 150747 waits for ShareLock on transaction 312513; blocked by process 150741.\nProcess 150741 waits for ExclusiveLock on tuple (457,10) of relation 2149128 of database 16384; blocked by process 150744.', 'H': 'See server log for query details.', 'W': 'while updating tuple (457,10) in relation "versions"', 'F': 'deadlock.c', 'L': '1130', 'R': 'DeadLockReport'}
-[worker-86410-21ae26] job lỗi: DatabaseError: {'S': 'ERROR', 'V': 'ERROR', 'C': '40P01', 'M': 'deadlock detected', 'D': 'Process 150744 waits for ShareLock on transaction 312575; blocked by process 150746.\nProcess 150746 waits for ShareLock on transaction 312579; blocked by process 150744.', 'H': 'See server log for query details.', 'W': 'while updating tuple (462,5) in relation "versions"', 'F': 'deadlock.c', 'L': '1130', 'R': 'DeadLockReport'}
-xong 120 job, lỗi 2
+xong 128 job, lỗi 0

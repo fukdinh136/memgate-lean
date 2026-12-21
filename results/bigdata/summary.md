@@ -55,8 +55,8 @@ Hàng đợi job lúc kết thúc: 949.
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 2 | 1000 | 447.2 | 2.23 | 1.00× | 30.1 |
 | 2 | 2 | 1000 | 324.3 | 3.08 | 1.38× | 38.0 |
-| 4 | 2 | 1000 | 255.1 | 3.91 | 1.75× | 58.4 |
-| 8 | 2 | 1000 | 291.8 | 3.40 | 1.52× | 86.6 |
+| 4 | 2 | 1000 | 251.0 | 3.97 | 1.78× | 56.4 |
+| 8 | 2 | 1000 | 310.1 | 3.20 | 1.43× | 87.9 |
 
 Thời gian xả tính từ mẫu đầu tiên có job done đến khi queued = 0 (bỏ thời gian nạp model); giá trị là trung bình các lần. CPU máy: psutil, 100% = mọi lõi máy thật.
 
@@ -86,4 +86,5 @@ D0 (pgvector 1.0.0, iterative_scan mặc định strict_order): câu cand LIMIT 
 
 D0 (pgvector 1.0.0, iterative_scan mặc định strict_order): câu cand LIMIT 200 trả 200 dòng; tắt iterative_scan trả 40 dòng.
 
+(D2 10k: có file s10k.json)
 Đồ thị hàng đợi: `results/bigdata/wq_drain.png`
