@@ -1,0 +1,31 @@
+{
+  "task": "C2",
+  "schema": "wq1",
+  "workers": 1,
+  "threads": 1,
+  "config": "/Users/macbook/memgate/memgate-bench/configs/default.yaml",
+  "at": "2026-12-20T20:08:08.019718+00:00",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "cpu_count": 10,
+  "start": {
+    "queued": 1000,
+    "done": 0,
+    "failed": 0
+  },
+  "end": {
+    "queued": 0,
+    "done": 1000,
+    "failed": 0
+  },
+  "processed": 1000,
+  "worker_exit_codes": [
+    0
+  ],
+  "t_first_done_s": 2.0561800829600543,
+  "t_empty_s": 445.41012662509456,
+  "drain_s": 443.3539465421345,
+  "jobs_per_s": 2.25102315606692,
+  "cpu_mean_pct": 29.125675675675673,
+  "total_s": 445.41012662509456,
+  "csv": "results/bigdata/wq1-r2-drain.csv"
+}

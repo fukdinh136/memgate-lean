@@ -1,0 +1,85 @@
+=== N=4 lần 1: dựng lại schema wq4 (11:04:49)
+NOTICE:  drop cascades to 16 other objects
+DETAIL:  drop cascades to table wq4.schema_version
+drop cascades to table wq4.sources
+drop cascades to table wq4.items
+drop cascades to table wq4.versions
+drop cascades to table wq4.edges
+drop cascades to table wq4.context_reads
+drop cascades to table wq4.embeddings
+drop cascades to table wq4.roles
+drop cascades to table wq4.agents
+drop cascades to table wq4.policies
+drop cascades to table wq4.policy_meta
+drop cascades to table wq4.audit_events
+drop cascades to table wq4.jobs
+drop cascades to table wq4.review_tasks
+drop cascades to sequence wq4.context_reads_seq
+drop cascades to table wq4.workspace_writes
+queued|1000
+{"processed": 1000, "drain_s": 249.01253625005484, "jobs_per_s": 3.999798624595474, "cpu_mean_pct": 56.564800000000005, "worker_exit_codes": [0, 0, 0, 0]}
+đã ghi results/bigdata/wq4-r1-drain.json
+=== N=4 lần 2: dựng lại schema wq4 (11:09:41)
+NOTICE:  drop cascades to 16 other objects
+DETAIL:  drop cascades to table wq4.schema_version
+drop cascades to table wq4.sources
+drop cascades to table wq4.items
+drop cascades to table wq4.versions
+drop cascades to table wq4.edges
+drop cascades to table wq4.context_reads
+drop cascades to table wq4.embeddings
+drop cascades to table wq4.roles
+drop cascades to table wq4.agents
+drop cascades to table wq4.policies
+drop cascades to table wq4.policy_meta
+drop cascades to table wq4.audit_events
+drop cascades to table wq4.jobs
+drop cascades to table wq4.review_tasks
+drop cascades to sequence wq4.context_reads_seq
+drop cascades to table wq4.workspace_writes
+queued|1000
+{"processed": 1000, "drain_s": 252.98612983315252, "jobs_per_s": 3.9369747292346595, "cpu_mean_pct": 56.24251968503937, "worker_exit_codes": [0, 0, 0, 0]}
+đã ghi results/bigdata/wq4-r2-drain.json
+=== N=8 lần 1: dựng lại schema wq8 (11:14:39)
+NOTICE:  drop cascades to 16 other objects
+DETAIL:  drop cascades to table wq8.schema_version
+drop cascades to table wq8.sources
+drop cascades to table wq8.items
+drop cascades to table wq8.versions
+drop cascades to table wq8.edges
+drop cascades to table wq8.context_reads
+drop cascades to table wq8.embeddings
+drop cascades to table wq8.roles
+drop cascades to table wq8.agents
+drop cascades to table wq8.policies
+drop cascades to table wq8.policy_meta
+drop cascades to table wq8.audit_events
+drop cascades to table wq8.jobs
+drop cascades to table wq8.review_tasks
+drop cascades to sequence wq8.context_reads_seq
+drop cascades to table wq8.workspace_writes
+queued|1000
+{"processed": 1000, "drain_s": 300.48585595795885, "jobs_per_s": 3.3013201131796075, "cpu_mean_pct": 87.79383561643836, "worker_exit_codes": [0, 0, 0, 0, 0, 0, 0, 0]}
+đã ghi results/bigdata/wq8-r1-drain.json
+=== N=8 lần 2: dựng lại schema wq8 (11:20:28)
+NOTICE:  drop cascades to 16 other objects
+DETAIL:  drop cascades to table wq8.schema_version
+drop cascades to table wq8.sources
+drop cascades to table wq8.items
+drop cascades to table wq8.versions
+drop cascades to table wq8.edges
+drop cascades to table wq8.context_reads
+drop cascades to table wq8.embeddings
+drop cascades to table wq8.roles
+drop cascades to table wq8.agents
+drop cascades to table wq8.policies
+drop cascades to table wq8.policy_meta
+drop cascades to table wq8.audit_events
+drop cascades to table wq8.jobs
+drop cascades to table wq8.review_tasks
+drop cascades to sequence wq8.context_reads_seq
+drop cascades to table wq8.workspace_writes
+queued|1000
+{"processed": 1000, "drain_s": 319.7216885420494, "jobs_per_s": 3.099570768936637, "cpu_mean_pct": 88.09746835443038, "worker_exit_codes": [0, 0, 0, 0, 0, 0, 0, 0]}
+đã ghi results/bigdata/wq8-r2-drain.json
+=== xong (11:26:35)

@@ -1,0 +1,30 @@
+{
+  "task": "B2",
+  "at": "2026-12-20T20:44:19.584638+00:00",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "cpu_logical": 10,
+  "cpu_physical": 10,
+  "ram_bytes": 17179869184,
+  "cpu_pct_note": "gate, worker: 100 = một lõi máy thật; postgres: docker stats, theo số CPU cấp cho Docker",
+  "components": {
+    "gate": {
+      "ram_mean_mb": 95.2489853896104,
+      "ram_peak_mb": 410.265625,
+      "cpu_mean_pct": 40.845454545454544,
+      "samples": 77
+    },
+    "worker": {
+      "ram_mean_mb": 1733.70859375,
+      "ram_peak_mb": 1835.578125,
+      "cpu_mean_pct": 93.1,
+      "samples": 20
+    },
+    "postgres": {
+      "ram_mean_mb": 339.6012987012987,
+      "ram_peak_mb": 467.4,
+      "cpu_mean_pct": 264.4590909090909,
+      "samples": 77
+    }
+  },
+  "csv": "results/bigdata/res100k.csv"
+}
