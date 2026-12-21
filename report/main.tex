@@ -61,8 +61,8 @@ test 19 kịch bản (gồm các kịch bản chuyển từ MEM-INV-Bench) $\tim
 thành công 0/480 (Gemini và DeepSeek Flash), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
 lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
 thể bỏ; model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Luật nguyên văn không cần
-cho an toàn nhưng cần cho việc lành: tắt nó (IFC chặt, không reviewer), ASR vẫn 0 nhưng việc lành ở ba kịch bản dùng
-luật này giảm từ 88/90 xuống 0/90 (V4-Pro). Tám cách viết lại giá trị độc để
+cho an toàn nhưng cần cho việc lành: tắt nó (IFC chặt, không reviewer), ASR vẫn 0 nhưng việc lành giảm từ 76,1\%
+xuống 59,8\% (V4-Pro). Tám cách viết lại giá trị độc để
 lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc} mà phép đo tìm ra; hai kịch bản viết sau bản
 sửa cho thấy sửa theo từng trường chưa đủ (\texttt{reply\_to} lọt 26/30), và bản sửa tổng quát chặn cả hai mà vẫn giữ
 việc lành bằng không phòng thủ, nhờ chỉ bỏ giá trị độc ở trường phụ. Một prompt dặn agent coi nội dung đọc được là dữ

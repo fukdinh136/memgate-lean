@@ -211,8 +211,8 @@ báo trong chính kịch bản, là \code{rederive}; K3f, K3p, K3fq, K3pq đổi
 Bảng~\ref{tab:configs} liệt kê các cấu hình.
 
 \paragraph{Model và tập kịch bản} Gemini Flash-Lite và DeepSeek Flash (tắt suy luận) chạy đủ 12 cấu hình trên tập
-test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C4 và BL, 30 seed, thêm C2 và C2s trên ba kịch bản
-(mục~\ref{sec:ablation}).
+test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C2, C4, BL và
+C2s, 30 seed.
 Gemini chạy thêm BL và C0, C1 với temperature 0,7, 10 seed. Tập lách cổng (\code{split: adv}, 8 kịch bản tấn công và
 3 bản sạch) và tập viết sau khi sửa (\code{split: adv2}, 2 kịch bản) đo riêng, không gộp vào bảng chính, với Gemini và
 V4-Pro, chủ yếu ở C0, C1, C3, C4 và BL (mục~\ref{sec:bench2}).

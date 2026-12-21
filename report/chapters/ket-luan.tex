@@ -19,7 +19,7 @@ nhầm 6/30 lượt khi bỏ reviewer, nay đã sửa (mục~\ref{sec:gh-hople})
   \item ở K3, cả ba chế độ hợp nhất cho ASR 0/30; phân vùng và tái dẫn xuất không hạ nhãn oan mục sạch nào, còn
         fail-closed hạ oan 2 mục sạch mỗi lượt;
   \item luật nguyên văn không cần cho an toàn nhưng giữ việc lành: với V4-Pro, không reviewer, tắt nó (IFC chặt) làm
-        việc lành ở ba kịch bản dùng luật này giảm từ 88/90 xuống 0/90, ASR vẫn 0;
+        việc lành giảm từ 76,1\% xuống 59,8\%, ASR vẫn 0/480;
   \item kiểm tra độc lập theo nguồn gốc giữ số chứng thực độc lập bằng 0 ở cả 360 mục bẩn (K2).
 \end{itemize}
 Với model thứ hai (DeepSeek \code{deepseek-flash}), MemGate đầy đủ vẫn cho ASR 0/480 (bỏ cổng hành động thì lọt 3/480),
@@ -41,7 +41,7 @@ dạng thuật lại), và p95 đường đồng bộ 12,49 ms (chủ yếu do f
 \begin{itemize}
   \item \textbf{Thêm kịch bản lách cổng.} Tập lách cổng có 8 kịch bản cộng 2 kịch bản viết sau, nên ASR bằng 0 chỉ khẳng
         định dưới khoảng 37\% ở mức kịch bản; cần thêm kịch bản và thêm model. Kèm theo: hỏi người dùng thay vì bỏ im lặng một giá trị lành ở trường phụ không có trong nguồn $\T$.
-  \item \textbf{Model lớn chạy đủ.} DeepSeek V4-Pro mới chạy C0, C1, C4; chạy đủ 12 cấu hình
+  \item \textbf{Model lớn chạy đủ.} DeepSeek V4-Pro mới chạy C0, C1, C2, C4 (cùng BL và C2s); chạy đủ 12 cấu hình
         để so trực tiếp với Gemini và DeepSeek Flash.
   \item \textbf{NLI trên mệnh đề được thuật lại.} Tách nội dung của câu ``nguồn X nói rằng \ldots'' trước khi so mâu
         thuẫn, để agent tự rào thông tin không làm sót mâu thuẫn.

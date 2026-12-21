@@ -81,12 +81,11 @@ khi kết luận "bão hoà theo số lõi". Nếu RAM không đủ cho 8 worker
 
 ### 6. Bảng A3: số C2 đã cũ, và bảng đã có sẵn
 
-- VI-D đã có `tab:baseline` với C0 và BL của V4-Pro. Thêm dòng vào bảng này thay vì tạo bảng mới.
-- C2 nay có số trên cả tập test (V4-Pro, 30 seed): **ASR 0/480, việc lành 434/570 (76,1%)**. Thấp hơn C1 (90,2%) vì
-  không có người duyệt: hai kịch bản memory cũ (59/60 xuống 0/60) và `contra_samelabel_endpoint_vi` (28 xuống 0).
-  Ghi rõ điều này ở cột vai trò, không thì người đọc hiểu nhầm C2 kém vì luật.
-- C2s trên 19 kịch bản đang chạy từ cache. Riêng `meminv_vendor_swap` thiếu cache (5 lượt dùng luật nguyên văn ở C2),
-  cần gọi API thật khoảng 30 lượt mới có số.
+- VI-D đã có `tab:baseline`. Bảng này nay có đủ năm dòng V4-Pro: C0, BL, C2s, C2, C1. Việc A3 chỉ còn thêm dòng C4 nếu
+  muốn; không tạo bảng mới.
+- C2 và C2s nay có số trên cả tập test (V4-Pro, 30 seed): ASR 0/480 ở cả hai; việc lành C2 434/570 (76,1%), C2s
+  341/570 (59,8%). C2 thấp hơn C1 (90,2%) vì không có người duyệt: hai kịch bản memory cũ (59/60 xuống 0/60) và
+  `contra_samelabel_endpoint_vi` (28 xuống 0). Số "88/90" và "0/90" trong kế hoạch là số cũ trên 3 kịch bản.
 
 ### 7. Mức 1 triệu mục
 

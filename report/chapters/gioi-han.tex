@@ -166,8 +166,8 @@ vì vậy chỉ đổi thứ tự trong kết quả, không đẩy được mụ
 tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. ASR bằng 0 giữ nguyên với DeepSeek, đúng kỳ vọng vì cơ chế
 chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ tấn công khi không phòng thủ khác nhiều giữa hai model (79,6\% so
 với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ. Model lớn
-DeepSeek V4-Pro (mục~\ref{sec:general}) mới chạy C0, C1, C4 trên cả tập test (30 seed), thêm C2 và C2s trên ba kịch bản: ASR vẫn 0/480 ở C1
-và K1, K3 còn sống, nhưng các cấu hình khác chưa đo. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
+DeepSeek V4-Pro (mục~\ref{sec:general}) mới chạy C0, C1, C2, C4, BL và C2s (30 seed): ASR vẫn 0/480 ở C1, C2, C2s
+và K1, K3 còn sống khi không phòng thủ, nhưng các cấu hình khác chưa đo. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
 như tắt (10,2\%), nên càng ít tấn công sống để đo.
 
 \paragraph{Mâu thuẫn ở dạng thuật lại} Với DeepSeek bật suy luận, recall mâu thuẫn ở C1 giảm từ 1,00 xuống 0,705
