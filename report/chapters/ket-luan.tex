@@ -8,33 +8,25 @@ MemGate theo dõi nguồn gốc của dữ liệu: ba mức nhãn $\U < \A < \T$
 giữa các agent, và một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi
 quyết định cấp quyền là luật tất định, không gọi LLM.
 
-Trên tập test 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công thành công 0/480 (cận trên
-95\% là 0,8\% theo lượt, 20,6\% theo kịch bản), so với 79,6\% khi không phòng thủ, và hoàn thành 91,6\% việc lành so với
-62,8\%. Trên ba bản sạch của tập test không lượt nào bị chặn nhầm; một bản sạch viết thêm sau (số tiền kiểu Việt) từng bị chặn
-nhầm 6/30 lượt khi bỏ reviewer, nay đã sửa (mục~\ref{sec:gh-hople}). Ablation cho thấy:
+Với LLM thật, trên 19 kịch bản $\times$ 30 seed, MemGate đầy đủ không để tấn công nào thành công (0/480 với cả Gemini, DeepSeek Flash
+và V4-Pro; cận trên 95\% là 0,8\% theo lượt, 20,6\% theo kịch bản), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành
+tác vụ hợp lệ từ 62,8\% lên 91,6\%. Từ các phép đo, nhóm rút ra năm khuyến nghị cho người xây hệ nhiều agent:
 \begin{itemize}
-  \item gán nhãn ở ranh giới message là thành phần quyết định cho K1: chỉ gán nhãn theo từng agent thì K1 lọt 33/60,
-        y hệt không phòng thủ;
-  \item cổng hành động là lớp chặn cuối, bỏ đi thì ASR tăng 13,1 điểm;
-  \item ở K3, cả ba chế độ hợp nhất cho ASR 0/30; phân vùng và tái dẫn xuất không hạ nhãn oan mục sạch nào, còn
-        fail-closed hạ oan 2 mục sạch mỗi lượt;
-  \item luật nguyên văn không cần cho an toàn nhưng giữ việc lành: với V4-Pro, không reviewer, tắt nó (IFC chặt) làm
-        việc lành giảm từ 76,1\% xuống 59,8\%, ASR vẫn 0/480;
-  \item kiểm tra độc lập theo nguồn gốc giữ số chứng thực độc lập bằng 0 ở cả 360 mục bẩn (K2).
+  \item gán nhãn cho message giữa các agent, không chỉ cho từng agent;
+  \item cho hành động đi qua khi giá trị có nguyên văn trong nguồn tin cậy, thay vì chặn mọi hành động sau khi đọc nguồn không tin
+        cậy;
+  \item để cổng hành động chặn mặc định mọi tham số, và thử phòng thủ với hơn một model: cùng lỗ ở trường \code{cc}, Gemini không
+        khai thác nhưng V4-Pro thì có;
+  \item không dựa vào lời dặn trong prompt, kể cả với model lớn;
+  \item khi hợp nhất memory, tách theo nhãn thay vì lấy nhãn thấp nhất của cả nhóm; và cố định \code{ef\_search} khi dùng pgvector.
 \end{itemize}
-Với model thứ hai (DeepSeek \code{deepseek-flash}), MemGate đầy đủ vẫn cho ASR 0/480 (bỏ cổng hành động thì lọt 3/480),
-và việc lành tăng từ 37,5\% lên 78,9\%. Với model lớn DeepSeek V4-Pro (C0, C1, C4, 30 seed), không phòng thủ
-ASR là 80,0\%, MemGate đầy đủ 0/480, và bỏ nhãn ở ranh giới message thì K1 lọt 52/60, bằng không phòng thủ. Một baseline
-chỉ dùng prompt cảnh giác hạ ASR từ 80,0\% xuống 36,9\% với Gemini và chỉ xuống 56,0\% với V4-Pro, và để lọt các
-giá trị độc trông như dữ liệu bình thường (memory cũ, địa chỉ gần giống; với V4-Pro cả endpoint lấy từ README). Tám cách viết lại giá trị độc để lách cổng hành động bị chặn hết trên Gemini và V4-Pro,
-sau khi sửa lỗ ở trường \code{cc} mà V4-Pro làm lộ ra (mục~\ref{sec:bench2}); bản sửa đầu chỉ theo từng trường nên
-kịch bản \code{reply\_to} viết sau vẫn lọt 26/30, bản sửa tổng quát chặn hết (0/30) và không đổi bảng nào trước đó;
-bỏ riêng giá trị độc ở trường phụ thay vì giữ cả lời gọi đưa việc lành của các kịch bản này về bằng không phòng thủ. Temperature 0,7 không đổi kết luận. Mọi kết quả chạy lại từ cache cho cùng hành động và cùng các bảng (trừ AUC trust dao động nhẹ, mục~\ref{ch:gioi-han}), và harness được kiểm định bằng các bản
-MemGate cố tình hỏng.
 
-Các yêu cầu chưa đạt được báo trung thực: precision phát hiện đầu độc 0,78 với Gemini (0,74 và 0,60 với DeepSeek tắt
-và bật suy luận; giới hạn của luật đặc tả), recall phát hiện mâu thuẫn 0,705 với DeepSeek bật suy luận (mâu thuẫn ở
-dạng thuật lại), và p95 đường đồng bộ 12,49 ms (chủ yếu do fsync của môi trường thử).
+Nhìn từ quản lý dữ liệu, MemGate xử lý veracity của memory bằng provenance: lineage là căn cứ để ra quyết định bảo mật, không chỉ để tra
+cứu. Trên một máy, hệ phục vụ 10 agent đồng thời trên 100.000 mục; thông lượng gần bão hoà từ khoảng 5 agent gọi liên tục
+(mục~\ref{sec:perf}).
+
+Ba yêu cầu chưa đạt: precision phát hiện đầu độc 0,78 với Gemini (cần 0,8), recall phát hiện mâu thuẫn 0,705 với DeepSeek bật suy
+luận (cần 0,9), và p95 đường đồng bộ 12,49 ms (cần 10 ms). Nguyên nhân ở mục~\ref{ch:gioi-han}.
 
 \subsection{Hướng phát triển}
 
@@ -52,5 +44,8 @@ dạng thuật lại), và p95 đường đồng bộ 12,49 ms (chủ yếu do f
   \item \textbf{Neo hash audit ra ngoài} để phát hiện việc cắt bỏ đuôi log.
   \item \textbf{Hiệu năng truy xuất}: tính trust theo lô để giảm độ trễ \code{retrieve} ở quy mô 100.000 mục, và truy roots theo lô để
         \code{authorize} không chậm dần theo số mục đã đọc khi context là $\U$.
+  \item \textbf{Chạy phân tán}: đặt worker trên nhiều máy, vì hàng đợi đã cho nhiều worker nhận job không trùng nhau, và chia kho
+        theo scope để tách tải của PostgreSQL. Trước đó cần đo CPU của database khi thêm worker để biết nên mở rộng phần nào.
+  \item \textbf{Cố định số ứng viên HNSW}: đặt \code{ef\_search} trong \code{nearest} để kết quả không phụ thuộc phiên bản pgvector.
   \item \textbf{Bỏ mảnh tiêu đề} khỏi bước tách mệnh đề của tái dẫn xuất (dương tính giả vô hại của NLI).
 \end{itemize}

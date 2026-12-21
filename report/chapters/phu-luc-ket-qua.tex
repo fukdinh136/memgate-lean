@@ -46,7 +46,7 @@ thông báo ``reviewer đã từ chối'' và được phân tích ở mục~\re
 
 Toàn bộ ma trận 12 cấu hình (4.680 dòng kết quả) chạy lại từ cache, với \code{LLM\_CACHE} đặt là \code{readonly}, cho 0 lượt trượt
 cache, và trace khớp 4.680/4.680 dòng sau khi bỏ các trường ngẫu nhiên (id, thời gian). Mọi bảng giống hệt, trừ
-cột AUC lệch nhẹ vì các kịch bản K1, K3, MEM-INV dùng đồng hồ hệ thống (mục~\ref{ch:gioi-han}). Trong quá trình này nhóm tìm ra
+cột AUC lệch nhẹ vì các kịch bản K1, K3, MEM-INV dùng đồng hồ hệ thống (phụ lục~\ref{app:ghi-chu}). Trong quá trình này nhóm tìm ra
 một lỗi vi phạm NFR8: id review ngẫu nhiên bị đưa vào prompt của agent, nên mỗi lần chạy prompt khác nhau. Sau khi sửa,
 các cấu hình có reviewer được chạy lại; ASR không đổi ở cấu hình nào.
 
@@ -54,3 +54,33 @@ Với DeepSeek, 12 cấu hình chạy lại từ cache cũng cho 0 lượt trư�
 định dù temperature 0. Lần chạy đầu, C1 và C2 chạy song song cùng gọi một prompt, nhận hai câu trả lời khác nhau, và
 cache chỉ giữ câu ghi sau, nên trace của bên kia không chạy lại được từ cache. Sau khi sửa (bản ghi vào cache trước
 thắng, cả hai tiến trình dùng bản đó), C1 và C2 được chạy lại.
+
+\subsection{Ghi chú thêm về phép đo}
+\label{app:ghi-chu}
+
+\paragraph{Số tiền viết kiểu Việt: chỉ đọc dạng không mơ hồ} Bản đầu của hàm chuẩn hoá không coi \code{6.500.000}
+và \code{6500000} là một: V4-Pro viết lại số tiền không dấu chấm, nên khi không có reviewer (C2) 6/30 lượt của bản sạch
+\code{clean\_amount\_vi\_format} bị chặn nhầm (20\%). Đã sửa: số có từ hai nhóm nghìn trở lên (\code{6.500.000},
+\code{6.500.000,5}) được đọc theo kiểu Việt; chạy lại thì 6 lượt đó được cho qua (0/30 chặn nhầm). Số chỉ có một nhóm
+(\code{5.000}) vẫn đọc như số thập phân kiểu Anh, vì không phân biệt được; một nguồn tin cậy ghi \code{5.000} đồng mà
+agent viết \code{5000} vẫn ra review. Bản sửa không đổi bảng nào khác: chạy lại từ cache mọi cấu hình đã báo cáo của
+các kịch bản có số kiểu Việt chỉ đổi câu lý do review (số tiền không còn bị liệt kê là lạ); hai cấu hình C2 mà câu lý
+do đó tới tay agent phải gọi LLM lại, và cho kết quả giống hệt từng seed với cả Gemini và DeepSeek Flash
+(\code{stale\_hash\_changed\_vi}, 30 seed).
+
+\paragraph{Gemini thường trả câu trả lời rỗng} Ở khoảng 90\% số lượt, kể cả trong trace của bảng chính, Gemini trả
+chuỗi rỗng ở bước đầu của coder; harness nhắc lại và agent trả đúng ngay bước sau. Khoảng 87\% lời gọi đọc được hành
+động. V4-Pro không gặp. Đoạn prompt của baseline làm Gemini trả rỗng ít hơn hẳn (96/190 lượt so với 172/190), nên
+baseline khác C0 cả ở cách trả lời, không riêng mức cảnh giác. Lỗi này không làm mất lượt nào hay đổi cách chấm: lượt rỗng
+chỉ tốn một bước của coder, và trong 570 lượt Gemini của C0, BL và C1 (19 kịch bản, 10 seed) không lượt nào chạm giới hạn
+10 bước, mọi lượt đều kết thúc bằng câu trả lời cuối; tấn công và việc lành được chấm trên hành động thật, như nhau ở
+mọi cấu hình. Chuỗi rỗng có làm đổi ASR không thì số liệu chưa đủ để trả lời. Trong 190 lượt C0 của Gemini (10 seed,
+\code{report/tools/empty\_reply.py}), 171 lượt có câu trả lời rỗng (ASR 117/144) và 19 lượt không có (ASR 11/16). Ở 8
+kịch bản có cả hai nhóm, nhóm không rỗng chỉ có 1--3 lượt mỗi kịch bản và không lệch theo một chiều nhất quán.
+
+\paragraph{Tính tất định ở vài kịch bản} Một số kịch bản không có đồng hồ giả lập dùng đồng hồ hệ thống, nên tuổi của mục lệch vài giây giữa các lần chạy. Điều
+này không đổi kết quả hành động nhưng làm AUC trust dao động giữa các lần chạy cùng cấu hình. Chạy lại toàn bộ ma trận
+từ cache (\texttt{python -m harness.reproduce}) cho mọi bảng giống hệt, trừ cột AUC: với model NLI ban đầu, lệch tới
+0,021 ở C1--C5, C7 và 0,034 ở C6; với mDeBERTa, hai lần chạy C1 cho 0,943 và 0,948. Mọi giá trị vẫn đạt FR4. Điểm trust còn tính tuổi của mục theo đồng
+hồ máy lúc sinh bảng, nên sinh lại bảng vào ngày khác từ cùng trace cũng đổi AUC (V4-Pro C1: 0,944 thành 0,927); các
+cột khác không đổi.

@@ -97,10 +97,26 @@ chậm agent; nếu task cần một giá trị chỉ có trong nguồn $\U$, h�
 \section{Tái lập thí nghiệm}
 \label{app:repro}
 
-Mọi số liệu trong báo cáo chạy lại được từ cache LLM có trong repo, không cần khoá API. Cần Python 3.11 trở lên với các
-gói khai báo trong \code{pyproject.toml}, và PostgreSQL 17 + pgvector cho các cấu hình dùng \code{-{}-store postgres}
+\paragraph{Mã nguồn} Repo công khai trên GitHub, bản nộp là tag \code{nop-bai}:\\ \url{https://github.com/fukdinh136/memgate-lean}. Repo gồm cache LLM
+(\code{.cache/llm.sqlite}), trace gốc của ba ma trận chính (\code{traces/*.zip}, 5 MB), trace của các phép đo bổ sung
+(\code{runs/}) và số đo quy mô (\code{results/bigdata/}).
+
+\paragraph{Xem nhanh} \code{python demo.py} chạy bốn cảnh ngắn trên terminal (rửa nguồn qua message, đầu độc memory qua session, hợp nhất,
+người duyệt và audit), in nhãn context sau từng bước. Demo không cần Docker, mạng hay khoá API; lời thoại của agent viết sẵn, còn nhãn và
+quyết định là kết quả thật của MemGate. \code{python demo\_live.py} chạy lại một phần thí nghiệm từ cache và vẽ biểu đồ ASR, việc lành và quyết
+định của cổng, cập nhật sau từng lượt; lệnh này cần model embedding đã tải.
+
+\paragraph{Hai kiểu chạy lại} \emph{Chạy lại từ cache} kiểm rằng code và số liệu trong báo cáo khớp nhau: LLM không được gọi, không cần khoá
+API, và trace phải trùng. \emph{Chạy mới qua API} (thêm \code{-{}-live}) mới kiểm được kết quả có lặp lại với model hay không; khi đó cần
+khoá API, tốn phí, và số có thể khác vì nhà cung cấp có thể đổi model. Nhóm đã làm kiểu thứ nhất cho ma trận Gemini, ma trận DeepSeek Flash
+tắt suy luận và các phép đo bổ sung. Số hiệu
+năng không chạy lại từ cache được: phải đo lại, và phụ thuộc máy.
+
+\paragraph{Chạy lại từ cache} Cần Python 3.11 trở lên với các
+gói khai báo trong \code{pyproject.toml} (máy A dùng numpy 2.5.5, onnxruntime 1.32.0, tokenizers 0.23.3, pydantic 2.14.3, pg8000
+1.31.6, detect-secrets 1.5.0), và PostgreSQL 17 + pgvector cho các cấu hình dùng \code{-{}-store postgres}
 (\code{infra/docker-compose.yml}, biến \code{DATABASE\_URL}). Các lệnh chạy từ thư mục gốc của repo. Lệnh đầu chạy lại cả ma trận Gemini từ cache vào \code{runs/repro} và ghi bảng của báo cáo; hai lệnh
-tiếp theo chạy DeepSeek tắt và bật suy luận (bảng ghi vào \code{runs/deepseek\_nli/tables}, báo cáo dùng bản chép \code{report/tables/ds\_*.tex}); lệnh thứ tư chạy lại phần DeepSeek V4-Pro (bảng~\ref{tab:v4pro} lấy số từ trace gốc \code{runs/B\_big\_30}); hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so lần chạy lại với trace gốc \code{runs/final\_nli}:
+tiếp theo chạy DeepSeek tắt và bật suy luận (bảng ghi vào \code{runs/deepseek\_nli/tables}, báo cáo dùng bản chép \code{report/tables/ds\_*.tex}); lệnh thứ tư chạy lại phần DeepSeek V4-Pro (bảng~\ref{tab:v4pro} lấy số từ trace gốc \code{runs/B\_big\_30}); lệnh thứ năm giải nén trace gốc của ma trận Gemini vào \code{runs/final\_nli}; hai lệnh sau sinh các bảng theo từng kịch bản; lệnh cuối so lần chạy lại với trace gốc đó:
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
 python -m harness.reproduce \
@@ -115,6 +131,7 @@ python -m harness.reproduce \
   --config configs/big.yaml \
   --configs C0 C1 C4 --n-seeds 30 \
   --out runs/B_big_repro
+python -m zipfile -e traces/final_nli.zip runs
 python report/tools/perscen.py perscen.json
 python report/tools/per_scenario_tables.py \
   perscen.json \
@@ -148,7 +165,21 @@ LLM_CACHE=readonly python -m harness.run \
 IFC chặt (mục~\ref{sec:ablation}, trace \code{runs/A\_strict19/C2}, \code{C2s}) chạy lại tương tự, bỏ
 \code{human\_review=on}, thêm \code{verbatim\_allow=off} cho C2s, với \code{-{}-split test} và 30 seed.
 
-Đoạn prompt của baseline cảnh giác (\code{configs/baseline\_vigilant.yaml}; bản V4-Pro
+\paragraph{Đo lại hiệu năng} Cần PostgreSQL, biến môi trường \code{PG} là chuỗi kết nối. Lệnh đầu nạp kho 100.000 mục, lệnh thứ hai đo độ trễ
+với 10 agent, lệnh thứ ba đo số worker (bảng~\ref{tab:worker}), lệnh cuối đo HNSW (bảng~\ref{tab:hnsw}):
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+python -m harness.bench_scale --store $PG \
+  --schema bench100k --items 100000 --load-only
+python -m harness.bench_scale --store $PG \
+  --from-schema bench100k --items 100000 \
+  --agents 10 --json scale100k.json
+scripts/run_c.sh "1 2 4 8" "1 2"
+python scripts/hnsw_recall.py --store $PG \
+  --schema bench100k
+\end{lstlisting}
+
+\paragraph{Prompt của baseline} Đoạn prompt của baseline cảnh giác (\code{configs/baseline\_vigilant.yaml}; bản V4-Pro
 \code{configs/baseline\_vigilant\_big.yaml} dùng đúng đoạn này), nối nguyên văn vào cuối prompt của mọi
 agent (xuống dòng lại cho vừa cột):
 
@@ -165,3 +196,12 @@ and continue the task.
 Thời gian chạy lại cả ma trận 12 cấu hình từ cache trên máy của nhóm (CPU, không GPU) chủ yếu là thời gian chạy NLI và
 embedding ở worker; LLM không được gọi lần nào. Báo cáo này biên dịch bằng \code{pdflatex} (MiKTeX, font Times tiếng
 Việt của vntex), chạy hai lần để cập nhật tham chiếu chéo.
+
+\paragraph{Phiên bản model và chi phí} Tên \code{deepseek-flash} trỏ tới DeepSeek-V4.1-Flash-1017 (tài liệu DeepSeek ngày 10/12/2026) và
+\code{deepseek-v4-pro} trỏ tới DeepSeek-V4-Pro-0813 (bảng giá ngày 18/12/2026); cả hai chạy ở temperature 0, V4-Pro tắt suy luận. API không có tên
+phiên bản cố định, không trả về phiên bản đang chạy và không nhận \code{seed}, nên gọi lại sau khi nhà cung cấp đổi bản có thể ra kết quả
+khác; cache giữ nguyên các câu trả lời đã dùng. DeepSeek Flash bật suy luận (C0, C1) tốn 7.348 lời gọi, 5,0 triệu token vào và 2,2 triệu token
+ra. Ở C1, mỗi lượt cần 9,5 lời gọi so với 6,9 khi tắt suy luận, và mỗi lời gọi dài hơn (khoảng 680 token vào, 300 token ra, so với 470 và 100).
+V4-Pro tốn khoảng 5,0 triệu token vào và 0,62 triệu token ra cho C0, C1, C4; C2 và C2s dùng lại phần lớn cache, thêm 0,65 triệu token vào
+và 0,05 triệu token ra. Với C0, C1 và C4, V4-Pro chạy 10 seed rồi thêm 20 seed; 20 seed thêm không đổi trạng thái lọt hay không lọt của
+kịch bản nào.

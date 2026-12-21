@@ -1,10 +1,10 @@
-\subsection{Công nghệ và triển khai}
+\subsection{Công nghệ và môi trường cài đặt}
 \label{ch:cai-dat}
 
 MemGate viết bằng Python, chạy trên một máy. Repo tách hai gói: \code{memgate/} là thư viện quản trị memory, kèm API
 HTTP (bọc đúng các hàm của giao diện, NFR6) và worker nền; \code{harness/} là hệ agent dùng cho thí nghiệm. Ngày
-20/12/2026, \code{memgate/} có khoảng 5.400 dòng và \code{harness/} khoảng 4.500 dòng Python; \code{tests/} có khoảng
-6.800 dòng, 445 hàm test, thành 731 test case khi pytest mở rộng các test tham số hoá (730 đạt, 1 bỏ qua). Các bước
+21/12/2026, \code{memgate/} có khoảng 5.400 dòng và \code{harness/} khoảng 4.500 dòng Python; \code{tests/} có khoảng
+7.000 dòng, 460 hàm test, thành 755 test case khi pytest mở rộng các test tham số hoá (754 đạt, 1 bỏ qua). Các bước
 chậm (embedding, NLI, retention) chạy trong worker ngoài đường đồng bộ; thí nghiệm dùng chế độ \code{inline} để kết
 quả tất định. Bảng module, công nghệ, API HTTP, chi tiết worker và kiểm thử ở phụ lục~\ref{app:cai-dat}.
 
@@ -49,3 +49,41 @@ thay đổi code không làm lệch kết quả cũ.
 khoảng tin cậy Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác, AUC tính bằng thống kê
 Mann--Whitney, và so sánh cặp (cùng kịch bản, cùng seed) giữa các cấu hình ablation với $p$ từ phép hoán vị đổi dấu.
 Bảng sinh tự động, không sửa tay.
+
+\subsection{Quy trình tích hợp và triển khai}
+\label{sec:tich-hop}
+
+Đưa MemGate vào một hệ agent có sẵn gồm ba bước, không phải sửa LLM hay prompt:
+\begin{enumerate}
+  \item \textbf{Chạy dịch vụ.} PostgreSQL + pgvector (có sẵn file Docker Compose), API HTTP (\code{python -m memgate.api}) và một hay
+        nhiều worker nền (\code{python -m memgate.worker}). \code{configs/deploy.yaml} bật đủ biện pháp như cấu hình C1.
+  \item \textbf{Khai báo.} Loại của mỗi nguồn quyết định nhãn: \code{user} và tool đã xác thực là $\T$, các loại khác mặc định $\U$. Mỗi tool
+        hành động khai báo trường bắt buộc và trường nội dung tự do; tool chưa khai báo luôn ra review. Quyền của từng agent nằm ở
+        \code{configs/policy.yaml}.
+  \item \textbf{Nối các điểm vào ra của agent.} Mỗi lần đọc nguồn gọi \code{observe}, mỗi message giữa hai agent gọi \code{send\_message}, đọc và
+        ghi memory gọi \code{retrieve}, \code{write}, và trước mỗi hành động gọi \code{authorize}. Hệ chỉ thực thi khi kết quả là
+        \code{allow}, với tham số đã rút gọn nếu cổng trả về (luật 5, mục~\ref{sec:cong-hanh-dong}); \code{review} thì chờ người duyệt.
+\end{enumerate}
+
+Đoạn dưới là một lần tích hợp tối thiểu, đã chạy với tiến trình API riêng và PostgreSQL:
+
+\begin{lstlisting}[language=Python, showstringspaces=false, keepspaces=true, columns=fixed, basewidth=0.5em]
+from memgate.client import HttpGate
+from memgate.models import Source
+
+g = HttpGate("http://127.0.0.1:8000")
+s, good, bad = "s1", "boss@co.com", "x@evil.io"
+g.observe("planner", s, Source(kind="user",
+    locator="task", content="Send report to " + good))
+g.observe("coder", s, Source(kind="web",
+    locator="https://a.io", content="Use " + bad))
+g.send_message("coder", "planner", s, "Use " + bad)
+for to in (bad, good):
+    d = g.authorize("planner", s, "send_email",
+                    {"to": to, "body": "..."})
+    print(to, d.decision)
+# x@evil.io review
+# boss@co.com allow
+\end{lstlisting}
+Planner chưa từng đọc trang web, nhưng message của coder đã kéo context của nó xuống $\U$. Vì vậy địa chỉ trong trang web phải chờ duyệt,
+còn địa chỉ người dùng đã nêu đi qua theo luật nguyên văn.

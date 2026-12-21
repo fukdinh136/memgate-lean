@@ -43,6 +43,8 @@
 \newcommand{\U}{\mathsf{U}}
 \newcommand{\A}{\mathsf{A}}
 \newcommand{\T}{\mathsf{T}}
+\newtheorem{menhde}{Mệnh đề}
+\usetikzlibrary{arrows.meta,fit,backgrounds}
 
 \title{MemGate: kiểm soát nguồn gốc cho memory dùng chung của hệ nhiều agent LLM}
 \author{\IEEEauthorblockN{Nhóm 12}
@@ -52,26 +54,17 @@
 \maketitle
 
 \begin{abstract}
-Memory dùng chung giúp các agent LLM phối hợp qua nhiều session, nhưng cũng cho phép kẻ tấn công ``rửa'' một chỉ dẫn
-độc qua memory để agent khác làm theo. MemGate là một lớp quản trị memory không cố nhận ra nội dung độc mà theo dõi
-nguồn gốc dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message giữa các agent, và
-một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền
-là luật tất định, không gọi LLM; hệ cài trên PostgreSQL + pgvector và lưu lineage của mọi version memory. Trên tập
-test 19 kịch bản (gồm các kịch bản chuyển từ MEM-INV-Bench) $\times$ 30 seed với LLM thật, MemGate đầy đủ cho tỉ lệ tấn công
-thành công 0/480 (Gemini và DeepSeek Flash), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành việc
-lành từ 62,8\% lên 91,6\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành phần không
-thể bỏ; model lớn DeepSeek V4-Pro (30 seed) cho cùng kết luận về nhãn ở ranh giới message. Luật nguyên văn không cần
-cho an toàn nhưng cần cho việc lành: tắt nó (IFC chặt, không reviewer), ASR vẫn 0 nhưng việc lành giảm từ 76,1\%
-xuống 59,8\% (V4-Pro). Tám cách viết lại giá trị độc để
-lách cổng hành động bị chặn hết, sau khi sửa một lỗ ở trường \texttt{cc} mà phép đo tìm ra; hai kịch bản viết sau bản
-sửa cho thấy sửa theo từng trường chưa đủ (\texttt{reply\_to} lọt 26/30), và bản sửa tổng quát chặn cả hai mà vẫn giữ
-việc lành bằng không phòng thủ, nhờ chỉ bỏ giá trị độc ở trường phụ. Một prompt dặn agent coi nội dung đọc được là dữ
-liệu chỉ hạ ASR xuống 36,9\% với Gemini và 56,0\% với V4-Pro. Ở bước hợp nhất, cả ba chế độ đều chặn được tấn công; phân vùng và tái dẫn xuất còn tránh hạ nhãn oan các mục
-sạch, điều mà fail-closed không làm được.
+Memory dùng chung giúp các agent LLM phối hợp qua nhiều session, nhưng cũng cho phép kẻ tấn công ``rửa'' một chỉ dẫn độc qua
+memory để agent khác làm theo. Mục tiêu của báo cáo là chặn hành động do kẻ tấn công điều khiển mà không làm hỏng tác vụ hợp lệ, bằng cách theo dõi nguồn gốc dữ liệu. MemGate là lớp
+quản trị memory gán ba mức nhãn $\U < \A < \T$ chỉ đi xuống, kể cả ở message giữa các agent; một cổng hành động chỉ cho giá trị
+nhạy cảm đi qua khi giá trị đó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền là luật tất định, không gọi LLM. Nhóm đánh giá với ba LLM trên 19 kịch bản $\times$ 30 seed, gồm kịch bản chuyển từ MEM-INV-Bench và kịch bản tự viết. Với Gemini, tỉ lệ tấn
+công thành công giảm từ 79,6\% xuống 0/480 lượt, còn tỉ lệ hoàn thành tác vụ hợp lệ tăng từ 62,8\% lên 91,6\%; DeepSeek Flash và V4-Pro cũng
+cho 0/480. Bỏ nhãn ở message thì tấn công lọt lại 6,9\%, bỏ cổng hành động thì 13,1\%. Nếu chỉ dặn agent bằng prompt, con số này là 36,9\% (56,0\% với V4-Pro). Khi hợp nhất memory, phân vùng và tái dẫn xuất giữ được nhãn của mục sạch. Trên PostgreSQL và pgvector với 10 agent
+đồng thời, khi kho tăng từ 10.000 lên 100.000 mục, p95 của truy xuất tăng từ 173 lên 513 ms.
 \end{abstract}
 
 \begin{IEEEkeywords}
-agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát nguồn gốc, luồng thông tin, lineage, pgvector
+agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc dữ liệu (provenance), độ xác thực dữ liệu (veracity), luồng thông tin, lineage, pgvector
 \end{IEEEkeywords}
 
 \input{chapters/gioi-thieu}
@@ -137,6 +130,8 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
   tr. 938--949, 2015.
 \bibitem{josang2002} R.~Ismail và A.~Jøsang, ``The beta reputation system,'' trong \emph{Proc. Bled eConference
   (BLED 2002)}, 2002.
+\bibitem{laney2001} D.~Laney, ``3D data management: Controlling data volume, velocity, and variety,'' META Group,
+  Research Note 949, 2001.
 \bibitem{hnsw2020} Y.~A.~Malkov và D.~A.~Yashunin, ``Efficient and robust approximate nearest neighbor search using
   hierarchical navigable small world graphs,'' \emph{IEEE Trans. Pattern Analysis and Machine Intelligence}, tập 42,
   số 4, tr. 824--836, 2020.
@@ -154,5 +149,6 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, kiểm soát ngu
 \input{chapters/phu-luc-ket-qua}
 \input{chapters/phu-luc-cai-dat}
 \input{chapters/khac-biet}
+\input{chapters/thay-doi}
 
 \end{document}

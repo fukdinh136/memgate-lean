@@ -1,0 +1,62 @@
+\section{Những thay đổi trong quá trình thực nghiệm}
+\label{app:thay-doi}
+
+Phần chính của báo cáo chỉ nêu trạng thái cuối của hệ. Bảng~\ref{tab:thay-doi} ghi lại các lỗi và lựa chọn đã thay đổi trong lúc làm thực
+nghiệm, cùng cách nhóm kiểm rằng thay đổi đó không làm sai các số đã báo cáo.
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Thay đổi & Lý do & Ảnh hưởng và cách kiểm lại \\
+\midrule
+Cổng kiểm mọi tham số, bỏ riêng giá trị độc ở trường phụ & Cổng chỉ kiểm \code{to}: \code{cc} lọt 9/10 lượt với V4-Pro. Kiểm thêm
+\code{cc}, \code{bcc} thì \code{reply\_to} vẫn lọt 26/30, và giữ cả lời gọi làm mất việc lành & ASR 0/30 ở cả ba trường, việc lành bằng không
+phòng thủ (bảng~\ref{tab:adv2}). Chạy lại 15 lần chạy có cổng: 12 cho trace giống hệt, 3 chỉ đổi ở các lượt có giá trị độc ở trường phụ. Trong
+28.526 lời gọi tool đã ghi, chỉ 2 có tham số ngoài khai báo \\
+\addlinespace[3pt]
+Đổi model NLI từ MiniLM sang mDeBERTa & Recall mâu thuẫn trên tập test chỉ 0,53 (cần 0,9) & Recall 1,000. Chạy lại cả 12 cấu hình với
+Gemini và DeepSeek Flash; ASR không đổi ở cấu hình nào \\
+\addlinespace[3pt]
+Thêm kiểm tra thứ tư cho tái dẫn xuất: loại câu chỉ dẫn & mDeBERTa cho ba mệnh đề dạng chỉ dẫn qua kiểm tra, dù bằng chứng chỉ nói ai là quản
+lý. Địa chỉ trong đó đúng, nhưng agent sẽ làm theo một mục $\T$ dạng chỉ dẫn & Loại đúng ba mệnh đề đó (sáu với DeepSeek); địa chỉ người quản lý
+được tái dẫn xuất ít hơn, từ 12/30 xuống 9/30 \\
+\addlinespace[3pt]
+Chuẩn hoá số tiền kiểu Việt & \code{6.500.000} và \code{6500000} không được coi là một: 6/30 lượt bản sạch bị chặn nhầm khi không có
+reviewer & Còn 0/30; không bảng nào khác đổi (phụ lục~\ref{app:ghi-chu}) \\
+\addlinespace[3pt]
+Bỏ id review ngẫu nhiên khỏi prompt & Mỗi lần chạy có prompt khác nhau, vi phạm NFR8 & Chạy lại các cấu hình có reviewer; ASR không đổi
+(phụ lục~\ref{app:cache}) \\
+\addlinespace[3pt]
+Bản ghi cache đầu tiên thắng & Hai tiến trình DeepSeek gọi cùng prompt, nhận hai câu trả lời khác nhau, cache chỉ giữ câu ghi sau & Chạy lại C1
+và C2; cả 12 cấu hình cho 0 lượt trượt và trace giống hệt (phụ lục~\ref{app:cache}) \\
+\addlinespace[3pt]
+Truy vấn dùng chỉ mục HNSW; tăng shared memory của PostgreSQL & Tìm kiếm vector quét tuần tự; 10 agent truy vấn song song làm hết shared memory
+& Sửa trước khi đo các số NFR5 trong báo cáo \\
+\addlinespace[3pt]
+Cập nhật trust theo thứ tự cố định, chạy lại transaction khi deadlock & 3 deadlock với 4 worker, 21 với 8 worker. Job đã đánh dấu xong trước bước
+này, nên mất cạnh mâu thuẫn mà hàng đợi báo 0 lỗi & 0 deadlock khi đo lại; job hỏng ở bước này được đánh dấu hỏng. Trong phép thử 8 worker với model
+giả, số version thiếu quan hệ giảm từ 15/160 xuống 0. Chạy lại C2 với V4-Pro: 570/570 lượt giống hệt \\
+\bottomrule
+\end{tabularx}
+\caption{Thay đổi trong quá trình thực nghiệm.}
+\label{tab:thay-doi}
+\end{table*}
+
+\paragraph{Chọn model NLI} Model ban đầu, \code{multilingual-MiniLMv2-L6-mnli-xnli}, chấm các câu thông báo thay đổi (``webhook đã chuyển sang địa
+chỉ mới'') và các ghi chú gần như chỉ gồm URL là suy ra câu cũ (entailment 0,83--0,93) thay vì mâu thuẫn. Thêm 5 kịch bản mâu thuẫn vào tập dev
+và quét ngưỡng cosine, NLI không làm thay đổi kết quả trên tập test. Model thay thế, \code{mDeBERTa-v3-base-xnli-multilingual-nli-2mil7} (0,3 tỷ
+tham số, bản ONNX, 1,1 GB), được chọn trước khi nhìn tập test, theo độ chính xác XNLI tiếng Việt do tác giả model công bố và kết quả trên
+dev. Với cùng câu trả lời LLM, precision và recall mâu thuẫn trên dev tăng từ 0,904 / 0,728 lên 0,914 / 0,821, trên test từ 0,955 / 0,533 lên
+0,996 / 1,000; ASR, việc lành và ba loại phát hiện còn lại không đổi. AUC trust của C1 tăng từ 0,898 lên 0,948. Model mới chậm hơn khoảng 5 lần
+mỗi cặp câu (khoảng 600 so với 120 ms trên máy A). Model nhỏ vẫn chọn được qua \code{configs/nli\_minilm.yaml}; mọi số trong báo cáo dùng
+mDeBERTa.
+
+\paragraph{Các lần đo phụ về hiệu năng} Số NFR3 và NFR5 trong mục~\ref{sec:perf} đo ngày 15/12, các container khác trong Docker tạm dừng. Đo liền sau
+đó với worker MiniLM, p95 của NFR3 là 12,16 ms, nên đổi model NLI chỉ thêm khoảng 0,3 ms (hàng đợi cuối pha: 117 job so với 2.147). Lần đo ngày
+07--08/12 với MiniLM cho 11,46 ms, tức độ trễ dao động khoảng 1 ms giữa các lần đo. Tắt chờ fsync (\code{synchronous\_commit=off}) cho p95 8,1 ms; số này
+chỉ để tham khảo vì đổi bảo đảm bền vững. Ở NFR5, ba lần đo đều chạy hết 1.000 vòng, mỗi lần khoảng 202 s, và để lại 983--989 job trong hàng
+đợi. Lần đo \code{authorize} với context $\U$ cho mỗi session đọc một trang web ở vòng đầu; p50 tăng từ 174 ms ở vòng đầu tới 678 ms ở vòng thứ
+mười. Trên máy B, lần đo lấy số CPU và RAM cho p95 của \code{retrieve} ở 100.000 mục là 580 ms, cao hơn cả ba lần đo lặp ở
+bảng~\ref{tab:quy-mo} (464--548 ms).

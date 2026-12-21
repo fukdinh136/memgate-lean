@@ -5,12 +5,48 @@ MemGate không cố nhận ra nội dung độc (prompt injection, chỉ dẫn c
 Nó theo dõi \emph{dữ liệu đến từ đâu} và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm.
 Mọi quyết định cấp quyền là luật tất định, không gọi LLM (NFR1); trường hợp không chắc chắn luôn đi vào review
 (NFR2). Mục này trình bày nhãn và luật lan truyền nhãn, cổng hành động, memory có phiên bản và lineage, kiểm tra
-độc lập, trust score, bộ phát hiện và hợp nhất ba tầng, rồi công nghệ và cách triển khai (mục~\ref{ch:cai-dat}).
+độc lập, trust score, bộ phát hiện và hợp nhất ba tầng, rồi công nghệ (mục~\ref{ch:cai-dat}) và quy trình tích hợp vào một hệ agent có sẵn (mục~\ref{sec:tich-hop}).
 
 \subsection{Kiến trúc tổng thể và giao diện}
 
-Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate} (bảng~\ref{tab:gate}). Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate;
-phần còn lại của hệ không đổi.
+Hình~\ref{fig:kien-truc} là kiến trúc của hệ. Harness và mọi agent chỉ gọi MemGate qua giao diện \code{Gate}
+(bảng~\ref{tab:gate}). Đổi cấu hình phòng thủ chỉ là đổi đối tượng gate; phần còn lại của hệ không đổi. Đường đồng bộ gồm gán nhãn,
+kiểm quyền, ghi version kèm lineage và quyết định của cổng hành động. Các bước chậm (embedding, NLI, trust score, phát hiện mâu
+thuẫn) đi qua hàng đợi tới worker nền, nên agent không phải chờ model.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=0.95cm, font=\footnotesize, >={Stealth[length=2mm]},
+  box/.style={draw=black!60, rounded corners=2pt, align=center, inner sep=4pt, fill=white},
+  inner/.style={box, minimum width=3.1cm, minimum height=1.05cm},
+  lab/.style={font=\scriptsize, align=center, inner sep=1.5pt}]
+\node[box, fill=red!8, minimum width=2.6cm] (u) at (0,0.75) {Web, file, MCP\\nhãn $\U$};
+\node[box, fill=green!10, minimum width=2.6cm] (t) at (0,-0.75) {Task người dùng\\nhãn $\T$};
+\node[box, fill=blue!6, minimum width=2.3cm, minimum height=2.5cm] (ag) at (3.6,0) {Các agent LLM\\[3pt]planner\\coder\\researcher};
+\node[inner] (ctx) at (8.8,0.75) {Nhãn context $L$\\lan truyền bằng $\min$};
+\node[inner] (gate) at (12.25,0.75) {Cổng hành động\\luật 1--6};
+\node[inner] (mem) at (8.8,-0.75) {Memory: version,\\lineage, vòng đời};
+\node[inner] (pol) at (12.25,-0.75) {Policy, hợp nhất,\\audit};
+\begin{scope}[on background layer]
+\node[draw=black!75, thick, rounded corners=4pt, fill=black!4, fit=(ctx)(gate)(mem)(pol), inner xsep=7pt, inner ysep=7pt,
+  label={[font=\footnotesize\bfseries]above:MemGate (quyết định cấp quyền không gọi LLM)}] (mg) {};
+\end{scope}
+\node[box, fill=yellow!15, minimum width=2.0cm] (tool) at (16.7,0.75) {Tool\\hành động};
+\node[box, minimum width=2.0cm] (rev) at (16.7,-0.75) {Người duyệt};
+\node[box, minimum width=7.3cm, fill=black!4] (db) at (10.52,-3.0) {\textbf{PostgreSQL + pgvector}\\version, lineage,
+  embedding (HNSW),\\lịch sử đọc, hàng đợi job, audit hash chain};
+\node[box, minimum width=3.4cm] (wk) at (1.6,-3.0) {\textbf{Worker nền} (1 đến $n$)\\embedding, NLI,\\trust score, phát hiện};
+\draw[->] (u.east) -- (ag.west |- u.east);
+\draw[->] (t.east) -- (ag.west |- t.east);
+\draw[<->] (ag.east) -- node[lab, above] {observe, write,\\retrieve, message} node[lab, below] {authorize} (mg.west);
+\draw[->] (gate.east) -- node[lab, above, pos=0.6] {allow} (tool.west);
+\draw[<->] (gate.east) ++(0,-0.25) -- node[lab, below, pos=0.55, sloped] {review} (rev.west);
+\draw[<->] (mg.south) -- node[lab, right] {giao dịch} (mg.south |- db.north);
+\draw[<->] (wk.east) -- node[lab, above] {nhận job, ghi quan hệ} (db.west);
+\end{tikzpicture}
+\caption{Kiến trúc và luồng dữ liệu của MemGate.}
+\label{fig:kien-truc}
+\end{figure*}
 
 \begin{table*}[!t]
 \centering

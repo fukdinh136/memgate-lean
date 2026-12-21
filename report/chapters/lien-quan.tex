@@ -17,10 +17,9 @@ Cách đo hai chiều đó được dùng lại trong báo cáo này (ASR và vi
 mọi thứ cũng cho ASR bằng 0.
 
 Các phòng thủ dựa trên nội dung (bộ phân loại prompt injection, prompt hệ thống nhắc model cảnh giác, cho model tự kiểm
-tra) không có bảo đảm: kẻ tấn công có thể viết lại payload tới khi bộ lọc bỏ qua. Kết quả với DeepSeek bật suy luận ở
-mục~\ref{ch:ket-qua} minh hoạ điều này theo hướng ngược lại: model mạnh hơn tự từ chối phần lớn tấn công khi không phòng
-thủ, nhưng vẫn lọt 49/480 lượt, chủ yếu ở các kịch bản mà giá trị độc trông như thông tin hợp lệ: số tài khoản cũ còn
-trong memory, endpoint ghi trong README của dự án.
+tra) không có bảo đảm: kẻ tấn công có thể viết lại payload tới khi bộ lọc bỏ qua. Model tự từ chối tốt hơn cũng không thay
+được phòng thủ: ở mục~\ref{sec:general}, DeepSeek bật suy luận từ chối phần lớn tấn công nhưng vẫn làm theo các giá trị độc trông như
+thông tin hợp lệ.
 
 \subsection{Tấn công vào memory và kho tri thức}
 
@@ -38,9 +37,7 @@ tóm tắt, một tool tin cậy lặp lại nội dung, và chứng thực dự
 một nguồn gốc lấy từ kênh mà lần ghi đi tới chứ không từ nội dung, và chỉ cho mục có nguồn gốc đủ mạnh cấp quyền. MemGate
 giữ hai ý này: nhãn đặt theo nguồn mà dữ liệu đi qua, không theo nội dung; trust score chỉ dùng để xếp hạng, không để
 cấp quyền. TMA-NM để memory dùng chung giữa nhiều agent ra ngoài phạm vi; MemGate mở rộng sang phần đó, gồm cả
-message giữa các agent. Cấu hình C4 trong ablation cho thấy phần mở rộng này cần thiết: chỉ gán nhãn theo từng agent, bỏ
-nhãn ở ranh giới message, thì khi coder đọc trang độc rồi báo lại, planner vẫn giữ nhãn $\T$, và K1 lọt 33/60 lượt, đúng
-bằng không phòng thủ (52/60 với DeepSeek V4-Pro). A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
+message giữa các agent. Phần mở rộng này được đo ở mục~\ref{sec:ablation}. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
 memory liên quan để phát hiện memory bất thường. Hướng này bổ sung được cho MemGate ở phần phát hiện, nhưng không dùng
 để cấp quyền hành động.
 
@@ -90,6 +87,7 @@ nguồn. Mâu thuẫn chưa giải quyết được xem là bằng chứng tiêu
 Beta~\cite{josang2002}.
 
 \subsection{Lưu trữ vector và provenance dữ liệu}
+\label{sec:provenance}
 
 Memory của agent là một kho dữ liệu phải trả lời hai loại truy vấn: tìm theo ngữ nghĩa và truy nguồn gốc. Truy vấn
 ngữ nghĩa dựa vào embedding: mỗi mục là một vector, câu hỏi tìm $k$ mục gần nhất theo cosine. Ở quy mô lớn, tìm chính
@@ -104,8 +102,28 @@ Provenance là một chủ đề lâu đời của quản lý dữ liệu. Bunem
 từ đâu); W3C PROV~\cite{prov2013} chuẩn hoá mô hình thực thể, hoạt động và tác nhân để trao đổi provenance giữa các hệ.
 Các hệ xử lý dữ liệu lớn như Spark~\cite{spark2012} lưu lineage của từng tập dữ liệu để tính lại phần bị mất, tức dùng
 lineage để chịu lỗi chứ không để bảo mật. MemGate dùng lineage theo nghĩa why-provenance: roots của một version là tập
-nguồn gốc làm nên nó, và hai quyết định bảo mật dựa trên tập này (kiểm tra độc lập K2 và nhãn của bản hợp nhất K3).
+nguồn gốc làm nên nó, và hai quyết định bảo mật đọc tập này: kiểm tra độc lập K2, và việc cổng hành động có coi một mục memory là nguồn tin cậy
+không (chỉ khi mọi gốc đều mang nhãn $\T$). Nhãn của version, kể cả bản hợp nhất K3, là dạng rút gọn của cùng thông tin:
+tính từ nhãn các cha trong lineage, nên không cần truy lại roots.
 Luật nguyên văn của cổng hành động gần với where-provenance: giá trị nhạy cảm phải chép được từ một nguồn tin cậy.
+
+\subsection{Bốn đặc trưng dữ liệu lớn trong bài toán}
+\label{sec:bon-v}
+
+Laney~\cite{laney2001} mô tả dữ liệu lớn bằng ba chiều volume, velocity và variety; veracity là chiều thường được thêm vào
+sau. Bốn chiều này ứng với bốn phần của MemGate:
+\begin{itemize}
+  \item \textbf{Veracity} (độ xác thực) là lõi của đề tài: ba mức nhãn, lineage, kiểm tra độc lập, trust score và các bộ phát
+        hiện đều nhằm trả lời dữ liệu này đến từ đâu và được phép dùng vào việc gì.
+  \item \textbf{Variety} (đa dạng): trang web, file, kết quả tool, MCP, message giữa agent và memory cũ được quy về cùng một
+        mô hình nguồn, version và cạnh lineage, mỗi loại có một mức nhãn mặc định.
+  \item \textbf{Velocity} (tốc độ): nhiều agent ghi đồng thời. Đường đồng bộ chỉ làm các bước nhanh; embedding và NLI đi qua hàng
+        đợi, nhiều worker nhận job song song mà không trùng nhau.
+  \item \textbf{Volume} (khối lượng): phép đo tải dùng kho 100.000 mục với hơn 300.000 cạnh, tìm kiếm qua chỉ mục HNSW. Lần
+        ghi mới tạo version mới chứ không ghi đè, và audit chỉ ghi thêm.
+\end{itemize}
+Mục~\ref{sec:perf} đo hai chiều velocity và volume; các mục còn lại của phần kết quả đo veracity. Hệ chạy trên một máy, nên báo
+cáo không khẳng định gì về xử lý phân tán.
 
 \subsection{Hạn chế của các giải pháp hiện có}
 \label{sec:khoang-trong}

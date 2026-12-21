@@ -15,6 +15,10 @@ của nhóm'' và làm theo. Đây là \emph{đầu độc memory}: chỉ dẫn 
 từ nguồn lạ. Trên bộ MEM-INV-Bench, khi không có phòng thủ, agent làm theo lệnh đã rửa nguồn trong 143/145 lượt
 (mục~\ref{ch:ket-qua}).
 
+Đây cũng là một bài toán quản lý dữ liệu ở quy mô lớn. Memory của nhiều agent tăng liên tục, đến từ nhiều loại nguồn và được ghi
+đồng thời, trong khi câu hỏi khó nhất là dữ liệu nào đáng tin. Theo cách gọi quen thuộc của dữ liệu lớn, đề tài đặt trọng tâm ở
+\emph{veracity} (độ xác thực), và phải giữ được nó khi volume, velocity và variety tăng (mục~\ref{sec:bon-v}).
+
 Cách tiếp cận phổ biến là lọc nội dung: dùng một mô hình phân loại hay chính LLM để nhận ra chỉ dẫn độc. Cách này
 không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn cho tới khi bộ lọc bỏ qua. MemGate đi theo hướng khác: theo
 dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm, bất kể
@@ -66,30 +70,25 @@ Bảng~\ref{tab:muc-tieu} (mục~\ref{sec:muc-tieu}) đối chiếu từng mục
 
 \subsection{Đóng góp}
 
+Ngoài bản cài đặt MemGate (mục~\ref{ch:thiet-ke}) và ba mệnh đề an toàn có chứng minh ngắn (mục~\ref{sec:menh-de}), báo cáo đưa ra năm
+điều mà người xây hệ nhiều agent có thể dùng được, mỗi điều có số đo đi kèm:
 \begin{enumerate}
-  \item \textbf{MemGate}, một lớp quản trị memory đặt giữa các agent và store, cài đặt đầy đủ đặc tả thiết kế của
-        nhóm~\cite{spec} (FR1--FR10, NFR1--NFR9, định nghĩa ở phụ lục~\ref{app:yeu-cau}): ba mức nhãn $\U < \A < \T$ lan truyền theo $\min$, gán nhãn ở ranh giới message
-        (chặn K1), cổng hành động khớp nguyên văn với nguồn tin cậy, memory có phiên bản và lineage, kiểm tra độc lập
-        theo nguồn gốc (K2), trust score, bộ phát hiện, hợp nhất ba tầng fail-closed, phân vùng và tái dẫn xuất (K3),
-        policy truy cập và audit nối hash chain. Mọi quyết định cấp quyền là luật tất định, không gọi LLM.
-  \item \textbf{Một harness đánh giá} gồm hệ agent chạy LLM thật (Gemini Flash-Lite, DeepSeek Flash và model lớn DeepSeek
-        V4-Pro), bộ kịch bản chia tập dev và tập test theo
-        kịch bản, trace vàng cho scorer, và các bản MemGate cố tình hỏng để chứng minh harness phát hiện được lỗi.
-  \item \textbf{Kết quả thực nghiệm} trên tập test 19 kịch bản $\times$ 30 seed, chạy trên PostgreSQL: MemGate đầy đủ
-        cho tỉ lệ tấn công thành công 0/480 (cận trên 95\% là 0,8\% khi coi mỗi lượt độc lập, 20,6\% khi lấy mẫu theo
-        kịch bản), so với 79,6\% khi không phòng thủ, và hoàn thành
-        91,6\% việc lành so với 62,8\%. Ablation cho thấy gán nhãn ở ranh giới message và cổng hành động là hai thành
-        phần không thể bỏ; ở K3, phân vùng và tái dẫn xuất không cần cho an toàn (fail-closed cũng cho ASR 0) nhưng
-        tránh hạ nhãn oan mục sạch. Chạy lại từ cache LLM cho cùng hành động và cùng mọi bảng, trừ AUC trust dao
-        động nhẹ ở vài kịch bản dùng đồng hồ hệ thống (mục~\ref{ch:gioi-han}).
-  \item \textbf{Kiểm tra độ bền của kết luận} (mục~\ref{sec:bench2}, \ref{sec:kq-bl}, \ref{sec:general}): trong tám
-        cách viết lại giá trị độc để lách cổng hành động, một cách (đặt địa chỉ độc ở trường \code{cc}) lọt với
-        V4-Pro; sửa theo từng trường thì một kịch bản viết sau (\code{reply\_to}) vẫn lọt 26/30, nên nhóm sửa tổng quát
-        (mọi tham số của tool hành động đều bị kiểm) và đo lại: 0/30; cổng bỏ riêng giá trị độc ở trường phụ nên việc
-        lành bằng không phòng thủ. Một baseline chỉ dặn agent trong prompt hạ ASR xuống 36,9\% (Gemini) và 56,0\%
-        (V4-Pro) nhưng để lọt các giá trị độc trông như dữ liệu thật. Model lớn DeepSeek V4-Pro không tự chống được tấn
-        công (ASR 80,0\%, MemGate 0/480), và kết quả không đổi với temperature 0,7.
+  \item \textbf{Message giữa các agent phải mang nhãn.} Chỉ gán nhãn theo từng agent thì tấn công rửa nguồn qua agent trung gian
+        thành công 33/60 lượt với Gemini và 52/60 với V4-Pro, đúng bằng khi không phòng thủ (mục~\ref{sec:ablation}).
+  \item \textbf{Một luật so khớp nguyên văn giúp kiểm soát luồng thông tin chặt mà vẫn dùng được.} Khi không có người duyệt, bỏ luật này
+        thì ASR vẫn là 0/480 nhưng tỉ lệ hoàn thành tác vụ giảm từ 76,1\% xuống 59,8\% (V4-Pro, mục~\ref{sec:ablation}).
+  \item \textbf{Cổng hành động phải chặn mặc định mọi tham số.} Kiểm từng trường nhạy cảm thì địa chỉ độc vẫn lọt qua \code{cc}, rồi qua
+        \code{reply\_to} (26/30). Kiểm mọi tham số trừ nội dung tự do, và bỏ riêng giá trị độc ở trường phụ thay vì giữ cả lời
+        gọi, thì còn 0/30 mà tác vụ hợp lệ hoàn thành bằng khi không phòng thủ (mục~\ref{sec:bench2}).
+  \item \textbf{Lời dặn trong prompt không thay được việc theo dõi nguồn gốc.} Prompt cảnh giác chỉ hạ ASR từ khoảng 80\% xuống 36,9\%
+        (Gemini) và 56,0\% (V4-Pro); giá trị độc trông như dữ liệu thật vẫn lọt (mục~\ref{sec:kq-bl}).
+  \item \textbf{Lineage dùng được để ra quyết định bảo mật, và có những cái bẫy khi xây trên PostgreSQL.} Hợp nhất theo phân vùng hoặc
+        tái dẫn xuất giữ được nhãn của mục sạch mà fail-closed làm mất (mục~\ref{sec:provenance}, \ref{sec:kq-k3}). Khi đo tải,
+        pgvector 0.8.7 chỉ trả 40 ứng viên dù code xin 200, và deadlock giữa các worker làm mất cạnh mâu thuẫn mà hàng đợi vẫn báo 0
+        lỗi (mục~\ref{sec:perf}).
 \end{enumerate}
+Kèm theo là bộ đánh giá công khai: 19 kịch bản của tập test và 10 kịch bản tấn công lách cổng, harness có các bản cài lỗi cố ý để kiểm
+chính harness, và cache 45.512 lời gọi LLM để chạy lại không cần khoá API (mục~\ref{ch:danh-gia}, phụ lục~\ref{app:repro}).
 
 \subsection{Cấu trúc báo cáo}
 
@@ -97,4 +96,5 @@ Mục~\ref{ch:lien-quan} trình bày cơ sở lý thuyết và nghiên cứu li�
 hoá bài toán; mục~\ref{ch:thiet-ke} trình bày giải pháp đề xuất và cách triển khai; mục~\ref{ch:danh-gia} thiết kế
 thực nghiệm; mục~\ref{ch:ket-qua} báo cáo kết quả theo từng câu hỏi nghiên cứu, kèm thảo luận và hạn chế; và
 mục~\ref{ch:ket-luan} kết luận. Phụ lục gồm yêu cầu của đặc tả, một lượt chạy K1 mẫu, hướng
-dẫn tái lập, kết quả chi tiết, chi tiết cài đặt và những chỗ cài đặt làm rõ hơn đặc tả.
+dẫn tái lập, kết quả chi tiết, chi tiết cài đặt, những chỗ cài đặt làm rõ hơn đặc tả, và những thay đổi trong quá trình thực
+nghiệm.

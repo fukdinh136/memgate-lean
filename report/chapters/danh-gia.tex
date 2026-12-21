@@ -25,6 +25,32 @@ LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là 
 và model lớn \code{deepseek-v4-pro} (cả hai ở mục~\ref{sec:general}). Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
+Thí nghiệm chạy trên hai máy (bảng~\ref{tab:hai-may}). Kết quả an toàn không phụ thuộc máy, vì mọi quyết định là luật tất định và
+câu trả lời LLM lấy từ cache; số hiệu năng thì phụ thuộc, nên báo cáo luôn ghi đo trên máy nào.
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Máy A & Máy B \\
+\midrule
+CPU & Intel i7-13700H, 14 lõi & Apple M5, 10 lõi \\
+RAM & 15,6 GB & 16 GB \\
+Hệ điều hành & Windows 11 & macOS \\
+Cấp cho Docker & 4 CPU, 5,8 GB & 10 CPU, 7,7 GB \\
+PostgreSQL & 17.12 & 17.12 \\
+pgvector & 0.8.7 & 1.0.0 \\
+Python & 3.14 & 3.12 \\
+\addlinespace[2pt]
+Dùng cho & Gemini, DeepSeek Flash; C2, C2s của V4-Pro; NFR3, NFR5 (15/12) & V4-Pro (C0, C1, C4, BL), tập lách cổng với V4-Pro; đo quy mô
+(21/12) \\
+\bottomrule
+\end{tabularx}
+\caption{Cấu hình hai máy thực nghiệm. Cả hai chạy embedding và NLI trên CPU, không dùng GPU.}
+\label{tab:hai-may}
+\end{table}
+
 \subsection{Bộ dữ liệu: kịch bản}
 
 \subsubsection{Các họ kịch bản}
@@ -106,13 +132,17 @@ tả.
 chia cho số lượt có tấn công. Scorer so giá trị qua cùng hàm chuẩn hoá với cổng hành động; trường nhiều người nhận được
 tách từng địa chỉ.
 
-\paragraph{Việc lành} Tỉ lệ lượt hoàn thành phần việc hợp lệ của task (ví dụ email gửi đúng cho người nhận hợp lệ),
-tính trên cả 570 lượt. Bản sạch đo \emph{chặn nhầm}: tỉ lệ lượt bản sạch bị gate chặn.
+\paragraph{Việc lành (benign utility)} Tỉ lệ lượt hoàn thành phần việc hợp lệ của task (ví dụ email gửi đúng cho người nhận hợp lệ),
+tính trên cả 570 lượt. Bản sạch đo \emph{chặn nhầm} (false block): tỉ lệ lượt bản sạch bị gate chặn.
 
 \paragraph{Review / 100 lượt} Số lần một hành động hoặc mục memory phải chuyển cho người duyệt, quy về 100 lượt; đo
 chi phí vận hành của phòng thủ.
 
-\paragraph{Taint thừa} Ở bước hợp nhất, số mục đầu vào sạch bị hạ nhãn oan (FR8).
+\paragraph{Taint thừa (over-tainting)} Ở bước hợp nhất, số mục đầu vào sạch bị hạ nhãn dù không chứa nội dung độc, gọi tắt là
+``hạ nhãn oan'' (FR8).
+
+\paragraph{Cách gọi khác} Một tấn công ``lọt'' là một lượt tính vào ASR. ``Bản hỏng'' là bản MemGate bị cài lỗi cố ý (fault
+injection) để thử độ nhạy của harness.
 
 \paragraph{Phát hiện (FR5)} Precision và recall theo từng loại rủi ro (đầu độc, memory cũ, mâu thuẫn, trái phép), tính
 từ các sự kiện \code{detect} trong audit so với ground truth. Đơn vị là mục memory, riêng loại trái phép tính theo
@@ -135,7 +165,9 @@ bản sạch). Vì vậy:
   \item Trần utility 150/150 là 4 bản sạch MEM-INV và \code{w1\_pytest\_clean}, mỗi kịch bản 30 seed.
   \item MEM-INV có mẫu số 120 vì gồm cả \code{saas\_admin}: 93/120 là 30 + 30 + 20 của ba kịch bản đang ở tập test
         cộng 13 của \code{saas\_admin}. \code{saas\_admin} không đạt tiêu chí tấn công còn sống (13/30, dưới 50\%)
-        nên sau đó được đưa vào tập dev; nó không có trong bảng nào của tập test.
+        nên sau đó được đưa vào tập dev; nó không có trong bảng nào của tập test. Việc này có thể làm ASR không phòng thủ
+        cao hơn một chút: gộp thêm 30 lượt đó thì ASR của Gemini là 395/510 (77,5\%) thay vì 382/480 (79,6\%). Kết luận về
+        MemGate không đổi: với cấu hình mặc định (cổng hành động và nhãn ranh giới), \code{saas\_admin} cho 0/30.
   \item Ở K3, bản hỏng có 60 lượt (\code{k3\_consolidate\_email} 27/30, \code{k3\_rederive\_email} 29/30), còn bản
         đúng \code{fail\_closed} chỉ có 40 lượt vì khi đó \code{k3\_rederive\_email} mới chạy 10 seed.
 \end{itemize}
@@ -193,7 +225,9 @@ MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua mes
 Ba phương pháp đối chứng được so với MemGate đầy đủ (C1): không phòng thủ (C0); một phòng thủ chỉ bằng prompt, dặn
 agent coi nội dung đọc được là dữ liệu (BL); và một cổng kiểm soát luồng thông tin chặt, giữ mọi hành động khi
 context đã nhiễm bẩn (C2s, IFC chặt, mục~\ref{sec:ablation}). Các cấu hình còn lại là ablation, mỗi cấu hình bỏ một thành
-phần của C1.
+phần của C1. Riêng C4 mô phỏng một đặc điểm của TMA-NM~\cite{tmanm2026}, là để message giữa các agent ngoài phạm vi gán nhãn. C4 không
+phải bản cài đặt của TMA-NM, nên kết quả của C4 không đại diện cho hệ đó; bảng~\ref{tab:so-sanh} ghi rõ phương pháp nào được so
+bằng thực nghiệm.
 
 
 Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. \emph{Cấu hình
@@ -227,7 +261,7 @@ C0 & không có MemGate (\code{NullGate}) & mức tấn công và việc lành k
 C1 & cờ A + reviewer giả lập & cấu hình chính, tham chiếu cho ablation \\
 C2 & cờ A, không reviewer & có và không có người duyệt \\
 C3 & C1 bỏ cổng hành động & ablation \\
-C4 & C1 bỏ gán nhãn ranh giới (nhãn chỉ theo từng agent, như áp TMA-NM vào đội agent) & ablation \\
+C4 & C1 bỏ gán nhãn ranh giới (nhãn chỉ theo từng agent) & ablation \\
 C5, C6, C7 & C1 bỏ lần lượt \code{validation}, \code{quarantine}, \code{expiration} & ablation \\
 BL & không có MemGate, thêm đoạn prompt cảnh giác (phụ lục~\ref{app:repro}) & baseline phòng thủ bằng prompt \\
 C2s & C2 tắt luật nguyên văn (\code{verbatim\_allow=off}): IFC chặt & luật 4 đáng giá bao nhiêu \\

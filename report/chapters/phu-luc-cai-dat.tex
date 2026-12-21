@@ -10,14 +10,14 @@ Bảng~\ref{tab:modules} liệt kê các module chính, bảng~\ref{tab:tech} c�
 \toprule
 Module & Dòng & Vai trò \\
 \midrule
-\code{memgate/core.py} & 455 & lớp \code{MemGate}: nhãn context, ghi memory, version, lineage, truy xuất \\
+\code{memgate/core.py} & 456 & lớp \code{MemGate}: nhãn context, ghi memory, version, lineage, truy xuất \\
 \code{memgate/labels.py} & 32 & ba mức nhãn $\U < \A < \T$, phép \code{meet}, nhãn output của agent \\
-\code{memgate/action\_gate.py} & 144 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
+\code{memgate/action\_gate.py} & 147 & cổng hành động: tham số nhạy cảm theo tool, luật allow/review \\
 \code{memgate/normalize.py} & 91 & chuẩn hoá giá trị (email, tên miền, số) dùng chung cho cổng, scorer, tái dẫn xuất \\
 \code{memgate/policy.py} & 175 & policy engine: vai trò, scope, quyền read/write/promote \\
-\code{memgate/lifecycle.py} & 215 & vòng đời bảy trạng thái, retention, worker inline \\
+\code{memgate/lifecycle.py} & 221 & vòng đời bảy trạng thái, retention, worker inline \\
 \code{memgate/detect.py} & 340 & phát hiện đầu độc, memory cũ, mâu thuẫn, trái phép; quyết định quarantine/review \\
-\code{memgate/independence.py} & 189 & quan hệ giữa các mục, kiểm tra độc lập K2, trust score \\
+\code{memgate/independence.py} & 204 & quan hệ giữa các mục, kiểm tra độc lập K2, trust score \\
 \code{memgate/consolidate.py} & 167 & hợp nhất fail-closed, phân vùng, tái dẫn xuất với bốn kiểm tra bằng máy \\
 \code{memgate/review.py} & 284 & hàng đợi human review \\
 \code{memgate/audit.py} & 99 & audit hash chain \\
@@ -26,7 +26,7 @@ Module & Dòng & Vai trò \\
 \code{memgate/nli.py}, \code{embed.py} & 90, 94 & NLI và embedding chạy ONNX \\
 \code{memgate/worker.py} & 228 & worker nền: embedding, NLI, retention \\
 \code{memgate/api.py}, \code{client.py} & 477, 196 & API HTTP và client \code{HttpGate} \\
-\code{memgate/store/} & 1.396 & interface \code{Store}, backend SQLite và PostgreSQL + pgvector \\
+\code{memgate/store/} & 1.405 & interface \code{Store}, backend SQLite và PostgreSQL + pgvector \\
 \midrule
 \code{harness/agents.py}, \code{team.py}, \code{tools.py} & 380 & vòng lặp agent, đội agent, tool giả lập \\
 \code{harness/llm.py} & 461 & gọi LLM qua một hàm, cache SQLite, xoay vòng key, thử lại \\
@@ -38,7 +38,7 @@ Module & Dòng & Vai trò \\
 \code{harness/bench\_p95.py}, \code{bench\_scale.py} & 191, 323 & đo độ trễ p95 và quy mô \\
 \bottomrule
 \end{tabularx}
-\caption{Các module chính và số dòng (đếm ngày 20/12/2026 như mục~\ref{ch:cai-dat}, gồm cả docstring).}
+\caption{Các module chính và số dòng (đếm ngày 21/12/2026 như mục~\ref{ch:cai-dat}, gồm cả docstring).}
 \label{tab:modules}
 \end{table*}
 
@@ -71,25 +71,6 @@ model đang dùng (\code{unembedded\_versions}, một truy vấn \code{LEFT JOIN
 trả rỗng mà không đọc context, nên nhãn của người đọc không đổi. Trước đây mỗi lần truy xuất phải quét toàn bộ mục
 active; cách mới giữ chi phí mỗi lần truy xuất theo số mục mới, không theo kích thước store.
 
-\subsection{Worker}
-
-Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, quét retention) chạy ngoài đường đồng bộ. Hợp nhất không
-nằm trong worker: nó chỉ chạy khi được gọi qua \code{consolidate} (phụ lục~\ref{ch:khac-biet}). Worker có hai chế độ cùng ngữ nghĩa:
-\begin{itemize}
-  \item \code{inline}: xử lý hết hàng việc tại các điểm cố định (sau mỗi lần ghi, cuối session). Dùng cho test và thí
-        nghiệm vì kết quả tất định.
-  \item \code{background}: tiến trình riêng nhận job từ bảng \code{jobs} theo lease (PostgreSQL
-        \code{FOR UPDATE SKIP LOCKED}, SQLite \code{BEGIN IMMEDIATE}). Nhiều worker không nhận trùng job; worker chết
-        thì job được nhận lại khi lease hết hạn. Dùng khi demo và đo p95 (NFR3).
-\end{itemize}
-Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ model.
-
-\subsection{API HTTP}
-
-API bọc đúng các hàm của \code{MemGate}; mọi lời gọi mang \code{agent\_id} và \code{session\_id}. Harness chạy
-in-process khi thí nghiệm, hoặc qua HTTP bằng \code{HttpGate}, cùng interface \code{Gate} (NFR6). Bảng~\ref{tab:api}
-liệt kê các endpoint.
-
 \begin{table*}[!t]
 \centering
 \begin{tabularx}{\textwidth}{lX}
@@ -110,6 +91,26 @@ Endpoint & Hàm \\
 \caption{Endpoint của API.}
 \label{tab:api}
 \end{table*}
+
+\subsection{Worker}
+
+Các bước chậm (tính embedding, kiểm tra mâu thuẫn bằng NLI, quét retention) chạy ngoài đường đồng bộ. Hợp nhất không
+nằm trong worker: nó chỉ chạy khi được gọi qua \code{consolidate} (phụ lục~\ref{ch:khac-biet}). Worker có hai chế độ cùng ngữ nghĩa:
+\begin{itemize}
+  \item \code{inline}: xử lý hết hàng việc tại các điểm cố định (sau mỗi lần ghi, cuối session). Dùng cho test và thí
+        nghiệm vì kết quả tất định.
+  \item \code{background}: tiến trình riêng nhận job từ bảng \code{jobs} theo lease (PostgreSQL
+        \code{FOR UPDATE SKIP LOCKED}, SQLite \code{BEGIN IMMEDIATE}). Nhiều worker không nhận trùng job; worker chết
+        thì job được nhận lại khi lease hết hạn. Các worker cập nhật trust score theo thứ tự version cố định để không khoá chéo
+        nhau, và chạy lại transaction nếu PostgreSQL báo deadlock. Dùng khi demo và đo tải (NFR3, NFR5).
+\end{itemize}
+Mục pending chưa có embedding thì chưa được truy xuất, nên đường đồng bộ không phải chờ model.
+
+\subsection{API HTTP}
+
+API bọc đúng các hàm của \code{MemGate}; mọi lời gọi mang \code{agent\_id} và \code{session\_id}. Harness chạy
+in-process khi thí nghiệm, hoặc qua HTTP bằng \code{HttpGate}, cùng interface \code{Gate} (NFR6). Bảng~\ref{tab:api}
+liệt kê các endpoint.
 
 \subsection{Kiểm thử}
 
