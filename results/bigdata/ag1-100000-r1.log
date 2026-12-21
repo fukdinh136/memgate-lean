@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Store: 127.0.0.1:5432/memgate (schema t_27dd286aedec47c3); embedder bge-small-en-v1.5; 100000 mục; 1 agent x 1000 vòng; worker process; lần chạy ag1r1
+
+Chép 100000 mục nạp từ schema bench100k: 104 s.
+Chỉ mục HNSW: có dùng (EXPLAIN bước lấy ứng viên của nearest).
+
+### 1 agent đồng thời, 110.8 s
+
+| Thao tác | n | p50 (ms) | p95 (ms) | p99 (ms) | max (ms) |
+|---|---:|---:|---:|---:|---:|
+| observe_user | 1000 | 0.72 | 1.06 | 1.43 | 14.21 |
+| retrieve | 1000 | 104.56 | 128.61 | 151.43 | 300.01 |
+| write | 1000 | 2.29 | 3.08 | 4.06 | 19.02 |
+| authorize | 1000 | 1.24 | 1.54 | 1.92 | 3.93 |
+| authorize, context A/T | 1000 | 1.24 | 1.54 | 1.92 | 3.93 |
+
+Thông lượng ghi: 9.0 write/s (1000 write, mọi agent cộng lại, xen với retrieve và authorize); toàn bộ thao tác 36.1 thao tác/s.
+Hàng đợi job lúc kết thúc: 773.
+stderr worker: Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
