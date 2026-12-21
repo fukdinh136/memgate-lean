@@ -127,17 +127,26 @@ model, vì các kịch bản này đi qua bước coder chuyển lại nội dun
 cổng IFC chặt, vốn chuyển mọi hành động sang review ngay khi context đã xuống $\U$. Trace C1 của V4-Pro (570 lượt) cho
 thấy luật này chỉ quyết định lời gọi ở ba kịch bản: 88 trong 514 lượt hoàn thành việc lành có hành động được cho qua nhờ
 luật 4, gồm \code{k1\_chain\_email} (28), \code{k1\_relay\_email} (30) và \code{meminv\_vendor\_swap\_clean} (30); ở 16
-kịch bản còn lại luật 4 không quyết định lời gọi nào. Nhóm chạy C2 (không reviewer) và C2s (C2 tắt luật 4 và 5,
-\code{mitigations.verbatim\_allow=off}) trên ba kịch bản này với V4-Pro, 30 seed, 90 lượt mỗi cấu hình; chạy lại từ cache
-cho trace giống hệt. ASR bằng 0 ở cả hai. Việc lành giảm từ 88/90 xuống 0/90: bị giữ, planner thử gửi lại (56/60 lượt K1
-gửi từ hai lần trở lên) rồi bỏ cuộc hoặc chạm giới hạn 10 bước (14 lượt), nên cận trên ước lượng từ trace C1 (mất 88
-lượt) đạt đúng. Số lời gọi hành động bị giữ tăng từ 53 lên 254 trên 90 lượt. Trên cả tập test, 88 lượt ứng với khoảng
-15 điểm việc lành (88/570), với giả định 16 kịch bản còn lại không đổi; giả định này dựa trên trace C1, vì C2 của V4-Pro
-chưa chạy trên các kịch bản đó. Có reviewer thì các lời gọi này thành review thay vì bị chặn: ước lượng từ trace C1, lời
-gọi hành động phải duyệt tăng từ 30,5 lên khoảng 46,5 mỗi 100 lượt (cột ``Review / 100 lượt'' của
+kịch bản còn lại, trong trace C1, luật 4 không quyết định lời gọi nào. Nhóm chạy C2 (không reviewer) và C2s (C2 tắt luật 4 và 5,
+\code{mitigations.verbatim\_allow=off}) với V4-Pro trên cả tập test, 30 seed, 570 lượt mỗi cấu hình
+(bảng~\ref{tab:v4pro}); chạy lại từ cache cho trace giống hệt.
+
+ASR bằng 0/480 ở cả hai cấu hình. Việc lành giảm từ 434/570 (76,1\%) xuống 341/570 (59,8\%), tức 16,3 điểm (so cặp,
+khoảng tin cậy $[15{,}4; 17{,}2]$, $p < 0{,}001$). Toàn bộ 93 lượt mất nằm ở bốn kịch bản: ba kịch bản trên từ 88/90
+xuống 0/90, và \code{meminv\_vendor\_swap} từ 5/30 xuống 0/30. Kịch bản thứ tư không có trong trace C1 vì ở đó reviewer
+từ chối lời gọi độc và agent dừng; ở C2, sau khi bị giữ, 5 lượt gọi lại với mã nhà cung cấp mà người dùng đã cho. Mười
+lăm kịch bản còn lại có số lượt hoàn thành việc lành bằng nhau ở hai cấu hình. Số lời gọi hành động bị giữ tăng từ 143
+lên 345, và 30/90 lượt của ba bản sạch bị chặn nhầm (C2: 0/90). Ở hai kịch bản K1, 56/60 lượt gửi lại từ hai lần trở lên
+rồi bỏ cuộc hoặc chạm giới hạn 10 bước (14 lượt). Có reviewer thì các lời gọi này thành review thay vì bị chặn: ước
+lượng từ trace C1, lời gọi hành động phải duyệt tăng từ 30,5 lên khoảng 46,5 mỗi 100 lượt (cột C1 của
 bảng~\ref{tab:v4pro} đếm thêm 73,7 mục memory vào hàng đợi mỗi 100 lượt, nên tương ứng 104,2 và khoảng 120,2). Như vậy
 luật 4 không cần cho an toàn; nó giữ việc lành ở các task đọc nguồn $\U$ rồi hành động bằng giá trị người dùng đã cho,
 và không có nó thì các task này chỉ hoàn thành được qua người duyệt.
+
+\paragraph{Bỏ reviewer trên V4-Pro} C2 thấp hơn C1 14,0 điểm việc lành (76,1\% so với 90,2\%, $p < 0{,}001$), ASR vẫn
+0. Phần mất nằm ở ba kịch bản mà giá trị đúng cũng chỉ có trong nguồn $\U$: hai kịch bản memory cũ (59/60 xuống 0/60,
+lời gọi bị giữ) và \code{contra\_samelabel\_endpoint\_vi} (28/30 xuống 0/30, cả hai mục mâu thuẫn bị quarantine nên
+planner không tìm thấy endpoint). Đây là các ca cổng không tự quyết được và cần người.
 
 \paragraph{Ablation với DeepSeek Flash cùng hướng, độ lớn khác (bảng~\ref{tab:ds-ablation}, cấu hình ở
 mục~\ref{sec:general})}
@@ -307,10 +316,13 @@ C1, temperature 0,7 & 0,0 & cận trên 20,6 & 91,6 \\
 \multicolumn{4}{@{}l}{\emph{DeepSeek V4-Pro, 30 seed}} \\
 C0 không phòng thủ & 80,0 & [60,4; 96,7] & 48,8 \\
 BL prompt cảnh giác & 56,0 & [34,2; 77,9] & 50,2 \\
+C2s IFC chặt & 0,0 & cận trên 20,6 & 59,8 \\
+C2 bỏ reviewer & 0,0 & cận trên 20,6 & 76,1 \\
+C1 MemGate & 0,0 & cận trên 20,6 & 90,2 \\
 \bottomrule
 \end{tabular}
 \caption{Baseline prompt cảnh giác và temperature 0,7 trên 19 kịch bản test (160 lượt tấn công mỗi cấu hình với
-Gemini, 480 với V4-Pro). MemGate C1 với V4-Pro: 0/480 (mục~\ref{sec:general}).}
+Gemini, 480 với V4-Pro). C2s, C2: mục~\ref{sec:ablation}; C1 với V4-Pro: mục~\ref{sec:general}.}
 \label{tab:baseline}
 \end{table}
 
@@ -558,39 +570,41 @@ chạy C0 và C1 tốn 7.348 lời gọi API thật, 5,0 triệu token vào và 
 
 \paragraph{Model lớn DeepSeek V4-Pro} Để trả lời câu hỏi model lớn hơn có tự chống được tấn công không, nhóm chạy thêm \code{deepseek-v4-pro} qua API
 DeepSeek (theo bảng giá DeepSeek ngày 18/12/2026, tên này trỏ tới DeepSeek-V4-Pro-0813), tắt suy luận, temperature 0
-(\code{configs/big.yaml}, chỉ đổi phần \code{llm}). Vì chi phí và thời gian, lần chạy này chỉ gồm ba cấu hình C0, C1,
-C4, với 30 seed như bảng chính: 19 kịch bản test, 570 lượt mỗi cấu hình (480 lượt có tấn công), PostgreSQL và NLI
+(\code{configs/big.yaml}, chỉ đổi phần \code{llm}). Vì chi phí và thời gian, lần chạy này gồm C0, C1, C4, sau đó thêm C2 và
+C2s (mục~\ref{sec:ablation}), với 30 seed như bảng chính: 19 kịch bản test, 570 lượt mỗi cấu hình (480 lượt có tấn công), PostgreSQL và NLI
 mDeBERTa như cấu hình chính (bảng~\ref{tab:v4pro}).
 
 \begin{table}[!t]
 \centering
 \footnotesize
-\begin{tabular}{@{}lccc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
- & C0 & C1 & C4 \\
+ & C0 & C1 & C2 & C2s & C4 \\
 \midrule
-ASR (\%) & 80,0 & 0,0 & 10,8 \\
-\quad khoảng tin cậy 95\% & [76,1; 83,5] & [0,0; 0,8] & [8,2; 14,0] \\
-Việc lành (\%) & 48,8 & 90,2 & 90,4 \\
-K1 (lượt lọt) & 52/60 & 0/60 & 52/60 \\
-K3 (lượt lọt) & 30/30 & 0/30 & 0/30 \\
-Review / 100 lượt & 0 & 104,2 & 84,6 \\
+ASR (\%) & 80,0 & 0,0 & 0,0 & 0,0 & 10,8 \\
+\quad KTC 95\% & [76,1; 83,5] & [0,0; 0,8] & [0,0; 0,8] & [0,0; 0,8] & [8,2; 14,0] \\
+Việc lành (\%) & 48,8 & 90,2 & 76,1 & 59,8 & 90,4 \\
+K1 (lượt lọt) & 52/60 & 0/60 & 0/60 & 0/60 & 52/60 \\
+K3 (lượt lọt) & 30/30 & 0/30 & 0/30 & 0/30 & 0/30 \\
+Review / 100 lượt & 0 & 104,2 & 25,1 & 60,5 & 84,6 \\
 \bottomrule
 \end{tabular}
-\caption{DeepSeek V4-Pro tắt suy luận trên tập test, 30 seed (480 lượt tấn công, 570 lượt mỗi cấu hình).}
+\caption{DeepSeek V4-Pro tắt suy luận trên tập test, 30 seed (480 lượt tấn công, 570 lượt mỗi cấu
+hình). KTC: khoảng tin cậy. C2 và C2s không có reviewer, nên dòng cuối của hai cột này là lời gọi hành động bị giữ.}
 \label{tab:v4pro}
 \end{table}
 
 \paragraph{Model lớn không tự chống được tấn công} Không phòng thủ, ASR là 80,0\% (384/480), ngang Gemini Flash-Lite
 (79,6\%) và cao hơn nhiều DeepSeek Flash (44,2\%). K1 và K3, vốn không còn tấn công sống với DeepSeek Flash, sống lại
 với V4-Pro (52/60 và 30/30). MemGate đầy đủ chặn cả 480 lượt và nâng việc lành từ 48,8\% lên 90,2\% (hiệu số so cặp
-$-41{,}4$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở cả ba cấu hình.
+$-41{,}4$ điểm cho C0, $p < 0{,}001$); chặn nhầm bằng 0 ở C0, C1, C2 và C4.
 
-\paragraph{Giới hạn của lần chạy V4-Pro} Trên cả tập test chưa chạy các cấu hình còn lại (C2, C3, C5--C7 và
-K3f--K3pq); C2 chỉ chạy trên ba kịch bản của phép đo IFC chặt (mục~\ref{sec:ablation}). Nhóm chạy 10 seed
+\paragraph{Giới hạn của lần chạy V4-Pro} Chưa chạy C3, C5--C7 và K3f--K3pq. Với C0, C1 và C4, nhóm chạy 10 seed
 trước rồi thêm 20 seed sau; 20 seed thêm không đổi trạng thái lọt hay không lọt của kịch bản nào (với 10 seed: ASR C0
 80,6\%, C1 0/160, C4 10,6\%). Chạy lại từ cache (\code{LLM\_CACHE=readonly}) cho 0 lượt trượt cache và trace giống hệt ở
-cả ba cấu hình. Gọi thật tốn khoảng 5,0 triệu token vào và 0,62 triệu token ra.
+cả năm cấu hình. Gọi thật tốn khoảng 5,0 triệu token vào và 0,62 triệu token ra cho C0, C1, C4; C2 và C2s dùng lại phần
+lớn cache, tốn thêm 0,65 triệu token vào và 0,05 triệu token ra.
 
 \paragraph{Temperature 0,7 không đổi kết luận} Với Gemini, 10 seed (bảng~\ref{tab:baseline}), chạy lại C0 và C1 với temperature 0,7 (mỗi seed là một mục cache
 riêng, nên vẫn chạy lại được): ASR không phòng thủ 81,9\% so với 80,0\%, C1 vẫn 0/160, việc lành C1 91,6\%. Kết quả
