@@ -77,7 +77,6 @@ C (8/8 lần) và B2 đã xong lúc 03:44 ngày 21/12; kết quả và nhận x�
 `notes/bench/2026-12-21_B_viec_BC.md`, bảng ở `results/bigdata/summary.md`. Trạng thái: chờ thành viên còn lại duyệt;
 M1 chỉ tính sau khi duyệt.
 
-Chạy lại C hoặc B2 nếu cần: lệnh ở mục "Đã xong" và trong báo cáo. Còn lại sau M1 (theo lịch): D2 ở 10k
-(`--from-schema bench10k --items 10000 --json results/bigdata/s10k.json`), bench1m (tuỳ chọn, cần
+Chạy lại C hoặc B2 nếu cần: lệnh ở mục "Đã xong" và trong báo cáo. D2 ở 10k đã chạy 21/12 (`results/bigdata/s10k.json`, mục D2 trong báo cáo). Còn lại sau M1 (theo lịch): bench1m (tuỳ chọn, cần
 `maintenance_work_mem` ≥ 2 GB), B1 cho schema của bench an toàn (chưa biết tên schema), số tool call từ trace cho B1,
 và (nếu cần kết luận nút thắt chắc hơn) chạy lại C ở N = 4, 8 kèm `scripts/resources.py`.
