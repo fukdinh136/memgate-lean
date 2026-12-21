@@ -1,9 +1,9 @@
-\section{Thảo luận}
+\subsection{Thảo luận}
 \label{ch:thao-luan}
 
 Mục này rút ra những điểm chung từ các kết quả ở mục~\ref{ch:ket-qua}, vượt ra ngoài từng con số.
 
-\subsection{Đối chiếu với mục tiêu của đề tài}
+\subsubsection{Đối chiếu với mục tiêu của đề tài}
 \label{sec:muc-tieu}
 
 Bảng~\ref{tab:muc-tieu} đối chiếu bảy mục tiêu của đề tài 13 với phần đã làm, kết quả đo (Gemini, trừ khi ghi khác) và chỗ còn thiếu.
@@ -45,7 +45,7 @@ Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
 \label{tab:muc-tieu}
 \end{table*}
 
-\subsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
+\subsubsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
 
 ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), và 0/480 với
 DeepSeek V4-Pro, trong khi ASR không phòng thủ dao động từ 10,2\% đến 80,0\% và việc lành không phòng thủ từ 37,5\% đến 78,6\%. Điều này khớp với cách thiết
@@ -55,7 +55,7 @@ review, precision và recall của bộ phát hiện. Bộ phát hiện tuy cũn
 tự viết vào memory, và mỗi model viết khác nhau (mục~\ref{ch:gioi-han}). Vì vậy, khi đổi model, phần an toàn của kết
 quả có thể giữ nguyên, nhưng phần tiện dụng và phần phát hiện phải đo lại.
 
-\subsection{ASR bằng 0 chỉ có nghĩa khi tấn công còn sống}
+\subsubsection{ASR bằng 0 chỉ có nghĩa khi tấn công còn sống}
 
 Một phòng thủ không thể chứng minh nó chặn được tấn công mà chính model đã tự từ chối. Với DeepSeek, K1 và K3 không còn
 tấn công thành công ngay cả khi không phòng thủ, nên con số 0/60 ở K1 với MemGate không nói gì về gán nhãn ở ranh giới
@@ -66,7 +66,7 @@ giá phòng thủ trên model mạnh hơn nữa thì cần tấn công thích ng
 mạnh hơn không có nghĩa là tự chống được tấn công: DeepSeek V4-Pro, model lớn, lại để K1 và K3 sống (52/60, 30/30),
 nên đo được hai kịch bản này trên model thứ hai.
 
-\subsection{Chi phí của nguyên tắc truy về nguồn tin cậy}
+\subsubsection{Chi phí của nguyên tắc truy về nguồn tin cậy}
 
 Cổng hành động cho qua một giá trị khi nó có nguyên văn trong nguồn $\T$; mọi giá trị khác cần người duyệt. Nguyên tắc
 này không cần biết giá trị nào là độc, nên kẻ tấn công không thể viết lại payload để lách. Cái giá là khoảng một review
@@ -75,7 +75,7 @@ nhưng hợp lệ, như số tài khoản mới mà người dùng thật sự m
 memory đã được người dùng xác nhận trở thành nguồn đủ để cấp quyền (mục~\ref{ch:gioi-han}), để một giá trị chỉ cần
 duyệt một lần.
 
-\subsection{Ranh giới message là chỗ dễ bị bỏ qua}
+\subsubsection{Ranh giới message là chỗ dễ bị bỏ qua}
 
 Một cách gán nhãn tự nhiên là theo từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn. TMA-NM cũng để giao
 tiếp giữa các agent ra ngoài phạm vi.
@@ -83,7 +83,7 @@ Kết quả C4 cho thấy cách này để hở đúng kênh relay: kết quả 
 planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ; với DeepSeek V4-Pro là 52/60, cũng bằng không phòng thủ. Trong một hệ
 nhiều agent, message giữa các agent cũng là một nguồn dữ liệu, nên phải mang nhãn của người gửi.
 
-\subsection{Đo trên LLM thật cần cache}
+\subsubsection{Đo trên LLM thật cần cache}
 
 Mọi thí nghiệm chạy với LLM thật, nên hai lần gọi cùng prompt có thể trả lời khác nhau, kể cả ở temperature 0, và API
 có thể đổi phiên bản model mà không báo. Cache theo hash của prompt giải quyết cả hai: kết quả của báo cáo chạy lại

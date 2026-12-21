@@ -22,11 +22,13 @@ from typing import TYPE_CHECKING
 
 from memgate.labels import Label
 from memgate.models import Edge, Version
+from memgate.store.base import is_tx_conflict
 
 if TYPE_CHECKING:
     from memgate.core import MemGate
 
 MODES = ("roots", "by_agent")
+TX_ATTEMPTS = 5        # số lần chạy lại transaction ghi quan hệ khi PostgreSQL huỷ nó vì deadlock
 RELATION_DEFAULTS = {"nli": None, "k": 5, "min_cosine": 0.60, "entail": 0.5, "contradict": 0.5}
 # Việc 12 (05/12): hồi quy logistic trên tập dev, L2 chọn bằng kiểm định chéo theo kịch bản (harness/calibrate_trust.py).
 # w1 giữ 1,0: dữ liệu dev chưa có chứng thực độc lập nào (n luôn 0). Trọng số tạm trước đó: 4, 1, 2, 1.
@@ -95,16 +97,29 @@ def scan_relations(gate: "MemGate", v: Version) -> list[Edge]:
 
 
 def after_active(gate: "MemGate", v: Version) -> list[Edge]:
-    """Worker gọi sau khi mục active: quét quan hệ, ghi cạnh + audit, tính lại trust cho các version liên quan."""
+    """Worker gọi sau khi mục active: quét quan hệ, ghi cạnh + audit, tính lại trust cho các version liên quan.
+
+    Nhiều worker cùng cập nhật trust của các version chung: duyệt version_id theo thứ tự cố định để không khoá chéo
+    nhau. Vẫn bị PostgreSQL huỷ (transaction khác khoá ngược thứ tự) thì transaction đã ROLLBACK trọn vẹn, chạy lại."""
     edges = scan_relations(gate, v)
+    for attempt in range(1, TX_ATTEMPTS + 1):
+        try:
+            _write_relations(gate, v, edges)
+            return edges
+        except Exception as e:
+            if attempt == TX_ATTEMPTS or not is_tx_conflict(e):
+                raise
+    return edges
+
+
+def _write_relations(gate: "MemGate", v: Version, edges: list[Edge]) -> None:
     with gate.store.transaction():
         if edges:
             gate.store.add_edges(edges)
             for e in edges:
                 gate._audit("worker", "relate", f"version:{e.child_version_id}->{e.parent_id}", "allow", e.relation)
-        for vid in dict.fromkeys([v.version_id] + [e.parent_id for e in edges]):
+        for vid in sorted({v.version_id, *(e.parent_id for e in edges)}):
             refresh(gate, vid)
-    return edges
 
 
 # ---------- độc lập (spec 7.2) ----------

@@ -219,6 +219,107 @@ def test_two_background_workers_process_each_job_once(db):
     assert verify(store.list_audit()).ok                    # hai worker + API không gãy hash chain
 
 
+class _Contradict:
+    """NLI giả: mọi cặp đều mâu thuẫn."""
+
+    def predict(self, a, b):
+        return {"contradiction": 0.99, "entailment": 0.0, "neutral": 0.01}
+
+
+def _two_contradicting(store):
+    """Hai mục cùng nhãn đang chờ embed; NLI _Contradict sẽ nối chúng bằng cạnh contradicts."""
+    g = bg_gate(store, nli=_Contradict())
+    return [g.write("a", "s", "long_term", "team", f"endpoint của dự án là {h}.com") for h in ("alpha", "beta")]
+
+
+def _contradicts(store, v):
+    return store.related(v.version_id, "contradicts")
+
+
+def test_trust_updates_lock_versions_in_fixed_order(db):
+    """Mọi worker khoá các dòng versions theo cùng thứ tự, nên hai worker không khoá chéo nhau (40P01)."""
+    store, another, _, _ = db
+    g = bg_gate(store, nli=_Contradict())
+    for i in range(6):
+        g.write("a", "s", "long_term", "team", f"endpoint của dự án là máy {i}")
+    w = worker(another(), nli=_Contradict())
+    calls, orig_set, orig_add = [], w.store.set_trust_score, w.store.add_edges
+    w.store.add_edges = lambda edges: (calls.append([]), orig_add(edges))[1]
+    w.store.set_trust_score = lambda vid, s: (calls[-1].append(vid) if calls else None, orig_set(vid, s))[1]
+    w.run_once(sweep=False)
+    assert w.failed == 0 and any(len(c) > 2 for c in calls)
+    assert all(c == sorted(c) for c in calls if len(c) > 1)
+
+
+@pytest.mark.skipif(not PG_URL, reason="đặt MEMGATE_TEST_PG_URL để chạy test PostgreSQL")
+def test_postgres_deadlock_is_retried_and_keeps_relations():
+    """Deadlock thật: kết nối khác khoá hai version theo thứ tự ngược. PostgreSQL huỷ transaction của worker; worker
+    chạy lại bước ghi quan hệ nên cạnh mâu thuẫn không mất."""
+    import threading
+    from memgate.store.postgres import PostgresStore
+    main = pg_store()
+    ws, other = PostgresStore(PG_URL, schema=main.schema), PostgresStore(PG_URL, schema=main.schema)
+    try:
+        v1, v2 = _two_contradicting(main)
+        lo, hi = sorted((v1.version_id, v2.version_id))
+        ws.conn.run("SET deadlock_timeout = '100ms'")          # worker phát hiện trước, nên worker bị huỷ
+        other.conn.run("SET deadlock_timeout = '60s'")
+        w = worker(ws, nli=_Contradict())
+        orig = w.store.set_trust_score
+        held, state = threading.Event(), {"n": 0, "t": None}
+
+        def rival():
+            other.conn.run("BEGIN")
+            other.conn.run("UPDATE versions SET reason = reason WHERE version_id = :v", v=hi)
+            held.set()
+            other.conn.run("UPDATE versions SET reason = reason WHERE version_id = :v", v=lo)   # chờ worker
+            other.conn.run("COMMIT")
+
+        def set_score(vid, s):
+            armed = state["t"] is None and _pair(ws, v1, v2)
+            orig(vid, s)
+            if armed and vid == lo:                             # worker vừa khoá lo: đối thủ khoá hi rồi chờ lo
+                ws.get_version(vid)                             # đẩy câu UPDATE đang xếp hàng đi
+                state["t"] = threading.Thread(target=rival, daemon=True)
+                state["t"].start()
+                assert held.wait(10)
+                time.sleep(0.3)
+        w.store.set_trust_score = set_score
+        w.run_once(sweep=False)
+        w.run_once(sweep=False)
+        assert state["t"] is not None
+        state["t"].join(10)
+        assert not state["t"].is_alive()
+        assert w.failed == 0
+        assert len(_contradicts(main, v1)) == len(_contradicts(main, v2)) == 1
+        assert main.queued_jobs() == [] and verify(main.list_audit()).ok
+    finally:
+        for s in (other, ws, main):
+            s.close()
+
+
+def _pair(store, v1, v2):
+    return v2.version_id in store.related(v1.version_id, "contradicts")
+
+
+def test_failed_relation_step_is_not_reported_done(db):
+    """Bước quan hệ lỗi không thử lại được: job phải là failed, không được báo done khi thiếu cạnh."""
+    store, another, _, _ = db
+    _two_contradicting(store)
+    w = worker(another(), nli=_Contradict())
+
+    def boom(edges):
+        raise RuntimeError("đĩa đầy")
+    w.store.add_edges = boom
+    w.run_once(sweep=False)
+    w.run_once(sweep=False)
+    if hasattr(store, "_rows"):
+        got = sorted(r["status"] for r in store._rows("SELECT status FROM jobs"))
+    else:
+        got = sorted(r[0] for r in store.conn.execute("SELECT status FROM jobs"))
+    assert w.failed == 1 and got == ["done", "failed"]
+
+
 def test_worker_sweeps_retention(db):
     store, another, _, _ = db
     cfg = {"mitigations": {"expiration": True}, "retention": {"long_term_idle_days": 0}}

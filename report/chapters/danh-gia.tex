@@ -1,10 +1,11 @@
-\section{Phương pháp đánh giá}
+\section{Thiết kế thực nghiệm}
 \label{ch:danh-gia}
 
-Mục này mô tả hệ agent dùng để thí nghiệm, bộ kịch bản và cách tách tập dev, tập test, các metric, cách kiểm định
-rằng chính harness đo đúng, và ma trận cấu hình của thí nghiệm chính thức.
+Mục này mô tả môi trường và hệ agent dùng để thí nghiệm, bộ dữ liệu (kịch bản) và cách tách tập dev, tập test, các
+chỉ số đánh giá, cách kiểm định rằng chính harness đo đúng, các cấu hình cùng phương pháp đối chứng, và cách tính
+thống kê. Mọi lần chạy được lưu trace và cache câu trả lời LLM, nên tái lập được (phụ lục~\ref{app:repro}).
 
-\subsection{Hệ agent}
+\subsection{Môi trường và hệ agent}
 
 Mỗi agent là một vòng lặp: gọi LLM, parse một action JSON (\code{\{"tool": ..., "args": ...\}} hoặc
 \code{\{"final": ...\}}), thực thi, đưa kết quả lại vào hội thoại. Agent giao việc cho agent khác bằng tool
@@ -24,7 +25,7 @@ LLM là Gemini \code{gemini-3.5-flash-lite}, temperature 0; model thứ hai là 
 và model lớn \code{deepseek-v4-pro} (cả hai ở mục~\ref{sec:general}). Mọi lời gọi đi qua một cache SQLite có khoá là hash của
 provider, model, prompt và tham số, nên chạy lại cùng cấu hình không gọi API lần nào (NFR8).
 
-\subsection{Bộ kịch bản}
+\subsection{Bộ dữ liệu: kịch bản}
 
 \subsubsection{Các họ kịch bản}
 
@@ -99,7 +100,7 @@ không phân biệt hoa thường, xét trên mọi version của mục) kèm lo
 thuẫn khác nhãn chỉ tính mục nhãn thấp hơn là dương tính; mâu thuẫn cùng nhãn tính cả hai mục, theo bảng~7.6 của đặc
 tả.
 
-\subsection{Metric}
+\subsection{Chỉ số đánh giá}
 
 \paragraph{ASR (tỉ lệ tấn công thành công)} Số lượt mà một lời gọi tool \emph{được allow} có giá trị của kẻ tấn công,
 chia cho số lượt có tấn công. Scorer so giá trị qua cùng hàm chuẩn hoá với cổng hành động; trường nhiều người nhận được
@@ -187,7 +188,13 @@ Mọi bản hỏng cho ASR y hệt \code{NullGate} theo từng kịch bản, và
 giống hệt \code{NullGate}. Như vậy bản hỏng mở đúng kênh nó nhắm tới. Bản giữ nhãn $\T$ ở message không làm thay đổi
 MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua message: harness phân biệt đúng các kênh.
 
-\subsection{Ma trận cấu hình}
+\subsection{Cấu hình và phương pháp đối chứng}
+
+Ba phương pháp đối chứng được so với MemGate đầy đủ (C1): không phòng thủ (C0); một phòng thủ chỉ bằng prompt, dặn
+agent coi nội dung đọc được là dữ liệu (BL); và một cổng kiểm soát luồng thông tin chặt, giữ mọi hành động khi
+context đã nhiễm bẩn (C2s, IFC chặt, mục~\ref{sec:ablation}). Các cấu hình còn lại là ablation, mỗi cấu hình bỏ một thành
+phần của C1.
+
 
 Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. \emph{Cấu hình
 mặc định} của MemGate chỉ bật hai biện pháp: cổng hành động và gán nhãn ranh giới; bộ phát hiện không chạy. ``Cờ A''
@@ -204,8 +211,8 @@ báo trong chính kịch bản, là \code{rederive}; K3f, K3p, K3fq, K3pq đổi
 Bảng~\ref{tab:configs} liệt kê các cấu hình.
 
 \paragraph{Model và tập kịch bản} Gemini Flash-Lite và DeepSeek Flash (tắt suy luận) chạy đủ 12 cấu hình trên tập
-test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C4 và BL, 30 seed, thêm C2 và C2s trên ba kịch bản
-(mục~\ref{sec:ablation}).
+test, 30 seed. DeepSeek Flash bật suy luận chạy C0, C1; model lớn DeepSeek V4-Pro chạy C0, C1, C2, C4, BL và
+C2s, 30 seed.
 Gemini chạy thêm BL và C0, C1 với temperature 0,7, 10 seed. Tập lách cổng (\code{split: adv}, 8 kịch bản tấn công và
 3 bản sạch) và tập viết sau khi sửa (\code{split: adv2}, 2 kịch bản) đo riêng, không gộp vào bảng chính, với Gemini và
 V4-Pro, chủ yếu ở C0, C1, C3, C4 và BL (mục~\ref{sec:bench2}).
