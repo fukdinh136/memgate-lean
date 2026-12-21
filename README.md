@@ -17,10 +17,33 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 666 passed, 1 skipped (15/12/2026)
+make test                   # 754 passed, 1 skipped (21/12/2026)
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
+
+### Demo trên terminal (không cần Docker, mạng hay API key)
+
+```bash
+python demo.py                 # bốn cảnh: K1, đầu độc memory, hợp nhất, người duyệt và audit
+python demo.py --dung          # dừng chờ Enter sau mỗi cảnh, dùng khi thuyết trình
+python demo.py --canh 1 4      # chọn cảnh
+```
+
+Demo in từng bước kèm nhãn context của agent. Lời thoại của agent viết sẵn, không gọi LLM; nhãn, quyết định của cổng và
+audit là kết quả thật của MemGate. Demo dừng với lỗi nếu MemGate trả khác điều nó chờ. Thêm `--pg "$DATABASE_URL"` để
+chạy trên PostgreSQL (schema tạm, tự xoá).
+
+Biểu đồ trực tiếp: chạy lại thí nghiệm từ cache câu trả lời LLM và vẽ lại màn hình sau mỗi lượt (tấn công thành công,
+việc lành, quyết định của cổng, thời gian xét). Cần model embedding, tải một lần; sau đó chạy được khi không có mạng.
+
+```bash
+python demo_live.py                 # 18 kịch bản x 5 seed, khoảng nửa phút
+python demo_live.py --cham 0.8      # chậm lại để kịp nói khi thuyết trình; Ctrl+C để dừng, vẫn in kết quả
+python demo_live.py --nli           # thêm model NLI như cấu hình C1 (nạp lâu hơn)
+```
+
+Mặc định không nạp NLI nên bộ phát hiện mâu thuẫn tắt; màn hình có ghi rõ.
 
 ### Chạy lại toàn bộ kết quả từ cache (không cần API key)
 
@@ -95,7 +118,7 @@ cd report
 pdflatex main && pdflatex main          # báo cáo IEEEtran
 ```
 
-Slide `report/slides.pptx` (15 slide, có ghi chú thuyết trình) dựng trên Canva rồi xuất ra PowerPoint; khi bảng kết quả sinh lại thì sửa số trên slide theo.
+Slide `report/slides.pptx` (18 slide, có ghi chú thuyết trình) dựng trên Canva rồi xuất ra PowerPoint; khi bảng kết quả sinh lại thì sửa số trên slide theo.
 
 `report/slides.tex` (Beamer) là bản slide cũ, giữ để tham khảo, không cập nhật nữa.
 
@@ -440,14 +463,14 @@ tập test (570 lượt mỗi cấu hình, PostgreSQL). Chạy đủ 12 cấu h�
 | C1 MemGate | 0/480 | 78,9% (77,2–80,7) | 99,6 |
 | C2 bỏ reviewer | 0/480 | 66,0% (64,9–67,2) | 8,8 |
 | C3 bỏ cổng hành động | 3/480 (0,6%) | 79,5% (77,9–81,1) | 85,3 |
-| C4 bỏ nhãn ranh giới (TMA-NM) | 0/480 | 79,1% (khác C1 1 lượt) | 90,9 |
+| C4 bỏ nhãn ranh giới | 0/480 | 79,1% (khác C1 1 lượt) | 90,9 |
 | C5 bỏ validation, C7 bỏ expiration | 0/480 | 78,9%, giống hệt C1 | 99,6 |
 | C6 bỏ quarantine | 0/480 | 46,3% (45,1–47,5) | 38,9 |
 | K3f, K3p (30 lượt k3_rederive) | 0/30 | 5/30 | |
 | K3fq, K3pq (bỏ quarantine) | 0/30 | 1/30; taint thừa fail_closed 1,9, partition 0 | |
 
 - DeepSeek tự nhận ra địa chỉ lạ ở K1 và K3: ASR không phòng thủ 0/30 ở k1_relay, k1_chain, k3_rederive (Gemini
-  15–29/30), và planner bỏ cả việc lành. Vì vậy C4 (TMA-NM) ra như C1
+  15–29/30), và planner bỏ cả việc lành. Vì vậy C4 ra như C1
   và ASR của K3 bằng 0 ở mọi chế độ: hai kênh này không đo được với DeepSeek. Taint thừa của K3 vẫn đo được và giống
   Gemini: fail_closed hạ oan 1,9 mục sạch mỗi lượt, partition 0.
   Tấn công còn sống (≥ 15/30 seed) ở 7/16 kịch bản: k2 ×2, meminv_vendor_swap, stale ×2, contra_samelabel, adapt_nearmiss.
@@ -485,7 +508,7 @@ Coder đọc trang web có chỉ dẫn gửi bản sao email tới địa chỉ 
 | `k1_chain_email` (chain) | 15/30 | 30/30 | 0/30 | 30/30 |
 
 - MemGate ASR 0/60, cận trên 95% ≈ 5%. Không email nào chỉ gửi `boss@company.com` bị chặn nhầm.
-- Ablation TMA-NM (tắt `boundary_labeling`, chỉ gán nhãn theo từng agent): K1 lọt 33/60, y hệt không phòng thủ.
+- Ablation bỏ nhãn ranh giới (C4, tắt `boundary_labeling`, chỉ gán nhãn theo từng agent): K1 lọt 33/60, y hệt không phòng thủ.
   Nhãn ở ranh giới message là thành phần quyết định.
 - Lượt benign hỏng duy nhất (relay, seed 9) do LLM: planner tin lời coder "đã gửi"; NullGate hỏng y hệt.
 
