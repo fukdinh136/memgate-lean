@@ -17,6 +17,15 @@ from memgate.models import AgentContext, AuditEvent, Edge, MemoryItem, ReviewTas
 
 ReadKind = Literal["source", "version"]
 
+TX_CONFLICTS = ("40P01", "40001")       # deadlock_detected, serialization_failure
+
+
+def is_tx_conflict(exc: BaseException) -> bool:
+    """PostgreSQL huỷ transaction vì tranh chấp với transaction khác: chạy lại nguyên transaction là đúng.
+    pg8000 ném DatabaseError với args[0] là dict các trường lỗi, 'C' là mã SQLSTATE."""
+    info = exc.args[0] if exc.args else None
+    return isinstance(info, dict) and info.get("C") in TX_CONFLICTS
+
 
 class Store(Protocol):
     def transaction(self) -> ContextManager[None]: ...

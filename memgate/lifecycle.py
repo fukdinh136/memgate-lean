@@ -107,7 +107,8 @@ def enqueue_embed(gate: "MemGate", version_id: str) -> None:
 
 def process_pending(gate: "MemGate", limit: int = 100) -> int:
     """Worker: tính embedding cho version trong hàng đợi; mục còn pending thì chuyển active.
-    Lỗi: job failed, mục ở lại pending (không được truy xuất, fail-closed), rồi ném lỗi ra."""
+    Lỗi lúc embedding: job failed, mục ở lại pending (không được truy xuất, fail-closed), rồi ném lỗi ra.
+    Lỗi sau đó (quan hệ, phát hiện): mục đã active, job cũng thành failed để thấy được là còn thiếu bước này."""
     done = 0
     while jobs := gate.store.queued_jobs(limit):
         for job in jobs:
@@ -128,8 +129,13 @@ def process_pending(gate: "MemGate", limit: int = 100) -> int:
                 if item is not None and item.status == "pending":
                     transition(gate, item.item_id, "active", WORKER, "embedding xong")
             from memgate import detect, independence
-            edges = independence.after_active(gate, v)   # việc 10: quan hệ NLI, trust score (spec 7.3, 7.5)
-            detect.after_active(gate, v, edges)          # việc 11b: mâu thuẫn, shared cũ (spec 7.5, 7.6)
+            try:
+                edges = independence.after_active(gate, v)   # việc 10: quan hệ NLI, trust score (spec 7.3, 7.5)
+                detect.after_active(gate, v, edges)          # việc 11b: mâu thuẫn, shared cũ (spec 7.5, 7.6)
+            except Exception:                    # mục đã active nhưng thiếu quan hệ/phát hiện: không báo done
+                with gate.store.transaction():
+                    gate.store.set_job_status(job["job_id"], "failed")
+                raise
             done += 1
     return done
 
