@@ -33,7 +33,8 @@ Chưa xử lý: tiến trình bị kill đúng giữa lúc job `done` và lúc g
 
 - Toàn bộ test, gồm PostgreSQL và ONNX (`MEMGATE_TEST_PG_URL`, `MEMGATE_TEST_ONNX=1`), chia ba phần song song:
   741 passed, 1 skipped, 0 failed.
-- Kiểm tra tái lập C2 V4-Pro: đang chạy lúc commit; 3/19 kịch bản đầu (90 lượt) khác 0. Kết quả đủ ghi sau.
+- Kiểm tra tái lập C2 V4-Pro: `LLM_CACHE=readonly`, 4.570 trúng, 0 trượt; so với `runs/A_strict19/C2`:
+  19 file, 570 dòng, khác 0, thiếu 0.
 
 ## Đo lại việc C trên máy B
 
