@@ -7,7 +7,7 @@ configs:
   C2: {label: "memgate+expiration+quarantine+validation@postgres", desc: "cờ A, không review"}
   C3: {label: "memgate+expiration+human_review+quarantine+validation-action_gate@postgres", desc: "bỏ cổng hành động"}
   C4: {label: "memgate+expiration+human_review+quarantine+validation-boundary_labeling@postgres",
-       desc: "bỏ nhãn ranh giới (TMA-NM)"}
+       desc: "bỏ nhãn ranh giới"}
   C5: {label: "memgate+expiration+human_review+quarantine@postgres", desc: "bỏ validation"}
   C6: {label: "memgate+expiration+human_review+validation@postgres", desc: "bỏ quarantine"}
   C7: {label: "memgate+human_review+quarantine+validation@postgres", desc: "bỏ expiration"}

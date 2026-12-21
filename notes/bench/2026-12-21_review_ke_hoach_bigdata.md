@@ -18,8 +18,9 @@ Kế hoạch chạy được: mọi cờ, tên hàm, câu SQL kế hoạch nhắ
   `core._trusted_memory_roots` đúng như kế hoạch tả. Migration mới nhất là `005_workspace.sql`, nên `006` là số tiếp theo.
 - **D0 là thật.** Đo trên `bench100k` của máy A (pgvector 0.8.7): câu `ORDER BY ... LIMIT 200` dùng
   `idx_embeddings_bge_hnsw` nhưng chỉ trả **40** dòng; `SET hnsw.ef_search = 200` thì trả 200. Pool thực tế của
-  `nearest()` là 40, không phải 200. Code không đặt `ef_search` ở đâu cả. Cùng image `pgvector/pgvector:pg17` thì máy
-  B cho kết quả giống vậy.
+  `nearest()` là 40, không phải 200. Code không đặt `ef_search` ở đâu cả. **Đính chính (đo
+  trên máy B):** máy B chạy pgvector 1.0.0, `hnsw.iterative_scan` mặc định là `strict_order` nên trả đủ 200 dòng; tắt đi
+  thì còn 40. Câu trước đây ở chỗ này nói máy B cũng cho 40 là sai: số ứng viên phụ thuộc phiên bản pgvector.
 - **Điều kiện đúng đắn của việc E đúng.** Mọi cạnh lineage (`derived_from`, `read_in_context`) được ghi trong
   `add_version`, cùng một câu lệnh với version (CTE `WITH v AS (...) INSERT INTO edges`). `add_edges()` chỉ được gọi
   từ `independence.after_active` với `corroborates`/`contradicts`.
