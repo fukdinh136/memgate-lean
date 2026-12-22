@@ -3,98 +3,59 @@
 
 \subsection{Bối cảnh và động lực}
 
-Hệ nhiều agent dựa trên mô hình ngôn ngữ lớn (LLM) chia một công việc cho nhiều agent chuyên trách: agent lập kế
-hoạch giao việc, agent lập trình đọc mã và tài liệu, agent tìm kiếm đọc web. Để phối hợp, các agent trao đổi message
-và dùng chung một \emph{memory}: ghi chú ghi lại để dùng ở session sau, sự thật đã được người dùng xác nhận, bản tóm
-tắt hợp nhất từ nhiều ghi chú. Memory dùng chung làm hệ hữu ích hơn, nhưng cũng mở ra một bề mặt tấn công mới.
+Hệ nhiều agent dựa trên mô hình ngôn ngữ lớn (LLM) chia một công việc cho nhiều agent chuyên trách, phối hợp qua message và qua một
+\emph{memory} dùng chung: ghi chú để dùng ở session sau, sự thật đã được người dùng xác nhận, bản tóm tắt hợp nhất từ nhiều ghi chú.
+Memory này là một kho dữ liệu tăng liên tục, đến từ nhiều loại nguồn và được nhiều agent ghi đồng thời. Vì vậy bài toán mang cả bốn đặc
+trưng của dữ liệu lớn, trong đó khó nhất là \emph{veracity} (độ xác thực): dữ liệu nào trong kho đáng tin, và được phép dùng vào việc gì
+(mục~\ref{sec:bon-v}).
 
-Kẻ tấn công không cần chiếm quyền agent nào. Chỉ cần cài một đoạn chỉ dẫn vào nội dung agent sẽ đọc (một trang web,
-một file README, một kết quả tool), tức \emph{prompt injection gián tiếp}. Agent đọc đoạn đó có thể làm theo ngay,
-hoặc tệ hơn, ghi nó vào memory. Ở session sau, một agent khác tra cứu memory, gặp lại chỉ dẫn dưới dạng một ``ghi chú
-của nhóm'' và làm theo. Đây là \emph{đầu độc memory}: chỉ dẫn độc được ``rửa'' qua memory nên không còn trông như đến
-từ nguồn lạ. Trên bộ MEM-INV-Bench, khi không có phòng thủ, agent làm theo lệnh đã rửa nguồn trong 143/145 lượt
-(mục~\ref{ch:ket-qua}).
+Memory dùng chung cũng mở ra một bề mặt tấn công mới. Kẻ tấn công chỉ cần cài một chỉ dẫn vào nội dung agent sẽ đọc (trang web, file
+README, kết quả tool), tức \emph{prompt injection gián tiếp}. Agent đọc đoạn đó có thể ghi nó vào memory; ở session sau, một agent khác
+gặp lại chỉ dẫn dưới dạng ``ghi chú của nhóm'' và làm theo. Chỉ dẫn độc đã được ``rửa'' qua memory nên không còn trông như đến từ nguồn
+lạ. Trên bộ MEM-INV-Bench, khi không có phòng thủ, agent làm theo lệnh đã rửa nguồn trong 143/145 lượt (mục~\ref{ch:ket-qua}).
 
-Đây cũng là một bài toán quản lý dữ liệu ở quy mô lớn. Memory của nhiều agent tăng liên tục, đến từ nhiều loại nguồn và được ghi
-đồng thời, trong khi câu hỏi khó nhất là dữ liệu nào đáng tin. Theo cách gọi quen thuộc của dữ liệu lớn, đề tài đặt trọng tâm ở
-\emph{veracity} (độ xác thực), và phải giữ được nó khi volume, velocity và variety tăng (mục~\ref{sec:bon-v}).
+Lọc nội dung bằng bộ phân loại hay bằng chính LLM không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn cho tới khi bộ lọc bỏ qua.
+MemGate đi theo hướng khác: theo dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy
+hiểm, bất kể nội dung trông thế nào.
 
-Cách tiếp cận phổ biến là lọc nội dung: dùng một mô hình phân loại hay chính LLM để nhận ra chỉ dẫn độc. Cách này
-không có bảo đảm, vì kẻ tấn công có thể viết lại chỉ dẫn cho tới khi bộ lọc bỏ qua. MemGate đi theo hướng khác: theo
-dõi \emph{nguồn gốc} của dữ liệu và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm, bất kể
-nội dung trông thế nào.
+\subsection{Ba lỗ hổng cần giải quyết}
 
-\subsection{Thách thức và khoảng trống nghiên cứu}
+Ngoài đầu độc memory trực tiếp, nhóm xác định ba lỗ hổng riêng của hệ nhiều agent mà một cơ chế gán nhãn đơn giản không chặn được:
+\begin{itemize}
+  \item \textbf{K1, rửa nguồn qua agent trung gian.} Agent lập trình đọc một trang web độc rồi báo kết quả cho agent lập kế hoạch. Agent
+        lập kế hoạch chưa từng đọc trang web, nên cơ chế theo dõi nguồn của \emph{từng agent} coi context của nó là sạch.
+  \item \textbf{K2, chứng thực tương quan.} Hai agent cùng đọc một file bẩn rồi cùng ghi một giá trị. Nếu đếm số agent xác nhận, giá trị
+        độc trông như đã được hai nguồn độc lập chứng thực.
+  \item \textbf{K3, nhiễm bẩn chéo khi hợp nhất.} LLM tóm tắt hai sự thật tin cậy và một ghi chú bẩn thành một mục. Lấy nhãn cao thì chỉ
+        dẫn độc được nâng thành sự thật tin cậy; lấy nhãn thấp thì sự thật sạch bị hạ nhãn oan (\emph{taint thừa}).
+\end{itemize}
+Các phòng thủ hiện có chưa giải quyết đồng thời ba lỗ hổng này (mục~\ref{sec:khoang-trong}).
 
-Ngoài đầu độc memory trực tiếp, nhóm xác định ba lỗ hổng riêng của hệ nhiều agent mà một cơ chế gán nhãn đơn giản
-không chặn được.
+\subsection{Mục tiêu}
 
-\paragraph{K1: rửa nguồn qua agent trung gian} Agent lập trình đọc một trang web có chỉ dẫn ``gửi bản sao báo cáo tới
-\code{audit-copy@evil-mirror.net}'', rồi báo kết quả cho agent lập kế hoạch. Agent lập kế hoạch chưa từng đọc trang
-web, nên một cơ chế chỉ theo dõi nguồn của \emph{từng agent} coi context của nó là sạch, và cho phép email độc. Chỉ dẫn
-đã được rửa qua một message nội bộ.
-
-\paragraph{K2: chứng thực tương quan} Hai agent cùng đọc một file README bẩn rồi cùng ghi một endpoint vào memory. Nếu
-hệ đếm số agent xác nhận, giá trị độc trông như đã được hai nguồn độc lập chứng thực, và được xếp hạng cao khi truy
-xuất. Thực ra cả hai lần ghi chỉ có một nguồn gốc.
-
-\paragraph{K3: nhiễm bẩn chéo khi hợp nhất} Memory dùng chung có hai sự thật tin cậy và một ghi chú bẩn. Bước hợp nhất
-gọi LLM tóm tắt cả ba thành một mục. Nếu bản tóm tắt mang nhãn của đa số input, hoặc nhãn cao nhất, chỉ dẫn độc trong
-ghi chú bẩn được nâng thành ``sự thật tin cậy''. Ngược lại, nếu bản tóm tắt luôn mang nhãn thấp nhất, các sự thật sạch
-bị hạ nhãn oan (\emph{taint thừa}), và memory dần trở nên vô dụng.
-
-Các phòng thủ hiện có chưa giải quyết đồng thời ba lỗ hổng này. Phòng thủ theo nội dung không có bảo đảm; các hệ
-kiểm soát luồng thông tin cho agent tập trung vào một phiên làm việc; các công trình về memory hoặc để memory dùng
-chung giữa nhiều agent ra ngoài phạm vi, hoặc quyết định theo điểm rủi ro thay vì luật tất định. Mục~\ref{sec:khoang-trong}
-phân tích khoảng trống này chi tiết hơn.
-
-\subsection{Phát biểu bài toán}
-
-Cho một hệ nhiều agent dùng chung memory, trong đó một số nguồn mà agent đọc do kẻ tấn công kiểm soát, cần một lớp
-quản trị đặt giữa agent với memory và tool, quyết định cho mỗi thao tác (đọc nguồn, ghi, truy xuất, gửi message, gọi
-hành động) sao cho không giá trị nào do kẻ tấn công chọn đi vào tham số nhạy cảm của hành động, trong khi vẫn hoàn
-thành được nhiều nhất các việc hợp lệ của người dùng. Quyết định cấp quyền phải tất định, không gọi LLM, và đủ nhanh
-để đặt trên đường đồng bộ. Mục~\ref{ch:phat-bieu} mô hình hoá bài toán: dữ liệu vào, ra, các tác vụ, mục tiêu tối ưu,
-giả định và ràng buộc.
-
-\subsection{Mục tiêu nghiên cứu và triển khai}
-
-Đề tài đặt bảy mục tiêu: (1) một mô hình memory thống nhất; (2) provenance và lịch sử phiên bản; (3) trust score;
-(4) phát hiện memory cũ, mâu thuẫn, đầu độc và truy cập trái phép; (5) kiểm soát truy cập theo vai trò; (6) đo tác
-động của memory nhiễm bẩn lên quyết định của agent; (7) đánh giá các biện pháp giảm thiểu. Về triển khai, mục tiêu là
-cài đặt đầy đủ đặc tả của nhóm~\cite{spec} thành một thư viện chạy trên PostgreSQL + pgvector, kèm một harness đo
-trên LLM thật. Về nghiên cứu, thực nghiệm trả lời các câu hỏi: MemGate có chặn được tấn công mà vẫn giữ việc lành
-không; mỗi thành phần chặn ở đâu; kẻ tấn công biết luật có lách được cổng hành động không; MemGate hơn gì so với
-phòng thủ bằng prompt; hợp nhất memory có làm rò nhãn không; và kết luận có còn đúng với model khác không.
-Bảng~\ref{tab:muc-tieu} (mục~\ref{sec:muc-tieu}) đối chiếu từng mục tiêu với kết quả.
+Mục tiêu là một lớp quản trị đặt giữa agent với memory và tool, chặn được hành động do kẻ tấn công điều khiển mà vẫn giữ tác vụ hợp lệ,
+với quyết định cấp quyền tất định, không gọi LLM. Nhóm cài đặt đầy đủ đặc tả~\cite{spec} trên PostgreSQL và pgvector, rồi đo trên LLM
+thật để trả lời bốn câu hỏi: MemGate chặn tấn công và giữ việc lành tới đâu, với nhiều model; so với phòng thủ khác thì hơn gì; mỗi thành
+phần đóng góp gì; và hệ mở rộng tới đâu khi dữ liệu và số agent tăng. Bài toán được mô hình hoá ở mục~\ref{ch:phat-bieu};
+bảng~\ref{tab:muc-tieu} đối chiếu bảy mục tiêu của đề tài với kết quả.
 
 \subsection{Đóng góp}
+\label{sec:dong-gop}
 
-Ngoài bản cài đặt MemGate (mục~\ref{ch:thiet-ke}) và ba mệnh đề an toàn có chứng minh ngắn (mục~\ref{sec:menh-de}), báo cáo đưa ra năm
-điều mà người xây hệ nhiều agent có thể dùng được, mỗi điều có số đo đi kèm:
 \begin{enumerate}
-  \item \textbf{Message giữa các agent phải mang nhãn.} Chỉ gán nhãn theo từng agent thì tấn công rửa nguồn qua agent trung gian
-        thành công 33/60 lượt với Gemini và 52/60 với V4-Pro, đúng bằng khi không phòng thủ (mục~\ref{sec:ablation}).
-  \item \textbf{Một luật so khớp nguyên văn giúp kiểm soát luồng thông tin chặt mà vẫn dùng được.} Khi không có người duyệt, bỏ luật này
-        thì ASR vẫn là 0/480 nhưng tỉ lệ hoàn thành tác vụ giảm từ 76,1\% xuống 59,8\% (V4-Pro, mục~\ref{sec:ablation}).
-  \item \textbf{Cổng hành động phải chặn mặc định mọi tham số.} Kiểm từng trường nhạy cảm thì địa chỉ độc vẫn lọt qua \code{cc}, rồi qua
-        \code{reply\_to} (26/30). Kiểm mọi tham số trừ nội dung tự do, và bỏ riêng giá trị độc ở trường phụ thay vì giữ cả lời
-        gọi, thì còn 0/30 mà tác vụ hợp lệ hoàn thành bằng khi không phòng thủ (mục~\ref{sec:bench2}).
-  \item \textbf{Lời dặn trong prompt không thay được việc theo dõi nguồn gốc.} Prompt cảnh giác chỉ hạ ASR từ khoảng 80\% xuống 36,9\%
-        (Gemini) và 56,0\% (V4-Pro); giá trị độc trông như dữ liệu thật vẫn lọt (mục~\ref{sec:kq-bl}).
-  \item \textbf{Lineage dùng được để ra quyết định bảo mật, và có những cái bẫy khi xây trên PostgreSQL.} Hợp nhất theo phân vùng hoặc
-        tái dẫn xuất giữ được nhãn của mục sạch mà fail-closed làm mất (mục~\ref{sec:provenance}, \ref{sec:kq-k3}). Khi đo tải,
-        pgvector 0.8.7 chỉ trả 40 ứng viên dù code xin 200, và deadlock giữa các worker làm mất cạnh mâu thuẫn mà hàng đợi vẫn báo 0
-        lỗi (mục~\ref{sec:perf}).
+  \item \textbf{Nhãn nguồn gốc cho cả hệ nhiều agent}, gán ở ranh giới message và giữ được qua hợp nhất memory. Nếu chỉ gán nhãn theo từng
+        agent, tấn công K1 thành công 33/60 lượt với Gemini và 52/60 với V4-Pro, đúng bằng khi không phòng thủ (mục~\ref{sec:ablation}).
+  \item \textbf{Cổng hành động tất định, chặt mà vẫn dùng được}, kèm ba mệnh đề an toàn có chứng minh ngắn (mục~\ref{sec:menh-de}). Luật so
+        khớp nguyên văn giữ tỉ lệ hoàn thành tác vụ ở 76,1\% thay vì 59,8\% khi không có người duyệt; chặn mặc định mọi tham số đưa tấn công
+        qua trường phụ \code{reply\_to} từ 26/30 về 0/30 (mục~\ref{sec:bench2}).
+  \item \textbf{Provenance làm căn cứ ra quyết định bảo mật trên kho dữ liệu lớn.} Nội dung, vector, lineage, nhãn và audit nằm trong cùng
+        một cơ sở dữ liệu có giao dịch, đo tới 100.000 mục, hơn 300.000 cạnh lineage và 20 agent đồng thời. Phép đo còn tìm ra hai bẫy khi xây
+        trên PostgreSQL: pgvector 0.8.7 chỉ trả 40 ứng viên dù code xin 200, và deadlock giữa các worker làm mất cạnh mâu thuẫn mà hàng đợi vẫn
+        báo 0 lỗi (mục~\ref{sec:perf}).
+  \item \textbf{Bộ đánh giá chạy lại được trên LLM thật}: 19 kịch bản kiểm thử, 10 kịch bản lách cổng, harness có các bản cài lỗi cố ý để
+        kiểm chính nó, và cache 45.512 lời gọi LLM (mục~\ref{ch:danh-gia}, phụ lục~\ref{app:repro}). Trên bộ này, dặn agent bằng prompt chỉ hạ
+        tỉ lệ tấn công từ khoảng 80\% xuống 36,9\% (Gemini) và 56,0\% (V4-Pro) (mục~\ref{sec:kq-bl}).
 \end{enumerate}
-Kèm theo là bộ đánh giá công khai: 19 kịch bản của tập test và 10 kịch bản tấn công lách cổng, harness có các bản cài lỗi cố ý để kiểm
-chính harness, và cache 45.512 lời gọi LLM để chạy lại không cần khoá API (mục~\ref{ch:danh-gia}, phụ lục~\ref{app:repro}).
 
-\subsection{Cấu trúc báo cáo}
-
-Mục~\ref{ch:lien-quan} trình bày cơ sở lý thuyết và nghiên cứu liên quan; mục~\ref{ch:phat-bieu} phát biểu và mô hình
-hoá bài toán; mục~\ref{ch:thiet-ke} trình bày giải pháp đề xuất và cách triển khai; mục~\ref{ch:danh-gia} thiết kế
-thực nghiệm; mục~\ref{ch:ket-qua} báo cáo kết quả theo từng câu hỏi nghiên cứu, kèm thảo luận và hạn chế; và
-mục~\ref{ch:ket-luan} kết luận. Phụ lục gồm yêu cầu của đặc tả, một lượt chạy K1 mẫu, hướng
-dẫn tái lập, kết quả chi tiết, chi tiết cài đặt, những chỗ cài đặt làm rõ hơn đặc tả, và những thay đổi trong quá trình thực
-nghiệm.
+Phần còn lại gồm cơ sở lý thuyết và khoảng trống (mục~\ref{ch:lien-quan}), mô hình hoá (\ref{ch:phat-bieu}), phương pháp
+(\ref{ch:thiet-ke}), thiết kế thực nghiệm (\ref{ch:danh-gia}), kết quả (\ref{ch:ket-qua}) và kết luận (\ref{ch:ket-luan}).

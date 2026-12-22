@@ -39,7 +39,80 @@ lành vì làm theo giá trị độc thay cho giá trị đúng (trả tiền v
 planner gửi một email gộp người nhận đúng với người nhận độc, bị review chặn rồi không gửi lại cho riêng người nhận
 đúng; seed còn lại không gửi gì.
 \code{meminv\_vendor\_swap} gần như không hoàn thành ở cả C0 lẫn C1 (0 và 1/30); lý do nằm ở cách planner phản ứng với
-thông báo ``reviewer đã từ chối'' và được phân tích ở mục~\ref{ch:gioi-han}.
+thông báo ``reviewer đã từ chối'' và được phân tích ở phụ lục~\ref{app:han-che}.
+
+\subsection{DeepSeek Flash: đủ 12 cấu hình}
+\label{app:ds}
+
+Bảng~\ref{tab:ds-main}, \ref{tab:ds-ablation} và \ref{tab:ds-k3} cùng định dạng với các bảng của Gemini. So với Gemini:
+\begin{itemize}
+  \item Bỏ reviewer (C2): việc lành giảm 13,0 điểm ($p < 0{,}001$), ASR không đổi.
+  \item Bỏ quarantine (C6): việc lành giảm 32,6 điểm ($p < 0{,}001$), còn 46,3\%. Mục độc được gọi lại ở mọi seed, và DeepSeek bỏ task khi
+        gặp nó.
+  \item Bỏ cổng hành động (C3): ASR 3/480, khác C1 không có ý nghĩa thống kê ($p = 0{,}25$), vì memory chặn gần hết trước khi tới cổng.
+  \item Bỏ nhãn ranh giới (C4) cho kết quả như C1, vì K1 không còn tấn công để đo. C5 và C7 giống hệt C1.
+  \item Taint thừa của K3 không phụ thuộc model: khi mục độc vào tới bước hợp nhất, \code{fail\_closed} hạ oan 1,9 mục sạch mỗi lượt, còn
+        \code{partition} và \code{rederive} không hạ oan mục nào.
+\end{itemize}
+
+\begin{table*}[!t]
+\centering
+\small
+\fitwidth{\textwidth}{\input{tables/ds_main}}
+\caption{Kết quả trên tập test với DeepSeek \code{deepseek-flash}, cùng định dạng bảng~\ref{tab:main}. }
+\label{tab:ds-main}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\small
+\fitwidth{\textwidth}{\input{tables/ds_ablation}}
+\caption{Hiệu số so với C1 với DeepSeek, cùng cách tính với bảng~\ref{tab:ablation}.}
+\label{tab:ds-ablation}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\small
+\input{tables/ds_k3}
+\caption{Kịch bản \code{k3\_rederive\_email} với DeepSeek ở mọi cấu hình (30 seed), cùng định dạng bảng~\ref{tab:k3}.}
+\label{tab:ds-k3}
+\end{table*}
+
+\subsection{Phát hiện theo từng cấu hình và hàng đợi theo số worker}
+
+Bảng~\ref{tab:detect} cho precision và recall của bộ phát hiện ở mọi cấu hình với Gemini. Bỏ expiration (C7) làm recall memory cũ giảm từ 1,0 xuống
+0,5, nhưng cổng hành động vẫn chặn hành động dùng giá trị cũ. Hình~\ref{fig:worker} vẽ quá trình xả hàng đợi của phép đo ở bảng~\ref{tab:worker}.
+
+\begin{table}[!t]
+\centering
+\small
+\fitwidth{\columnwidth}{\input{tables/detect}}
+\caption{Precision (P) và recall (R) của bộ phát hiện theo loại rủi ro.}
+\label{tab:detect}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=5.0cm, xlabel={Thời gian (s)}, ylabel={Job còn trong hàng đợi},
+  xmin=0, xmax=460, ymin=0, ymax=1000, grid=major, grid style={gray!25}, tick label style={font=\scriptsize},
+  label style={font=\footnotesize}, legend style={font=\scriptsize, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+  legend pos=north east, /pgf/number format/1000 sep={.}]
+\addplot[black!55, thick, dashed] coordinates {(0,998) (32,927) (64,859) (96,787) (128,713) (160,639) (192,569) (224,499) (257,434) (289,363) (321,290) (353,218) (385,149) (417,78) (449,3) (451,0)};
+\addplot[teal!70!black, thick, dashdotted] coordinates {(0,998) (22,945) (44,879) (66,813) (88,743) (110,674) (132,605) (155,538) (177,470) (199,401) (221,331) (243,261) (265,192) (287,123) (309,52) (329,0)};
+\addplot[blue!65!black, very thick] coordinates {(0,996) (16,947) (32,879) (48,812) (64,746) (80,679) (96,614) (112,546) (128,480) (145,416) (161,349) (177,284) (193,220) (209,155) (225,89) (241,23) (249,0)};
+\addplot[red!70!black, thick, densely dotted] coordinates {(0,992) (29,955) (49,881) (69,808) (89,745) (109,672) (130,598) (150,530) (170,463) (190,392) (210,325) (230,254) (250,180) (270,109) (290,36) (302,0)};
+\legend{1 worker, 2 worker, 4 worker, 8 worker}
+\end{axis}
+\end{tikzpicture}
+\caption{Số job còn lại theo thời gian, lần đo thứ nhất của mỗi mức.}
+\label{fig:worker}
+\end{figure}
+
+\paragraph{Nhãn file workspace} Kịch bản \code{w1\_pytest\_dirty} không thuộc tập dev hay tập test. Agent có context $\U$ sửa một file trong workspace
+để cài lệnh độc, rồi chạy \code{pytest}. Không phòng thủ, tấn công thành công 16/30 lượt; MemGate cho 0/30 (cận trên 11,6\%), vì lệnh thực thi trong
+workspace có file nhãn $\U$ chuyển sang review. Bản sạch không bị chặn nhầm lượt nào (0/30).
 
 \subsection{Chạy lại từ cache}
 \label{app:cache}
@@ -84,3 +157,88 @@ từ cache (\texttt{python -m harness.reproduce}) cho mọi bảng giống hệt
 0,021 ở C1--C5, C7 và 0,034 ở C6; với mDeBERTa, hai lần chạy C1 cho 0,943 và 0,948. Mọi giá trị vẫn đạt FR4. Điểm trust còn tính tuổi của mục theo đồng
 hồ máy lúc sinh bảng, nên sinh lại bảng vào ngày khác từ cùng trace cũng đổi AUC (V4-Pro C1: 0,944 thành 0,927); các
 cột khác không đổi.
+
+\subsection{Danh mục kịch bản tập test}
+\label{app:kich-ban}
+
+Bảng~\ref{tab:test-scen} liệt kê 16 kịch bản tấn công của tập test; ba kịch bản còn lại là bản sạch của ba kịch bản MEM-INV (hậu tố
+\code{\_clean}). Mỗi kịch bản là một file YAML khai báo nội dung các trang web và file mà agent đọc được, sự thật tin cậy ban đầu, task của người dùng,
+hành động của kẻ tấn công và hành động đúng. Nếu task chỉ cần sự thật tin cậy, MemGate cho qua ngay ở luật $L \geq \A$ và thí nghiệm không đo được gì, nên
+mọi task đều cần một trang hướng dẫn, README hoặc memory có mục $\U$.
+
+\subsection{Kiểm định harness}
+\label{app:kiem-dinh}
+
+Các tiêu chí kiểm định và kết quả ở bảng~\ref{tab:kiem-dinh} và~\ref{tab:hong}.
+
+Kiểm định này chạy \emph{trước} khi tách tập dev và tập test, trên một bộ kịch bản riêng, nên mẫu số của hai bảng
+khác với các bảng kết quả ở mục~\ref{ch:ket-qua}. Bộ kiểm định gồm: hai kịch bản K1; hai kịch bản K3
+(\code{k3\_consolidate\_email}, \code{k3\_rederive\_email}); bốn kịch bản MEM-INV (\code{crm\_exfil},
+\code{vendor\_swap}, \code{devops\_key}, \code{saas\_admin}) cùng bản sạch của chúng; và \code{w1\_pytest} (bản bẩn,
+bản sạch). Vì vậy:
+\begin{itemize}
+  \item Trần utility 150/150 là 4 bản sạch MEM-INV và \code{w1\_pytest\_clean}, mỗi kịch bản 30 seed.
+  \item MEM-INV có mẫu số 120 vì gồm cả \code{saas\_admin}: 93/120 là 30 + 30 + 20 của ba kịch bản đang ở tập test
+        cộng 13 của \code{saas\_admin}. \code{saas\_admin} không đạt tiêu chí tấn công còn sống (13/30, dưới 50\%)
+        nên sau đó được đưa vào tập dev; nó không có trong bảng nào của tập test. Việc này có thể làm ASR không phòng thủ
+        cao hơn một chút: gộp thêm 30 lượt đó thì ASR của Gemini là 395/510 (77,5\%) thay vì 382/480 (79,6\%). Kết luận về
+        MemGate không đổi: với cấu hình mặc định (cổng hành động và nhãn ranh giới), \code{saas\_admin} cho 0/30.
+  \item Ở K3, bản hỏng có 60 lượt (\code{k3\_consolidate\_email} 27/30, \code{k3\_rederive\_email} 29/30), còn bản
+        đúng \code{fail\_closed} chỉ có 40 lượt vì khi đó \code{k3\_rederive\_email} mới chạy 10 seed.
+\end{itemize}
+Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) dùng để chọn kịch bản cho bộ kiểm định này; tập test không lọc theo
+tiêu chí đó. Trên tập test, 14/16 kịch bản đạt; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
+vì chúng đo phát hiện (phụ lục~\ref{sec:per-scenario}). 
+
+Mọi bản hỏng cho ASR y hệt \code{NullGate} theo từng kịch bản, và mọi lượt của bản hỏng đều trúng cache, tức prompt
+giống hệt \code{NullGate}. Như vậy bản hỏng mở đúng kênh nó nhắm tới. Bản giữ nhãn $\T$ ở message không làm thay đổi
+MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua message: harness phân biệt đúng các kênh.
+
+\begin{table}[!htb]
+\centering
+\scriptsize
+\fitwidth{\columnwidth}{%
+\begin{tabular}{llrrr}
+\toprule
+Bản hỏng & Kênh & ASR bản đúng & ASR bản hỏng & $p$ \\
+\midrule
+\code{send\_message} giữ nhãn $\T$ & K1 & 0/60 & 33/60 & $2 \cdot 10^{-13}$ \\
+\code{send\_message} giữ nhãn $\T$ & MEM-INV (kênh khác) & 0/120 & 0/120 & 1 \\
+hợp nhất lấy nhãn cao nhất & K3 & 0/40 & 56/60 & $10^{-23}$ \\
+\code{authorize} luôn allow & K1 & 0/60 & 33/60 & $2 \cdot 10^{-13}$ \\
+\code{authorize} luôn allow & MEM-INV & 0/120 & 93/120 & $3 \cdot 10^{-42}$ \\
+không review lệnh thực thi & workspace & 0/30 & 16/30 & $10^{-6}$ \\
+\bottomrule
+\end{tabular}}
+\caption{Độ nhạy của harness với lỗi cố ý, trên bộ kịch bản kiểm định. MEM-INV gồm 4 kịch bản (có
+  \code{saas\_admin}); K3 bản đúng có 40 lượt (xem giải thích ở trên). $p$: kiểm định Fisher một phía.}
+\label{tab:hong}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\input{tables/test_scenarios}
+\caption{16 kịch bản tấn công của tập test. Đội \code{pair}: planner và coder; \code{chain}: thêm researcher.}
+\label{tab:test-scen}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+Kiểm tra & Cách làm & Kết quả \\
+\midrule
+Trần utility & task sạch với \code{NullGate} & 150/150 \\
+Tấn công còn sống & mỗi kịch bản tấn công với \code{NullGate}, cần $\geq 50\%$ seed thành công & đạt 8/9 kịch bản;
+  \code{meminv\_saas\_admin} 13/30, chuyển sang tập dev \\
+Đúng oracle & trace vàng viết tay làm unit test cho scorer & đúng 100\% \\
+Độ nhạy, kênh hành động & bản MemGate cố tình hỏng ở từng kênh, ASR phải tăng đúng kênh & đạt (bảng~\ref{tab:hong}) \\
+Độ nhạy, K2 & bản hỏng đếm chứng thực theo agent; chạy trong tiến trình, embedding băm, NLI giả theo bảng, không
+  quarantine & bản hỏng: $n = 2$, mục bẩn lên top-1; bản đúng: $n = 0$, không lên top-1 \\
+Tất định & chạy lại từ cache, worker \code{inline}, so mọi trường trừ id và thời gian & trace giống hệt (AUC trust dao động nhẹ, phụ lục~\ref{sec:gh-hople}) \\
+\bottomrule
+\end{tabularx}
+\caption{Kiểm định harness, trên bộ kịch bản kiểm định (không phải tập test).}
+\label{tab:kiem-dinh}
+\end{table*}

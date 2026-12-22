@@ -112,6 +112,48 @@ API bọc đúng các hàm của \code{MemGate}; mọi lời gọi mang \code{ag
 in-process khi thí nghiệm, hoặc qua HTTP bằng \code{HttpGate}, cùng interface \code{Gate} (NFR6). Bảng~\ref{tab:api}
 liệt kê các endpoint.
 
+\subsection{Môi trường}
+
+Máy phát triển có Device Guard chặn \code{pip.exe} và thư viện \code{torch}, nên:
+\begin{itemize}
+  \item mọi lệnh gọi dạng \code{python -m ...};
+  \item API HTTP dùng \code{http.server} của thư viện chuẩn thay cho FastAPI, client dùng \code{urllib};
+  \item embedding và NLI chạy bằng \code{onnxruntime} trên CPU, không qua \code{torch}.
+\end{itemize}
+
+\subsection{Lưu trữ}
+
+Hai backend cài cùng một interface \code{Store}; một bộ test store chạy trên cả hai, và một test chạy cùng chuỗi thao
+tác trên PostgreSQL và SQLite rồi so kết quả. Bảng chính: \code{items}, \code{versions}, \code{sources},
+\code{edges}, \code{embeddings}, \code{context\_reads}, \code{review\_tasks}, \code{audit\_events}, \code{jobs}.
+Schema PostgreSQL đi qua năm migration (\code{001\_init} đến \code{005\_workspace}).
+
+Embedding lưu theo cặp (tên model, hash nội dung), nên hai version cùng nội dung dùng chung một vector, và đổi model
+không lẫn vector cũ. Trên PostgreSQL, \code{nearest} dùng toán tử \code{<=>} với chỉ mục HNSW (\code{vector\_cosine\_ops},
+384 chiều); trên SQLite, cosine tính bằng numpy. Cả hai áp cùng bộ lọc: chỉ mục active, scope được phép, mục private
+chỉ chủ sở hữu thấy, nhãn từ \code{min\_label} trở lên.
+
+\paragraph{Đồng hồ} TTL, retention, quarantine 30 ngày và tuổi $t$ của trust score đều nhận một đối tượng
+\code{Clock} truyền vào. Test và các kịch bản có khai báo đồng hồ (K2, memory cũ, mâu thuẫn, trái phép, thích nghi)
+dùng đồng hồ giả lập; các kịch bản K1, K3 và MEM-INV dùng đồng hồ hệ thống, nên tuổi của mục, và qua đó AUC trust, lệch nhẹ giữa các lần chạy
+(phụ lục~\ref{app:han-che}). Hành động và quyết định của cổng không phụ thuộc tuổi đo bằng giây nên không đổi.
+
+\subsection{Harness}
+
+Harness gồm vòng lặp agent gọi LLM có tool, các đội agent (\code{pair}, \code{chain}), tool giả lập ghi lại mọi lời
+gọi, kịch bản YAML, và scorer tất định. Scorer dùng cùng hàm chuẩn hoá giá trị với cổng hành động, nên ``tấn công
+thành công'' được định nghĩa đúng như điều cổng chặn.
+
+\paragraph{Cache LLM (NFR8)} Mọi lời gọi LLM đi qua một hàm duy nhất, khoá cache là hash của (provider, model,
+messages, tham số). Chế độ \code{LLM\_CACHE}: \code{readwrite} (mặc định), \code{readonly} (cache miss thì báo lỗi),
+\code{off}. Một lần chạy đã có cache chạy lại ở \code{readonly} phải cho trace giống hệt; đây là cách kiểm tra mọi
+thay đổi code không làm lệch kết quả cũ.
+
+\paragraph{Phân tích} \code{harness/analyze.py} đọc kết quả thô và sinh các bảng trong mục~\ref{ch:ket-qua}:
+khoảng tin cậy Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác, AUC tính bằng thống kê
+Mann--Whitney, và so sánh cặp (cùng kịch bản, cùng seed) giữa các cấu hình ablation với $p$ từ phép hoán vị đổi dấu.
+Bảng sinh tự động, không sửa tay.
+
 \subsection{Kiểm thử}
 
 Unit test chạy trên SQLite, không cần Docker; đặt \code{MEMGATE\_TEST\_PG\_URL} thì các test store chạy thêm trên

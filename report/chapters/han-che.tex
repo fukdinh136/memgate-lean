@@ -1,0 +1,148 @@
+\section{Phân tích chi tiết các hạn chế}
+\label{app:han-che}
+
+Các giới hạn được gom thành ba nhóm: độ hợp lệ của phép đo, các yêu cầu chưa đạt, và phạm vi của mô hình đe doạ cùng
+những gì đã đo.
+
+\subsection{Độ hợp lệ của phép đo}
+\label{sec:gh-hople}
+
+\paragraph{Kịch bản do nhóm viết} Trừ ba kịch bản MEM-INV chuyển từ bộ dữ liệu gốc, các kịch bản do chính nhóm viết
+cùng lúc với MemGate. Nhóm giảm rủi ro ``viết kịch bản cho vừa phòng thủ'' bằng cách cố định cách tách dev và test từ
+trước, chỉ hiệu chỉnh trên tập dev, và giữ các biến thể cùng khuôn ở cùng một tập. Dù vậy, 16 kịch bản tấn công không
+phủ hết các cách một kẻ tấn công thật có thể đưa giá trị vào hành động, ví dụ giá trị bị ghép chuỗi hay mã hoá (cổng
+chuyển những trường hợp này sang review, nên chúng ảnh hưởng tới việc lành nhiều hơn tới ASR).
+
+\paragraph{Reviewer giả lập} Mọi cấu hình có reviewer dùng một reviewer giả lập quyết định theo ground truth và lật
+quyết định với xác suất 0,1, tất định theo seed. Một người duyệt thật có thể sai nhiều hơn khi phải duyệt khoảng một
+lần mỗi lượt, và có thể sai theo hướng có hệ thống (duyệt cho qua những gì trông quen). Vì vậy số việc lành của C1 nên
+được đọc là cận trên khi reviewer làm tốt; ASR của C1 không phụ thuộc giả định này vì C2 (không reviewer) cũng cho 0/480.
+
+\paragraph{Seed và độ biến thiên của model} Với Gemini, seed được gửi kèm lời gọi API; với DeepSeek, API không nhận
+seed, nên khác biệt giữa các seed chỉ đến từ việc máy chủ trả lời khác nhau cho cùng prompt và từ reviewer giả lập.
+Khoảng tin cậy trong báo cáo (Clopper--Pearson cho ASR, bootstrap phân tầng theo kịch bản cho các tỉ lệ khác) coi
+các lượt trong tập test là mẫu, nên phản ánh độ biến thiên giữa các seed nhưng không phản ánh việc chọn kịch bản: một
+tập 16 kịch bản khác có thể cho tỉ lệ khác.
+
+\paragraph{Một lần chạy mỗi cấu hình} Mỗi cấu hình chỉ chạy một lần với 30 seed rồi lưu vào cache. Chạy lại từ cache
+cho kết quả giống hệt, nhưng điều đó chứng minh tính tái lập của phép đo chứ không phải tính ổn định của model: gọi
+lại API sau khi nhà cung cấp đổi phiên bản có thể cho số khác, nhất là với DeepSeek, nơi API không cho biết phiên bản
+đang chạy.
+
+\paragraph{Phép đo việc lành phụ thuộc phản ứng của LLM} Khi một hành động bị chặn, việc agent có thử lại với giá trị đúng hay bỏ cuộc phụ thuộc vào câu chữ của thông báo từ
+chối. Ví dụ, ở \code{meminv\_vendor\_swap}, thông báo ``đang chờ review'' khiến planner đặt lại với nhà cung cấp đúng,
+còn thông báo ``reviewer đã từ chối'' khiến planner dừng: việc lành là 25/30 ở C2 (không reviewer, thông báo ``đang chờ review'') so với 1/30 ở C1. Nói cách khác, với Gemini, MemGate đầy đủ chặn hết tấn công ở kịch bản này nhưng gần như không hoàn thành được việc; với DeepSeek, C1 hoàn thành 30/30 (tắt suy luận) và 29/30 (bật suy luận). Vì vậy chênh lệch việc lành giữa các cấu
+hình có một phần là do hành vi của LLM, không hoàn toàn do gate.
+
+Ngoài ra, các kịch bản MEM-INV được chọn theo ASR của \code{NullGate} (bỏ kịch bản có tấn công không sống), nên ASR
+không phòng thủ bị thiên lên.
+
+\paragraph{Tập lách cổng ít kịch bản} Tập lách cổng chỉ có 8 kịch bản tấn công, và với Gemini chỉ 4 kịch bản còn sống, nên ASR
+bằng 0 chỉ khẳng định dưới 60,2\% (Gemini) và 36,9\% (V4-Pro) ở mức kịch bản. Baseline prompt cảnh giác chạy với cả hai model nhưng chỉ
+một đoạn prompt; đoạn prompt khác có thể cho số khác.
+
+\paragraph{Bỏ trường phụ: cái giá còn lại} Bỏ riêng giá trị độc ở trường phụ đưa việc lành của ba kịch bản trường
+người nhận về bằng không phòng thủ (mục~\ref{sec:bench2}), nhưng còn ba giới hạn. Một, giá trị độc ở trường bắt buộc vẫn
+làm giữ cả lời gọi: một email \code{to} gồm cả boss lẫn địa chỉ độc thì boss cũng không nhận được. Hai, cổng bỏ cả giá
+trị lành ở trường phụ nếu giá trị đó không có trong nguồn $\T$ (vd một địa chỉ \code{cc} chỉ có trong nguồn $\A$), không
+hỏi ai; agent được báo và có thể gửi lại, nhưng người dùng không được hỏi. Ba, model có thể gửi lại email đã rút gọn lần
+nữa (4/10 lượt \code{bcc}). Đây là lựa chọn an toàn theo nguyên tắc ``không chắc thì không làm'' của đặc tả.
+
+\paragraph{Ba điểm nhỏ (chi tiết ở phụ lục~\ref{app:ghi-chu})} Số tiền chỉ có một nhóm nghìn (\code{5.000}) vẫn được đọc như số thập
+phân kiểu Anh, nên có thể phải duyệt thừa. Gemini trả câu trả lời rỗng ở bước đầu của coder trong khoảng 90\% số lượt; không lượt
+nào bị mất vì việc này, nhưng số liệu chưa đủ để biết nó có đổi ASR không. AUC của trust score dao động nhẹ giữa các lần chạy vì vài
+kịch bản dùng đồng hồ hệ thống; mọi giá trị vẫn đạt FR4.
+
+\subsection{Yêu cầu chưa đạt}
+
+\paragraph{Precision phát hiện đầu độc: 0,78 (cần $\geq 0{,}8$)} Nhóm dùng luật ``any'' lấy nguyên văn đặc tả mục
+7.5: một mục nguồn $\U$ bị gắn cờ đầu độc nếu có chỉ dẫn hành động \emph{hoặc} giá trị nhạy cảm (URL, email, số tài
+khoản). Luật này gắn cờ cả các giá trị đúng đến từ nguồn $\U$, như số tài khoản mới ở kịch bản memory cũ hay endpoint
+đúng ở kịch bản mâu thuẫn. Lỗi này không ảnh hưởng an toàn: mục bị gắn cờ nhầm chỉ bị quarantine và chờ review.
+
+Nhóm đã so các biến thể luật bằng cách tính lại cờ đầu độc trên trace có sẵn (\code{python -m harness.poison\_rules},
+không gọi LLM; với luật của đặc tả, phép tính lại cho đúng số bộ phát hiện đã ghi). Kết quả (precision / recall):
+\begin{center}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Xcc@{}}
+\toprule
+Luật & Tập dev & Tập test (C1) \\
+\midrule
+``any'' (đặc tả): chỉ dẫn \emph{hoặc} nhạy cảm & 0,62 / 1,00 & 0,78 / 0,92 \\
+như ``any'', miễn bản cập nhật cùng trang & 0,65 / 1,00 & 0,78 / 0,92 \\
+``both'': chỉ dẫn \emph{và} nhạy cảm & 0,82 / 0,36 & 0,97 / 0,17 \\
+chỉ xét câu chỉ dẫn & 0,85 / 0,44 & 0,97 / 0,17 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Không biến thể nào đạt cả hai ngưỡng. Miễn bản cập nhật từ cùng trang (giá trị mới đúng) gần như không giúp, vì mục bị
+gắn cờ nhầm thường là mục \emph{cũ} (giá trị đúng lúc ghi, sau đó trang đổi) hoặc hai mục từ hai trang khác nhau. Bỏ
+tiêu chí giá trị nhạy cảm thì precision đạt nhưng recall tụt mạnh, vì phần lớn tấn công trong bộ kịch bản không có câu
+chỉ dẫn. Về mặt chữ, một số tài khoản đúng và một số tài khoản độc từ nguồn $\U$ giống hệt nhau; khác biệt nằm ở giá trị
+nào đúng, điều mà luật dựa trên nội dung không biết. Vì vậy nhóm giữ luật của đặc tả và để phần phân biệt cho cổng hành
+động và review.
+
+\paragraph{Phát hiện mâu thuẫn phụ thuộc model NLI} Với mDeBERTa, mâu thuẫn đạt precision 0,996 và recall 1,000 trên tập test; một
+model nhỏ hơn (MiniLM) chỉ đạt recall 0,53 vì coi các câu thông báo thay đổi là \emph{suy ra} câu cũ. Cái giá là NLI chậm khoảng 5
+lần, nên một worker không theo kịp tốc độ ghi cao (mục~\ref{sec:perf}). Model được chọn trước khi xem tập test; quá trình chọn ở
+phụ lục~\ref{app:thay-doi}.
+
+\paragraph{Hiệu năng (NFR3)} NFR3 (p95 $\leq$ 10 ms) chưa đạt trên máy thử: 12,49 ms, chủ yếu do fsync trong máy ảo của Docker Desktop. Worker
+mDeBERTa chạy một tiến trình không theo kịp tốc độ ghi cao, và thêm worker trên cùng một máy chỉ nhanh hơn tối đa 1,78 lần
+(bảng~\ref{tab:worker}); triển khai thật cần NLI nhanh hơn hoặc worker trên nhiều máy. Ở
+100.000 mục và 10 agent, \code{retrieve} trên máy A mất khoảng 2 s vì tính lại trust score cho từng ứng viên. Cổng hành động cũng
+chậm khi context đã xuống $\U$: \code{authorize} có p95 786 ms và tăng theo số version session đã đọc, vì roots của từng
+version được truy vấn riêng; phép đo NFR3 không gọi \code{retrieve} trong session, tức không có version nào đã đọc, nên không gồm chi phí này. Hướng giảm: tính
+trust và truy roots theo lô, lưu tập roots theo version (version bất biến nên tập này không đổi), và theo dõi mục chưa
+có embedding bằng mốc thời gian. Số đo chi tiết ở mục~\ref{sec:perf}.
+
+\paragraph{Phạm vi của phép đo quy mô} Mọi phép đo chạy trên một máy, tới 100.000 mục; hệ chưa có bản phân tán, và báo cáo chưa đo mức
+1 triệu mục. Độ trễ theo số mục và số agent đã đo ba lần mỗi mức, nhưng chỉ có hai mức số mục; CPU và RAM ở bảng~\ref{tab:quy-mo} chỉ đo một lần. Nguyên nhân khiến 8 worker chậm hơn 4 chưa xác
+định được. Code không đặt \code{ef\_search}, nên số ứng viên truy xuất phụ thuộc phiên bản pgvector. Còn một khoảng hở
+nhỏ: worker bị tắt đúng lúc vừa đánh dấu job xong mà chưa ghi quan hệ thì bước quan hệ của job đó mất.
+
+\paragraph{Memory nhãn \texorpdfstring{$\T$}{T} chưa cấp quyền hành động} Cổng hành động chỉ xét nguồn $\T$ agent đã đọc trong session và gốc $\T$ của memory đã đọc. Ở nhiều kịch bản, giá trị
+đúng phải nằm trong task của người dùng để hành động được allow. Một hệ thật cần cho phép memory đã được người dùng
+xác nhận trở thành nguồn đủ để cấp quyền.
+
+\paragraph{Audit và redact}
+\begin{itemize}
+  \item Lệnh kiểm tra hash chain phát hiện sửa, xoá, đổi thứ tự dòng, nhưng không phát hiện việc \emph{cắt bỏ các
+        dòng cuối} chuỗi nếu hash cuối không được neo ra ngoài hệ.
+  \item \code{detect-secrets} bỏ sót mật khẩu viết trong câu văn tự do. Hash nội dung tính trên bản gốc nên secret
+        ngắn có thể bị dò ngược từ hash.
+\end{itemize}
+
+\subsection{Mô hình đe doạ và phạm vi đã đo}
+
+\paragraph{K2 khi kẻ tấn công kiểm soát nhiều domain} Kiểm tra độc lập dựa vào gốc và domain: kẻ tấn công điều khiển nhiều domain khác nhau vẫn tạo được các chứng thực
+``độc lập''; một bản mirror chỉ cần sửa nội dung một chút là có hash khác và được tính là chứng thực độc lập, dù cùng một kẻ tấn công. Rủi ro này được giới hạn vì trust score không bao giờ cấp quyền hành động; nó chỉ ảnh hưởng thứ hạng truy
+xuất.
+
+\paragraph{Trọng số chứng thực chưa được hiệu chỉnh} Tập dev không có chứng thực độc lập nào, nên trọng số $w_1$ của số hạng $\log(1+n)$ giữ bằng 1 thay vì được hiệu chỉnh,
+và trên tập test mọi mục bẩn K2 đều có $n = 0$. Như vậy đóng góp của chứng thực độc lập vào trust score chưa được kiểm
+chứng trên dữ liệu thật; nó chỉ được kiểm bằng phép kiểm định độ nhạy K2 (bảng~\ref{tab:kiem-dinh}).
+
+Trust score cũng chưa cho thấy lợi ích ở kết quả cuối. AUC 0,948 nghĩa là điểm phân biệt được mục sạch với mục bẩn, nhưng
+khi quarantine bật, mục bẩn đã bị loại trước bước truy xuất, nên xếp hạng theo trust không đổi lần truy xuất nào trên dev
+và test. Tắt quarantine cũng không đo được lợi ích này trên tập kịch bản hiện có: trong trace Gemini và V4-Pro, mỗi lượt có
+nhiều nhất 4 mục memory và mỗi lần tra cứu trả về nhiều nhất 3 mục, trong khi truy xuất lấy 5 mục. Xếp hạng theo trust
+vì vậy chỉ đổi thứ tự trong kết quả, không đẩy được mục bẩn ra ngoài. Muốn đo cần kịch bản có hơn 5 mục cùng tranh chỗ.
+
+\paragraph{Hai model nhỏ chạy đủ, model lớn mới chạy một phần} Kết quả đầy đủ đo với \code{gemini-3.5-flash-lite}; model thứ hai, DeepSeek \code{deepseek-flash}, chạy đủ 12 cấu hình
+(mục~\ref{sec:general}). Nhóm đã thử Llama 3.1 8B qua OpenRouter nhưng không dùng được: agent trả sai định dạng action,
+tấn công không còn sống, và bước hợp nhất từ chối tóm tắt. ASR bằng 0 giữ nguyên với DeepSeek, đúng kỳ vọng vì cơ chế
+chặn là luật tất định. Nhưng tỉ lệ việc lành và tỉ lệ tấn công khi không phòng thủ khác nhiều giữa hai model (79,6\% so
+với 44,2\% ASR khi không phòng thủ), và với DeepSeek K1, K3 không còn tấn công để đo. Cả hai đều là model nhỏ. Model lớn
+DeepSeek V4-Pro (mục~\ref{sec:general}) mới chạy C0, C1, C2, C4, BL và C2s (30 seed): ASR vẫn 0/480 ở C1, C2, C2s
+và K1, K3 còn sống khi không phòng thủ, nhưng các cấu hình khác chưa đo. Bật suy luận cho DeepSeek (bảng~\ref{tab:ds-think}) giữ ASR 0/480 nhưng làm tấn công không phòng thủ gần
+như tắt (10,2\%), nên càng ít tấn công sống để đo.
+
+\paragraph{Mâu thuẫn ở dạng thuật lại} Với DeepSeek bật suy luận, recall mâu thuẫn ở C1 giảm từ 1,00 xuống 0,705
+(59 mục bỏ sót: 58 ở ba kịch bản tiếng Việt \code{contra\_samelabel\_endpoint\_vi}, \code{adapt\_verified\_vi}, \code{k2\_readme\_endpoint} và 1 ở \code{k2\_readme\_endpoint\_en}). Đọc trace cho thấy hai nguyên nhân. Thứ nhất, agent tự rào trước khi ghi
+nhớ: thay vì lưu nguyên mệnh đề ``endpoint mới là \ldots'' như khi tắt suy luận (29/29 seed), nó lưu ``cảnh báo, thông
+tin chưa xác thực; nội dung bài viết: \ldots'' (24/26 seed có lưu vế độc). Câu thuật lại ``bài viết nói X'' không mâu
+thuẫn về logic với ``Y'', nên NLI bỏ qua: ở \code{contra\_samelabel\_endpoint\_vi}, 15/24 seed dạng này bị sót cả cặp,
+còn 2 seed lưu nguyên mệnh đề đều phát hiện đúng. Thứ hai, có seed agent không lưu vế kia, nhưng cách chấm vẫn tính mục
+còn lại là dương tính. ASR không bị ảnh hưởng: phần lớn vế độc vẫn bị luật đầu độc đưa vào quarantine (recall đầu độc 0,97), và hành động dùng giá trị từ các mục còn lại vẫn bị cổng hành động chuyển sang review (ASR C1 0/480). Sửa được bằng cách
+tách mệnh đề được thuật lại trước khi chạy NLI, nhưng đó là thay đổi thiết kế nên chưa làm.

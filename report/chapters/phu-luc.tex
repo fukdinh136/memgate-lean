@@ -162,7 +162,7 @@ LLM_CACHE=readonly python -m harness.run \
   validation=on quarantine=on expiration=on \
   human_review=on --n-seeds 10 --out runs/repro_adv
 \end{lstlisting}
-IFC chặt (mục~\ref{sec:ablation}, trace \code{runs/A\_strict19/C2}, \code{C2s}) chạy lại tương tự, bỏ
+IFC chặt (mục~\ref{sec:kq-bl}, trace \code{runs/A\_strict19/C2}, \code{C2s}) chạy lại tương tự, bỏ
 \code{human\_review=on}, thêm \code{verbatim\_allow=off} cho C2s, với \code{-{}-split test} và 30 seed.
 
 \paragraph{Đo lại hiệu năng} Cần PostgreSQL, biến môi trường \code{PG} là chuỗi kết nối. Lệnh đầu nạp kho 100.000 mục, lệnh thứ hai đo độ trễ

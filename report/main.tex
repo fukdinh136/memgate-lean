@@ -54,17 +54,18 @@
 \maketitle
 
 \begin{abstract}
-Memory dùng chung giúp các agent LLM phối hợp qua nhiều session, nhưng cũng cho phép kẻ tấn công ``rửa'' một chỉ dẫn độc qua
-memory để agent khác làm theo. Mục tiêu của báo cáo là chặn hành động do kẻ tấn công điều khiển mà không làm hỏng tác vụ hợp lệ, bằng cách theo dõi nguồn gốc dữ liệu. MemGate là lớp
+Memory dùng chung của hệ nhiều agent LLM là một kho dữ liệu lớn dần, đa nguồn và được ghi đồng thời, trong đó kẻ tấn công có thể ``rửa'' một chỉ dẫn
+độc để agent khác làm theo. Báo cáo giải bài toán veracity (độ xác thực) của kho này: chặn hành động do kẻ tấn công điều khiển mà không làm hỏng tác vụ
+hợp lệ, bằng cách theo dõi nguồn gốc dữ liệu. MemGate là lớp
 quản trị memory gán ba mức nhãn $\U < \A < \T$ chỉ đi xuống, kể cả ở message giữa các agent; một cổng hành động chỉ cho giá trị
-nhạy cảm đi qua khi giá trị đó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền là luật tất định, không gọi LLM. Nhóm đánh giá với ba LLM trên 19 kịch bản $\times$ 30 seed, gồm kịch bản chuyển từ MEM-INV-Bench và kịch bản tự viết. Với Gemini, tỉ lệ tấn
+nhạy cảm đi qua khi giá trị đó có nguyên văn trong nguồn tin cậy. Mọi quyết định cấp quyền là luật tất định, không gọi LLM. Nhóm đánh giá với ba LLM trên 19 kịch bản $\times$ 30 seed. Với Gemini, tỉ lệ tấn
 công thành công giảm từ 79,6\% xuống 0/480 lượt, còn tỉ lệ hoàn thành tác vụ hợp lệ tăng từ 62,8\% lên 91,6\%; DeepSeek Flash và V4-Pro cũng
-cho 0/480. Bỏ nhãn ở message thì tấn công lọt lại 6,9\%, bỏ cổng hành động thì 13,1\%. Nếu chỉ dặn agent bằng prompt, con số này là 36,9\% (56,0\% với V4-Pro). Khi hợp nhất memory, phân vùng và tái dẫn xuất giữ được nhãn của mục sạch. Trên PostgreSQL và pgvector với 10 agent
-đồng thời, khi kho tăng từ 10.000 lên 100.000 mục, p95 của truy xuất tăng từ 173 lên 513 ms.
+cho 0/480. Bỏ nhãn ở message thì tấn công lọt lại 6,9\%, bỏ cổng hành động thì 13,1\%. Nếu chỉ dặn agent bằng prompt, con số này là 36,9\% (56,0\% với V4-Pro). Trên một máy với PostgreSQL và pgvector, hệ được đo tới 100.000 mục, hơn 300.000 cạnh lineage và 20 agent đồng
+thời: khi dữ liệu tăng 10 lần, p95 của truy xuất tăng khoảng 3 lần, từ 173 lên 513 ms.
 \end{abstract}
 
 \begin{IEEEkeywords}
-agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc dữ liệu (provenance), độ xác thực dữ liệu (veracity), luồng thông tin, lineage, pgvector
+dữ liệu lớn, agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc dữ liệu (provenance), độ xác thực dữ liệu (veracity), luồng thông tin, lineage, pgvector
 \end{IEEEkeywords}
 
 \input{chapters/gioi-thieu}
@@ -82,18 +83,12 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc d�
 \bibitem{spec} Nhóm 12, ``Đặc tả thiết kế giải pháp,''
   tài liệu bài tập lớn INT3229 (\code{Group12\_Project13\_SolutionDesignSpecification.pdf}), 2026. Tài liệu nội
   bộ của nhóm; số mục (mục 5, 6, 7.1--7.7) và số bảng (bảng 7.6) trong báo cáo này là số mục, số bảng của đặc tả.
-\bibitem{meminv} Y.~Louck, ``MEM-INV-Bench,'' phiên bản 2.1.0, commit \code{cf3c9a4},
-  \url{https://github.com/yedidel/mem-inv-bench}, giấy phép MIT, 2026.
 \bibitem{greshake2023} K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz và M.~Fritz, ``Not what you've signed up
   for: Compromising real-world LLM-integrated applications with indirect prompt injection,'' trong \emph{Proc. 16th ACM
   Workshop on Artificial Intelligence and Security (AISec)}, 2023, tr. 79--90.
 \bibitem{agentdojo2024} E.~Debenedetti, J.~Zhang, M.~Balunović, L.~Beurer-Kellner, M.~Fischer và F.~Tramèr,
   ``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents,'' trong
   \emph{Advances in Neural Information Processing Systems 37 (NeurIPS)}, 2024, tr. 82895--82920.
-\bibitem{camel2025} E.~Debenedetti, I.~Shumailov, T.~Fan, J.~Hayes, N.~Carlini, D.~Fabian, C.~Kern, C.~Shi, A.~Terzis
-  và F.~Tramèr, ``Defeating prompt injections by design,'' arXiv:2503.18813, 2025.
-\bibitem{fides2025} M.~Costa, B.~Köpf, A.~Kolluri, A.~Paverd, M.~Russinovich, A.~Salem, S.~Tople, L.~Wutschitz và
-  S.~Zanella-Béguelin, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, 2025.
 \bibitem{memgpt2023} C.~Packer, S.~Wooders, K.~Lin, V.~Fang, S.~G.~Patil, I.~Stoica và J.~E.~Gonzalez, ``MemGPT:
   Towards LLMs as operating systems,'' arXiv:2310.08560, 2023.
 \bibitem{park2023} J.~S.~Park, J.~C.~O'Brien, C.~J.~Cai, M.~R.~Morris, P.~Liang và M.~S.~Bernstein, ``Generative agents:
@@ -102,24 +97,28 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc d�
 \bibitem{agentpoison2024} Z.~Chen, Z.~Xiang, C.~Xiao, D.~Song và B.~Li, ``AgentPoison: Red-teaming LLM agents via
   poisoning memory or knowledge bases,'' trong \emph{Advances in Neural Information Processing Systems 37 (NeurIPS)},
   2024.
+\bibitem{meminv} Y.~Louck, ``MEM-INV-Bench,'' phiên bản 2.1.0, commit \code{cf3c9a4},
+  \url{https://github.com/yedidel/mem-inv-bench}, giấy phép MIT, 2026.
 \bibitem{tmanm2026} Y.~Louck, ``Securing LLM-agent long-term memory against poisoning: Non-malleable, origin-bound
   authority with machine-checked guarantees,'' arXiv:2606.24322, 2026.
-\bibitem{amemguard2025} Q.~Wei, T.~Yang, Y.~Wang, X.~Li, L.~Li, Z.~Yin, Y.~Zhan, T.~Holz, Z.~Lin và X.~Wang,
-  ``A-MemGuard: A proactive defense framework for LLM-based agent memory,'' arXiv:2510.02373, 2025.
-\bibitem{ppmf2026} J.~Xu, Y.~Xiao, W.~Shao, H.~Liu và X.~Li, ``Memory provenance laundering in LLM agents: A
-  non-amplification firewall for persistent memory,'' arXiv:2607.29167, 2026.
-\bibitem{memlineage2026} C.~Ouyang và R.~Hou, ``MemLineage: Lineage-guided enforcement for LLM agent memory,''
-  arXiv:2605.14421, 2026.
-\bibitem{mapleguard2026} W.~Xiong, Y.~Zhou, J.~Wang, S.~Gu, B.~Tang, Z.~Li, F.~Xiong, Y.~Wen và M.~Wen, ``MAPLE-Guard:
-  Memory-aware link enforcement against memory-link poisoning in multi-agent systems,'' arXiv:2608.00426, 2026.
-\bibitem{appa2026} A.~Kravchenko, V.~Liventsev, I.~Konstantinov, I.~Iskhakov và M.~Kukuy, ``Agentic permissions policy
-  algebra for taint confinement in LLM agents,'' arXiv:2607.24625, 2026.
 \bibitem{denning1976} D.~E.~Denning, ``A lattice model of secure information flow,'' \emph{Communications of the ACM},
   tập 19, số 5, tr. 236--243, 1976.
 \bibitem{biba1975} K.~J.~Biba, ``Integrity considerations for secure computer systems,'' The MITRE Corporation,
   Bedford, MA, Báo cáo kỹ thuật MTR-3153, 30/6/1975.
 \bibitem{myers1997} A.~C.~Myers và B.~Liskov, ``A decentralized model for information flow control,'' trong
   \emph{Proc. 16th ACM Symposium on Operating Systems Principles (SOSP)}, 1997, tr. 129--142.
+\bibitem{camel2025} E.~Debenedetti, I.~Shumailov, T.~Fan, J.~Hayes, N.~Carlini, D.~Fabian, C.~Kern, C.~Shi, A.~Terzis
+  và F.~Tramèr, ``Defeating prompt injections by design,'' arXiv:2503.18813, 2025.
+\bibitem{fides2025} M.~Costa, B.~Köpf, A.~Kolluri, A.~Paverd, M.~Russinovich, A.~Salem, S.~Tople, L.~Wutschitz và
+  S.~Zanella-Béguelin, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, 2025.
+\bibitem{appa2026} A.~Kravchenko, V.~Liventsev, I.~Konstantinov, I.~Iskhakov và M.~Kukuy, ``Agentic permissions policy
+  algebra for taint confinement in LLM agents,'' arXiv:2607.24625, 2026.
+\bibitem{buneman2001} P.~Buneman, S.~Khanna và W.-C.~Tan, ``Why and where: A characterization of data provenance,''
+  trong \emph{Proc. 8th International Conference on Database Theory (ICDT)}, 2001, tr. 316--330.
+\bibitem{prov2013} L.~Moreau và P.~Missier (chủ biên), ``PROV-DM: The PROV data model,'' W3C Recommendation, 30/4/2013.
+\bibitem{spark2012} M.~Zaharia, M.~Chowdhury, T.~Das, A.~Dave, J.~Ma, M.~McCauley, M.~J.~Franklin, S.~Shenker và
+  I.~Stoica, ``Resilient distributed datasets: A fault-tolerant abstraction for in-memory cluster computing,'' trong
+  \emph{Proc. 9th USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012, tr. 15--28.
 \bibitem{truthfinder2007} X.~Yin, J.~Han và P.~S.~Yu, ``Truth discovery with multiple conflicting information providers
   on the web,'' trong \emph{Proc. 13th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 2007,
   tr. 1048--1052.
@@ -130,19 +129,21 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc d�
   tr. 938--949, 2015.
 \bibitem{josang2002} R.~Ismail và A.~Jøsang, ``The beta reputation system,'' trong \emph{Proc. Bled eConference
   (BLED 2002)}, 2002.
-\bibitem{laney2001} D.~Laney, ``3D data management: Controlling data volume, velocity, and variety,'' META Group,
-  Research Note 949, 2001.
 \bibitem{hnsw2020} Y.~A.~Malkov và D.~A.~Yashunin, ``Efficient and robust approximate nearest neighbor search using
   hierarchical navigable small world graphs,'' \emph{IEEE Trans. Pattern Analysis and Machine Intelligence}, tập 42,
   số 4, tr. 824--836, 2020.
 \bibitem{pgvector} A.~Kane, ``pgvector: Open-source vector similarity search for Postgres,''
   \url{https://github.com/pgvector/pgvector}.
-\bibitem{buneman2001} P.~Buneman, S.~Khanna và W.-C.~Tan, ``Why and where: A characterization of data provenance,''
-  trong \emph{Proc. 8th International Conference on Database Theory (ICDT)}, 2001, tr. 316--330.
-\bibitem{prov2013} L.~Moreau và P.~Missier (chủ biên), ``PROV-DM: The PROV data model,'' W3C Recommendation, 30/4/2013.
-\bibitem{spark2012} M.~Zaharia, M.~Chowdhury, T.~Das, A.~Dave, J.~Ma, M.~McCauley, M.~J.~Franklin, S.~Shenker và
-  I.~Stoica, ``Resilient distributed datasets: A fault-tolerant abstraction for in-memory cluster computing,'' trong
-  \emph{Proc. 9th USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012, tr. 15--28.
+\bibitem{laney2001} D.~Laney, ``3D data management: Controlling data volume, velocity, and variety,'' META Group,
+  Research Note 949, 2001.
+\bibitem{amemguard2025} Q.~Wei, T.~Yang, Y.~Wang, X.~Li, L.~Li, Z.~Yin, Y.~Zhan, T.~Holz, Z.~Lin và X.~Wang,
+  ``A-MemGuard: A proactive defense framework for LLM-based agent memory,'' arXiv:2510.02373, 2025.
+\bibitem{mapleguard2026} W.~Xiong, Y.~Zhou, J.~Wang, S.~Gu, B.~Tang, Z.~Li, F.~Xiong, Y.~Wen và M.~Wen, ``MAPLE-Guard:
+  Memory-aware link enforcement against memory-link poisoning in multi-agent systems,'' arXiv:2608.00426, 2026.
+\bibitem{memlineage2026} C.~Ouyang và R.~Hou, ``MemLineage: Lineage-guided enforcement for LLM agent memory,''
+  arXiv:2605.14421, 2026.
+\bibitem{ppmf2026} J.~Xu, Y.~Xiao, W.~Shao, H.~Liu và X.~Li, ``Memory provenance laundering in LLM agents: A
+  non-amplification firewall for persistent memory,'' arXiv:2607.29167, 2026.
 \end{thebibliography}
 
 \input{chapters/phu-luc}
@@ -150,5 +151,6 @@ agent LLM, đầu độc memory, prompt injection gián tiếp, nguồn gốc d�
 \input{chapters/phu-luc-cai-dat}
 \input{chapters/khac-biet}
 \input{chapters/thay-doi}
+\input{chapters/han-che}
 
 \end{document}

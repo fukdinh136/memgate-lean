@@ -1,51 +1,37 @@
 \section{Kết luận và hướng phát triển}
 \label{ch:ket-luan}
 
-\subsection{Kết quả đạt được và đóng góp}
+\subsection{Kết luận}
 
-Báo cáo trình bày MemGate, một lớp quản trị memory dùng chung cho hệ nhiều agent LLM. Thay vì cố nhận ra nội dung độc,
-MemGate theo dõi nguồn gốc của dữ liệu: ba mức nhãn $\U < \A < \T$ chỉ đi xuống, nhãn được gán ở cả ranh giới message
-giữa các agent, và một cổng hành động chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi
-quyết định cấp quyền là luật tất định, không gọi LLM.
+Báo cáo trình bày MemGate, một lớp quản trị memory dùng chung cho hệ nhiều agent LLM. Thay vì cố nhận ra nội dung độc, MemGate theo dõi nguồn gốc
+của dữ liệu bằng nhãn chỉ đi xuống, gán nhãn ở cả ranh giới message, và chỉ cho giá trị nhạy cảm đi qua khi nó có nguyên văn trong nguồn tin cậy. Mọi
+quyết định cấp quyền là luật tất định.
 
-Với LLM thật, trên 19 kịch bản $\times$ 30 seed, MemGate đầy đủ không để tấn công nào thành công (0/480 với cả Gemini, DeepSeek Flash
-và V4-Pro; cận trên 95\% là 0,8\% theo lượt, 20,6\% theo kịch bản), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành
-tác vụ hợp lệ từ 62,8\% lên 91,6\%. Từ các phép đo, nhóm rút ra năm khuyến nghị cho người xây hệ nhiều agent:
-\begin{itemize}
-  \item gán nhãn cho message giữa các agent, không chỉ cho từng agent;
-  \item cho hành động đi qua khi giá trị có nguyên văn trong nguồn tin cậy, thay vì chặn mọi hành động sau khi đọc nguồn không tin
-        cậy;
-  \item để cổng hành động chặn mặc định mọi tham số, và thử phòng thủ với hơn một model: cùng lỗ ở trường \code{cc}, Gemini không
-        khai thác nhưng V4-Pro thì có;
-  \item không dựa vào lời dặn trong prompt, kể cả với model lớn;
-  \item khi hợp nhất memory, tách theo nhãn thay vì lấy nhãn thấp nhất của cả nhóm; và cố định \code{ef\_search} khi dùng pgvector.
-\end{itemize}
+\paragraph{An toàn} Trên 19 kịch bản $\times$ 30 seed với LLM thật, MemGate đầy đủ không để tấn công nào thành công (0/480 với Gemini, DeepSeek Flash và
+V4-Pro; cận trên 95\% là 0,8\% theo lượt, 20,6\% theo kịch bản), so với 79,6\% khi không phòng thủ với Gemini, và nâng tỉ lệ hoàn thành tác vụ hợp lệ từ
+62,8\% lên 91,6\%.
 
-Nhìn từ quản lý dữ liệu, MemGate xử lý veracity của memory bằng provenance: lineage là căn cứ để ra quyết định bảo mật, không chỉ để tra
-cứu. Trên một máy, hệ phục vụ 10 agent đồng thời trên 100.000 mục; thông lượng gần bão hoà từ khoảng 5 agent gọi liên tục
-(mục~\ref{sec:perf}).
+\paragraph{Dữ liệu lớn} MemGate xử lý veracity của một kho memory đa nguồn bằng provenance: lineage là căn cứ để ra quyết định bảo mật, không chỉ để tra cứu
+hay chịu lỗi. Trên một máy với 100.000 mục và hơn 300.000 cạnh lineage, hệ phục vụ tới 20 agent đồng thời; dữ liệu tăng 10 lần chỉ làm p95 truy xuất tăng
+khoảng 3 lần, và thông lượng ghi gần bão hoà từ khoảng 5 agent gọi liên tục (mục~\ref{sec:perf}).
 
-Ba yêu cầu chưa đạt: precision phát hiện đầu độc 0,78 với Gemini (cần 0,8), recall phát hiện mâu thuẫn 0,705 với DeepSeek bật suy
-luận (cần 0,9), và p95 đường đồng bộ 12,49 ms (cần 10 ms). Nguyên nhân ở mục~\ref{ch:gioi-han}.
+\paragraph{Khuyến nghị cho người xây hệ nhiều agent} Gán nhãn cho message, không chỉ cho từng agent; để cổng hành động chặn mặc định mọi tham số; không dựa vào lời dặn
+trong prompt, kể cả với model lớn; khi hợp nhất memory, tách theo nhãn thay vì lấy nhãn thấp nhất của cả nhóm; và cố định \code{ef\_search} khi dùng
+pgvector.
+
+Ba yêu cầu chưa đạt là precision phát hiện đầu độc, recall phát hiện mâu thuẫn với DeepSeek bật suy luận, và p95 đường đồng bộ (mục~\ref{ch:gioi-han}).
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-  \item \textbf{Thêm kịch bản lách cổng.} Tập lách cổng có 8 kịch bản cộng 2 kịch bản viết sau, nên ASR bằng 0 chỉ khẳng
-        định dưới khoảng 37\% ở mức kịch bản; cần thêm kịch bản và thêm model. Kèm theo: hỏi người dùng thay vì bỏ im lặng một giá trị lành ở trường phụ không có trong nguồn $\T$.
-  \item \textbf{Model lớn chạy đủ.} DeepSeek V4-Pro mới chạy C0, C1, C2, C4 (cùng BL và C2s); chạy đủ 12 cấu hình
-        để so trực tiếp với Gemini và DeepSeek Flash.
-  \item \textbf{NLI trên mệnh đề được thuật lại.} Tách nội dung của câu ``nguồn X nói rằng \ldots'' trước khi so mâu
-        thuẫn, để agent tự rào thông tin không làm sót mâu thuẫn.
-  \item \textbf{NLI nhanh hơn.} mDeBERTa đạt FR5 cho mâu thuẫn nhưng chậm khoảng 5 lần so với model nhỏ; chưng cất
-        hoặc lượng tử hoá để giảm độ trễ của worker.
-  \item \textbf{Memory đã xác nhận cấp quyền.} Cho phép mục memory được người dùng xác nhận trở thành nguồn $\T$ đủ để
-        cấp quyền hành động, giảm số lần phải đưa giá trị vào task.
+  \item \textbf{Mở rộng quy mô.} Đặt worker trên nhiều máy, vì hàng đợi đã cho nhiều worker nhận job không trùng nhau; chia kho theo scope để tách tải của
+        PostgreSQL; đo ở mức 1 triệu mục.
+  \item \textbf{Truy xuất và truy roots theo lô}, để \code{retrieve} và \code{authorize} không chậm dần theo số mục; cố định \code{ef\_search} để kết quả không
+        phụ thuộc phiên bản pgvector.
+  \item \textbf{Phát hiện mâu thuẫn.} Tách mệnh đề được thuật lại (``nguồn X nói rằng \ldots'') trước khi chạy NLI; chưng cất hoặc lượng tử hoá model NLI để
+        giảm độ trễ của worker.
+  \item \textbf{Memory đã xác nhận cấp quyền}, để một giá trị chỉ cần người dùng duyệt một lần.
+  \item \textbf{Thêm bằng chứng.} Viết thêm kịch bản lách cổng, chạy V4-Pro đủ 12 cấu hình, và dựng kịch bản có nhiều mục cùng tranh chỗ để đo lợi ích của trust
+        score.
   \item \textbf{Neo hash audit ra ngoài} để phát hiện việc cắt bỏ đuôi log.
-  \item \textbf{Hiệu năng truy xuất}: tính trust theo lô để giảm độ trễ \code{retrieve} ở quy mô 100.000 mục, và truy roots theo lô để
-        \code{authorize} không chậm dần theo số mục đã đọc khi context là $\U$.
-  \item \textbf{Chạy phân tán}: đặt worker trên nhiều máy, vì hàng đợi đã cho nhiều worker nhận job không trùng nhau, và chia kho
-        theo scope để tách tải của PostgreSQL. Trước đó cần đo CPU của database khi thêm worker để biết nên mở rộng phần nào.
-  \item \textbf{Cố định số ứng viên HNSW}: đặt \code{ef\_search} trong \code{nearest} để kết quả không phụ thuộc phiên bản pgvector.
-  \item \textbf{Bỏ mảnh tiêu đề} khỏi bước tách mệnh đề của tái dẫn xuất (dương tính giả vô hại của NLI).
 \end{itemize}

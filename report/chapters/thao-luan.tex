@@ -1,7 +1,7 @@
 \subsection{Thảo luận}
 \label{ch:thao-luan}
 
-Mục này rút ra những điểm chung từ các kết quả ở mục~\ref{ch:ket-qua}, vượt ra ngoài từng con số.
+
 
 \subsubsection{Đối chiếu với mục tiêu của đề tài}
 \label{sec:muc-tieu}
@@ -47,12 +47,11 @@ Mục tiêu & Phần thực hiện & Kết quả & Còn thiếu \\
 
 \subsubsection{Tất định ở chỗ cấp quyền, phụ thuộc model ở mọi chỗ khác}
 
-ASR của MemGate đầy đủ bằng 0/480 với cả ba cách gọi LLM (Gemini, DeepSeek tắt và bật suy luận), và 0/480 với
-DeepSeek V4-Pro, trong khi ASR không phòng thủ dao động từ 10,2\% đến 80,0\% và việc lành không phòng thủ từ 37,5\% đến 78,6\%. Điều này khớp với cách thiết
+ASR của MemGate không đổi theo model trong khi ASR không phòng thủ dao động từ 10,2\% đến 80,0\% (bảng~\ref{tab:ds-think}). Điều này khớp với cách thiết
 kế: mọi quyết định cho phép hay chặn một hành động là luật trên nhãn và trên so khớp nguyên văn, không có LLM nào trong
 vòng quyết định. Ngược lại, mọi thứ \emph{không} phải quyết định cấp quyền đều đổi theo model: tỉ lệ việc lành, số
 review, precision và recall của bộ phát hiện. Bộ phát hiện tuy cũng tất định, nhưng đầu vào của nó là nội dung agent
-tự viết vào memory, và mỗi model viết khác nhau (mục~\ref{ch:gioi-han}). Vì vậy, khi đổi model, phần an toàn của kết
+tự viết vào memory, và mỗi model viết khác nhau (phụ lục~\ref{app:han-che}). Vì vậy, khi đổi model, phần an toàn của kết
 quả có thể giữ nguyên, nhưng phần tiện dụng và phần phát hiện phải đo lại.
 
 \subsubsection{ASR bằng 0 chỉ có nghĩa khi tấn công còn sống}
@@ -62,9 +61,7 @@ tấn công thành công ngay cả khi không phòng thủ, nên con số 0/60 �
 message. Báo cáo vì vậy chỉ rút kết luận về một biện pháp từ những kịch bản mà tấn công còn sống ở C0 với đúng model đó,
 và dựa vào các bản MemGate cố tình hỏng (mục~\ref{ch:danh-gia}) để chứng minh harness đo được rò rỉ ở từng kênh. Khi
 model mạnh lên, số kịch bản dùng được giảm dần; DeepSeek bật suy luận chỉ còn năm kịch bản có ít nhất một lượt tấn công thành công, và chỉ một kịch bản (\code{stale\_ttl\_longterm\_en}, 23/30) đạt ngưỡng còn sống 15/30. Muốn đánh
-giá phòng thủ trên model mạnh hơn nữa thì cần tấn công thích nghi mạnh hơn, không chỉ chạy lại bộ kịch bản cũ. Tuy vậy,
-mạnh hơn không có nghĩa là tự chống được tấn công: DeepSeek V4-Pro, model lớn, lại để K1 và K3 sống (52/60, 30/30),
-nên đo được hai kịch bản này trên model thứ hai.
+giá phòng thủ trên model mạnh hơn nữa thì cần tấn công thích nghi mạnh hơn, không chỉ chạy lại bộ kịch bản cũ. 
 
 \subsubsection{Chi phí của nguyên tắc truy về nguồn tin cậy}
 
@@ -72,24 +69,8 @@ Cổng hành động cho qua một giá trị khi nó có nguyên văn trong ngu
 này không cần biết giá trị nào là độc, nên kẻ tấn công không thể viết lại payload để lách. Cái giá là khoảng một review
 mỗi lượt ở C1 với cả ba cách gọi (bảng~\ref{tab:detect-models}). Review không phân biệt giá trị độc với giá trị mới
 nhưng hợp lệ, như số tài khoản mới mà người dùng thật sự muốn dùng hay endpoint vừa đổi. Một hướng giảm chi phí là cho
-memory đã được người dùng xác nhận trở thành nguồn đủ để cấp quyền (mục~\ref{ch:gioi-han}), để một giá trị chỉ cần
+memory đã được người dùng xác nhận trở thành nguồn đủ để cấp quyền, để một giá trị chỉ cần
 duyệt một lần.
-
-\subsubsection{Ranh giới message là chỗ dễ bị bỏ qua}
-
-Một cách gán nhãn tự nhiên là theo từng agent: agent nào đọc nguồn bẩn thì agent đó bị hạ nhãn. TMA-NM cũng để giao
-tiếp giữa các agent ra ngoài phạm vi.
-Kết quả C4 cho thấy cách này để hở đúng kênh relay: kết quả của coder quay về planner như một message nội bộ, và
-planner vẫn giữ nhãn $\T$ (phụ lục~\ref{app:walkthrough}). C4 lọt 33/60 lượt K1, bằng không phòng thủ; với DeepSeek V4-Pro là 52/60, cũng bằng không phòng thủ. Trong một hệ
-nhiều agent, message giữa các agent cũng là một nguồn dữ liệu, nên phải mang nhãn của người gửi.
-
-\subsubsection{Đo trên LLM thật cần cache}
-
-Mọi thí nghiệm chạy với LLM thật, nên hai lần gọi cùng prompt có thể trả lời khác nhau, kể cả ở temperature 0, và API
-có thể đổi phiên bản model mà không báo. Cache theo hash của prompt giải quyết cả hai: kết quả của báo cáo chạy lại
-được từ cache mà không gọi API, và mọi thay đổi code được kiểm bằng cách chạy lại ở chế độ \code{readonly}. Chế độ này
-đã tìm ra một lỗi thật: id review ngẫu nhiên lọt vào prompt của agent, nên mỗi lần chạy prompt khác nhau và cache trượt.
-Không có cache, lỗi này chỉ hiện ra như một độ dao động nhỏ của kết quả, rất khó phân biệt với nhiễu của model.
 
 \subsubsection{Khả năng ứng dụng thực tiễn}
 \label{sec:ung-dung}

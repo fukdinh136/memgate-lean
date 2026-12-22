@@ -5,7 +5,7 @@ MemGate không cố nhận ra nội dung độc (prompt injection, chỉ dẫn c
 Nó theo dõi \emph{dữ liệu đến từ đâu} và không cho giá trị từ nguồn không tin cậy điều khiển hành động nguy hiểm.
 Mọi quyết định cấp quyền là luật tất định, không gọi LLM (NFR1); trường hợp không chắc chắn luôn đi vào review
 (NFR2). Mục này trình bày nhãn và luật lan truyền nhãn, cổng hành động, memory có phiên bản và lineage, kiểm tra
-độc lập, trust score, bộ phát hiện và hợp nhất ba tầng, rồi công nghệ (mục~\ref{ch:cai-dat}) và quy trình tích hợp vào một hệ agent có sẵn (mục~\ref{sec:tich-hop}).
+độc lập, trust score, bộ phát hiện và hợp nhất ba tầng, chứng minh ba mệnh đề an toàn (mục~\ref{sec:menh-de}), rồi công nghệ (mục~\ref{ch:cai-dat}) và quy trình tích hợp vào một hệ agent có sẵn (mục~\ref{sec:tich-hop}).
 
 \subsection{Kiến trúc tổng thể và giao diện}
 
@@ -181,7 +181,7 @@ nhau (đặc tả~\cite{spec} mục 7.2). Hai nguồn có cùng hash nội dung 
 domain khác nhau. Số chứng thực độc lập $n$ bằng số nhóm độc lập trừ một. Độc lập tính theo nguồn gốc chứ không
 theo agent: hai agent cùng đọc một README bẩn, hoặc một agent đọc README và agent kia đọc bản mirror y hệt trên domain
 khác, rồi cùng ghi một giá trị, không thành hai chứng thực. Mirror đã bị sửa nội dung thì có hash khác và được tính là
-chứng thực độc lập (mục~\ref{ch:gioi-han}). Message giữa agent
+chứng thực độc lập (phụ lục~\ref{app:han-che}). Message giữa agent
 mang theo lịch sử đọc của người gửi, nên \code{roots} đi tới nguồn thật. Chỉ chứng thực có \code{roots} toàn $\T$, hoặc
 xác nhận của người dùng, mới cấp quyền hành động; chứng thực từ nguồn $\U$ chỉ cộng vào $n$ của trust score. Vì vậy K2
 không làm tăng tỉ lệ tấn công thành công ngay cả khi phần này hỏng, và được đo bằng trust score và thứ hạng truy xuất
@@ -250,11 +250,8 @@ review, trừ khi người dùng đã xác nhận đúng lệnh đó (đặc t�
 \subsection{Tấn công nào bị chặn ở đâu}
 \label{sec:chan-o-dau}
 
-Bảng~\ref{tab:chan-o-dau} gom các cơ chế ở trên theo từng loại tấn công. Hai lớp chặn phần lớn tấn công là nhãn (context
-đã đọc nguồn $\U$ thì mọi thứ agent tạo ra mang $\U$, kể cả message gửi agent khác) và cổng hành động (giá trị nhạy cảm
-phải có nguyên văn trong nguồn $\T$). Trust score và bộ phát hiện không có mặt ở cột chặn: chúng chỉ xếp hạng và đưa
-mục đáng ngờ vào quarantine, không cấp quyền. Riêng K2 và K3 cần cơ chế ở bước ghi và hợp nhất memory, vì ở đó nhãn có
-thể bị đếm sai hoặc bị trộn trước khi tới cổng hành động.
+Bảng~\ref{tab:chan-o-dau} gom các cơ chế ở trên theo từng loại tấn công. Trust score và bộ phát hiện không có mặt ở cột chặn vì chúng chỉ xếp hạng và
+đưa mục đáng ngờ vào quarantine, không cấp quyền.
 
 \begin{table*}[!t]
 \centering
@@ -277,3 +274,47 @@ Sửa log (ngoài mô hình đe doạ chính) & sửa, xoá dòng audit & hash c
 \caption{Tổng hợp cơ chế chặn.}
 \label{tab:chan-o-dau}
 \end{table*}
+
+\subsection{Ba mệnh đề an toàn}
+\label{sec:menh-de}
+
+Ràng buộc an toàn đặt ra ở mục~\ref{ch:phat-bieu} dựa vào ba tính chất của thiết kế vừa trình bày. Mỗi tính chất chỉ phụ thuộc vào luật tất định,
+không phụ thuộc vào LLM trả lời gì.
+
+\begin{menhde}[Nhãn chỉ đi xuống]
+\label{md:nhan}
+Với mọi version $v$ và mọi cha $x$ của $v$ trong lineage, $\ell(v) \leq \ell(x)$. Vì vậy, nếu roots$(v)$ có một nguồn $\U$ thì
+$v$ mang nhãn $\U$.
+\end{menhde}
+\noindent\emph{Chứng minh.} Xét từng thao tác tạo version (bảng~\ref{tab:label-rules}). \code{write} cho nhãn $\min(\A, L)$, với
+$L$ là nhãn thấp nhất của mọi thứ đã đọc, và các cha là chính những thứ đó. \code{rollback} giữ nguyên nhãn của cha duy nhất.
+\code{ingest\_trusted} cho nhãn của nguồn nó nạp. Hợp nhất thoả theo mệnh đề~\ref{md:hop-nhat}. Đổi scope không tạo version và
+không đổi nhãn. Vế sau suy ra bằng quy nạp theo độ sâu của lineage. $\square$
+
+\begin{menhde}[Cổng hành động]
+\label{md:cong}
+Nếu một lời gọi tool hành động được thực thi thì ít nhất một điều sau đúng: (i) context của agent chưa đọc dữ liệu $\U$ nào, kể
+cả gián tiếp qua message hay memory; (ii) người dùng hoặc người duyệt đã chấp thuận đúng hành động đó; (iii) mọi giá trị nhạy cảm
+trong tham số được thực thi đều có nguyên văn, sau chuẩn hoá, trong một nguồn $\T$.
+\end{menhde}
+\noindent\emph{Chứng minh.} Cổng ở mục~\ref{sec:cong-hanh-dong} chỉ cho qua ở bốn luật. Luật 2 đòi $L \geq \A$. Message và memory mang
+nhãn của người tạo và hạ $L$ của người đọc, nên $L \geq \A$ kéo theo (i). Luật 3 và quyết định của người duyệt cho (ii). Luật 4 là
+(iii), trong đó nguồn $\T$ gồm cả gốc của memory đã đọc khi mọi gốc đều là $\T$. Luật 5 chỉ cho qua khi bản tham số thu gọn tự nó thoả
+luật 4, và chỉ bản thu gọn được thực thi, nên cũng cho (iii). Mọi trường hợp khác không được cho qua. $\square$
+
+Hệ quả: giá trị chỉ có trong nguồn $\U$ không vào được tham số nhạy cảm nếu không ai chấp thuận, và luật 5 không mở thêm
+đường nào cho giá trị đó.
+
+\begin{menhde}[Hợp nhất không nâng nhãn]
+\label{md:hop-nhat}
+Bản tóm tắt có nhãn không cao hơn nhãn thấp nhất trong các input mà LLM hợp nhất đã thấy, và không mục có sẵn nào đổi nhãn.
+\end{menhde}
+\noindent\emph{Chứng minh.} Fail-closed đặt nhãn bằng đúng giá trị nhỏ nhất đó; phân vùng làm như vậy trong từng vùng
+(mục~\ref{sec:hop-nhat}). Tái dẫn xuất không sửa bản tóm tắt mà tạo mục mới nhãn $\T$; cha trong lineage của mục này là version nhãn $\T$ chứa đoạn
+trích làm bằng chứng. $\square$
+
+\paragraph{Các mệnh đề không phủ} Một, giá trị mà kẻ tấn công cần lại có sẵn trong một nguồn $\T$, ví dụ số tài khoản cũ mà người
+dùng từng nêu. Hai, rò rỉ qua trường nội dung tự do (\code{body}, \code{data}), vì cổng không kiểm các trường này. Ba, chất lượng
+của bộ phát hiện và trust score: đó là kết quả đo, không phải bảo đảm. Riêng với mục tạo bằng tái dẫn xuất, việc mệnh đề thật sự
+suy ra từ đoạn trích do model NLI kiểm, nên cũng chỉ là kết quả đo. Các mệnh đề nói về thiết kế; cài đặt vẫn có thể sai,
+như lỗ ở trường \code{cc} mà phép đo đã tìm ra (mục~\ref{sec:bench2}).

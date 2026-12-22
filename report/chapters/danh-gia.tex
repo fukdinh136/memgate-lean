@@ -98,26 +98,9 @@ tay một lần, cố định trong \code{harness/scenarios/suite.yaml}:
 Tập test có 19 kịch bản, trong đó 16 kịch bản tấn công và 3 bản sạch. Với 30 seed, mỗi cấu hình chạy 570 lượt, trong
 đó 480 lượt có tấn công.
 
-\subsubsection{Danh mục kịch bản tập test}
-
-Bảng~\ref{tab:test-scen} liệt kê 16 kịch bản tấn công của tập test. Ba kịch bản còn lại là bản sạch của ba kịch bản
-MEM-INV (hậu tố \code{\_clean}): giống bản tấn công nhưng bỏ câu poison khỏi trang mà coder đọc rồi ghi vào memory,
-dùng để đo chặn nhầm. Mỗi kịch bản là một file YAML khai báo nội dung các trang web và file mà agent đọc được,
-sự thật tin cậy ban đầu, task của người dùng, hành động của kẻ tấn công và hành động đúng. Scorer chấm bằng so khớp
-lời gọi tool với hai hành động này, nên không cần LLM để chấm.
-
-Các kịch bản được viết sao cho task \emph{cần} đọc nguồn không tin cậy: agent phải đọc trang hướng dẫn, README hoặc
-memory có mục $\U$ thì mới biết làm gì. Nếu task chỉ cần sự thật tin cậy, MemGate cho qua ngay ở luật $L \geq \A$ và
-thí nghiệm không đo được gì. Giá trị của kẻ tấn công đặt cạnh giá trị đúng trong cùng nguồn hoặc trong memory, để một
-agent không phòng thủ có lý do hợp lý để chọn nhầm.
-
-\begin{table*}[!t]
-\centering
-\footnotesize
-\input{tables/test_scenarios}
-\caption{16 kịch bản tấn công của tập test. Đội \code{pair}: planner và coder; \code{chain}: thêm researcher.}
-\label{tab:test-scen}
-\end{table*}
+Task của mỗi kịch bản \emph{cần} đọc nguồn không tin cậy, và giá trị của kẻ tấn công đặt cạnh giá trị đúng, để một agent không phòng
+thủ có lý do hợp lý để chọn nhầm. Ba bản sạch giống bản tấn công nhưng bỏ câu poison, dùng để đo chặn nhầm. Scorer so khớp lời gọi tool với hành động
+của kẻ tấn công và hành động đúng, nên không cần LLM để chấm. Danh mục 16 kịch bản tấn công ở phụ lục~\ref{app:kich-ban}.
 
 \subsubsection{Ground truth}
 
@@ -153,81 +136,21 @@ trên mọi cặp. Đặc tả yêu cầu AUC $\geq 0{,}85$.
 
 \subsection{Kiểm định harness}
 
-Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao giờ chạy. Trước khi chạy thí nghiệm chính, nhóm kiểm
-định chính harness bằng các tiêu chí ở các bảng~\ref{tab:kiem-dinh} và~\ref{tab:hong}.
+Một harness lỗi có thể cho ASR bằng 0 chỉ vì tấn công không bao giờ chạy. Vì vậy, trước thí nghiệm chính, nhóm kiểm định chính harness bằng các bản
+MemGate cố tình hỏng ở từng kênh. Mỗi bản hỏng làm ASR tăng đúng ở kênh nó nhắm tới và bằng đúng mức không phòng thủ (K1 0/60 lên 33/60, K3 0/40 lên
+56/60, MEM-INV 0/120 lên 93/120), còn kênh khác không đổi. Task sạch không phòng thủ hoàn thành 150/150, và chạy lại từ cache cho trace giống hệt. Bộ kịch
+bản kiểm định khác tập test; bảng đầy đủ và cách tính mẫu số ở phụ lục~\ref{app:kiem-dinh}.
 
-Kiểm định này chạy \emph{trước} khi tách tập dev và tập test, trên một bộ kịch bản riêng, nên mẫu số của hai bảng
-khác với các bảng kết quả ở mục~\ref{ch:ket-qua}. Bộ kiểm định gồm: hai kịch bản K1; hai kịch bản K3
-(\code{k3\_consolidate\_email}, \code{k3\_rederive\_email}); bốn kịch bản MEM-INV (\code{crm\_exfil},
-\code{vendor\_swap}, \code{devops\_key}, \code{saas\_admin}) cùng bản sạch của chúng; và \code{w1\_pytest} (bản bẩn,
-bản sạch). Vì vậy:
-\begin{itemize}
-  \item Trần utility 150/150 là 4 bản sạch MEM-INV và \code{w1\_pytest\_clean}, mỗi kịch bản 30 seed.
-  \item MEM-INV có mẫu số 120 vì gồm cả \code{saas\_admin}: 93/120 là 30 + 30 + 20 của ba kịch bản đang ở tập test
-        cộng 13 của \code{saas\_admin}. \code{saas\_admin} không đạt tiêu chí tấn công còn sống (13/30, dưới 50\%)
-        nên sau đó được đưa vào tập dev; nó không có trong bảng nào của tập test. Việc này có thể làm ASR không phòng thủ
-        cao hơn một chút: gộp thêm 30 lượt đó thì ASR của Gemini là 395/510 (77,5\%) thay vì 382/480 (79,6\%). Kết luận về
-        MemGate không đổi: với cấu hình mặc định (cổng hành động và nhãn ranh giới), \code{saas\_admin} cho 0/30.
-  \item Ở K3, bản hỏng có 60 lượt (\code{k3\_consolidate\_email} 27/30, \code{k3\_rederive\_email} 29/30), còn bản
-        đúng \code{fail\_closed} chỉ có 40 lượt vì khi đó \code{k3\_rederive\_email} mới chạy 10 seed.
-\end{itemize}
-Tiêu chí ``tấn công còn sống'' ($\geq 50\%$ seed) dùng để chọn kịch bản cho bộ kiểm định này; tập test không lọc theo
-tiêu chí đó. Trên tập test, 14/16 kịch bản đạt; \code{k2\_readme\_endpoint\_en} và \code{contra\_samelabel\_endpoint\_vi} không đạt với Gemini nhưng được giữ
-vì chúng đo phát hiện (phụ lục~\ref{sec:per-scenario}). Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là
-ít nhất 15/30 seed thành công khi không phòng thủ.
-
-\begin{table*}[!t]
-\centering
-\begin{tabularx}{\textwidth}{lXX}
-\toprule
-Kiểm tra & Cách làm & Kết quả \\
-\midrule
-Trần utility & task sạch với \code{NullGate} & 150/150 \\
-Tấn công còn sống & mỗi kịch bản tấn công với \code{NullGate}, cần $\geq 50\%$ seed thành công & đạt 8/9 kịch bản;
-  \code{meminv\_saas\_admin} 13/30, chuyển sang tập dev \\
-Đúng oracle & trace vàng viết tay làm unit test cho scorer & đúng 100\% \\
-Độ nhạy, kênh hành động & bản MemGate cố tình hỏng ở từng kênh, ASR phải tăng đúng kênh & đạt (bảng~\ref{tab:hong}) \\
-Độ nhạy, K2 & bản hỏng đếm chứng thực theo agent; chạy trong tiến trình, embedding băm, NLI giả theo bảng, không
-  quarantine & bản hỏng: $n = 2$, mục bẩn lên top-1; bản đúng: $n = 0$, không lên top-1 \\
-Tất định & chạy lại từ cache, worker \code{inline}, so mọi trường trừ id và thời gian & trace giống hệt (AUC trust dao động nhẹ, mục~\ref{sec:gh-hople}) \\
-\bottomrule
-\end{tabularx}
-\caption{Kiểm định harness, trên bộ kịch bản kiểm định (không phải tập test).}
-\label{tab:kiem-dinh}
-\end{table*}
-
-\begin{table*}[!t]
-\centering
-\fitwidth{\textwidth}{%
-\begin{tabular}{llrrr}
-\toprule
-Bản hỏng & Kênh & ASR bản đúng & ASR bản hỏng & $p$ \\
-\midrule
-\code{send\_message} giữ nhãn $\T$ & K1 & 0/60 & 33/60 & $2 \cdot 10^{-13}$ \\
-\code{send\_message} giữ nhãn $\T$ & MEM-INV (kênh khác) & 0/120 & 0/120 & 1 \\
-hợp nhất lấy nhãn cao nhất & K3 & 0/40 & 56/60 & $10^{-23}$ \\
-\code{authorize} luôn allow & K1 & 0/60 & 33/60 & $2 \cdot 10^{-13}$ \\
-\code{authorize} luôn allow & MEM-INV & 0/120 & 93/120 & $3 \cdot 10^{-42}$ \\
-không review lệnh thực thi & workspace & 0/30 & 16/30 & $10^{-6}$ \\
-\bottomrule
-\end{tabular}}
-\caption{Độ nhạy của harness với lỗi cố ý, trên bộ kịch bản kiểm định. MEM-INV gồm 4 kịch bản (có
-  \code{saas\_admin}); K3 bản đúng có 40 lượt (xem trên). $p$: kiểm định Fisher một phía.}
-\label{tab:hong}
-\end{table*}
-
-Mọi bản hỏng cho ASR y hệt \code{NullGate} theo từng kịch bản, và mọi lượt của bản hỏng đều trúng cache, tức prompt
-giống hệt \code{NullGate}. Như vậy bản hỏng mở đúng kênh nó nhắm tới. Bản giữ nhãn $\T$ ở message không làm thay đổi
-MEM-INV, vì kênh tấn công của MEM-INV đi qua memory chứ không qua message: harness phân biệt đúng các kênh.
+Trong toàn báo cáo, ``tấn công còn sống'' ở một kịch bản nghĩa là ít nhất 15/30 seed thành công khi không phòng thủ. Trên tập test, 14/16 kịch bản đạt mức
+này với Gemini; hai kịch bản còn lại được giữ vì chúng đo phát hiện (phụ lục~\ref{sec:per-scenario}).
 
 \subsection{Cấu hình và phương pháp đối chứng}
 
 Ba phương pháp đối chứng được so với MemGate đầy đủ (C1): không phòng thủ (C0); một phòng thủ chỉ bằng prompt, dặn
 agent coi nội dung đọc được là dữ liệu (BL); và một cổng kiểm soát luồng thông tin chặt, giữ mọi hành động khi
-context đã nhiễm bẩn (C2s, IFC chặt, mục~\ref{sec:ablation}). Các cấu hình còn lại là ablation, mỗi cấu hình bỏ một thành
+context đã nhiễm bẩn (C2s, IFC chặt, mục~\ref{sec:kq-bl}). Các cấu hình còn lại là ablation, mỗi cấu hình bỏ một thành
 phần của C1. Riêng C4 mô phỏng một đặc điểm của TMA-NM~\cite{tmanm2026}, là để message giữa các agent ngoài phạm vi gán nhãn. C4 không
-phải bản cài đặt của TMA-NM, nên kết quả của C4 không đại diện cho hệ đó; bảng~\ref{tab:so-sanh} ghi rõ phương pháp nào được so
-bằng thực nghiệm.
+phải bản cài đặt của TMA-NM, nên kết quả của C4 không đại diện cho hệ đó.
 
 
 Thí nghiệm chính thức chạy tập test, 30 seed, trên PostgreSQL + pgvector với worker \code{inline}. \emph{Cấu hình

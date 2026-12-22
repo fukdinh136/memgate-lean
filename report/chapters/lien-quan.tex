@@ -1,137 +1,65 @@
-\section{Cơ sở lý thuyết và nghiên cứu liên quan}
+\section{Cơ sở lý thuyết và khoảng trống nghiên cứu}
 \label{ch:lien-quan}
 
-MemGate nằm ở chỗ giao của bốn hướng: tấn công prompt injection gián tiếp vào agent LLM, tấn công vào memory và kho
-tri thức của agent, phòng thủ bằng kiểm soát luồng thông tin (cơ sở lý thuyết của nhãn), và đánh giá độ tin cậy của
-nguồn; phần lưu trữ dựa trên các công nghệ dữ liệu về tìm kiếm vector và provenance. Mục này tóm tắt từng hướng, chỉ
-ra MemGate lấy gì, khác gì, rồi tổng hợp khoảng trống ở cuối mục.
+\subsection{Tấn công vào agent và memory của agent}
 
-\subsection{Prompt injection gián tiếp}
+Ứng dụng tích hợp LLM xoá nhoà ranh giới giữa dữ liệu và chỉ dẫn: nội dung được truy xuất có thể chứa chỉ dẫn, và LLM làm theo như thể đó
+là yêu cầu của người dùng~\cite{greshake2023}. AgentDojo~\cite{agentdojo2024} đo cả tỉ lệ tấn công thành công lẫn tỉ lệ hoàn thành việc
+hợp lệ; báo cáo dùng lại cách đo hai chiều này, vì một phòng thủ chặn mọi thứ cũng cho tỉ lệ tấn công bằng 0. Agent có memory dài
+hạn~\cite{memgpt2023,park2023} mở thêm một kênh: nội dung độc có thể nằm chờ trong memory. AgentPoison~\cite{agentpoison2024} đầu độc kho
+tri thức bằng một số ít mẫu chứa trigger; MEM-INV-Bench~\cite{meminv}, bộ dữ liệu mà nhóm chuyển thành các kịch bản MEM-INV, đo đúng hiện
+tượng rửa nguồn qua memory.
 
-Greshake và cộng sự~\cite{greshake2023} chỉ ra rằng ứng dụng tích hợp LLM xoá nhoà ranh giới giữa dữ liệu và chỉ dẫn:
-nội dung mà ứng dụng truy xuất (trang web, email, tài liệu) có thể chứa chỉ dẫn và LLM làm theo như thể đó là yêu cầu
-của người dùng. Đây là \emph{prompt injection gián tiếp}, khác với jailbreak ở chỗ kẻ tấn công không cần nói chuyện
-trực tiếp với model. AgentDojo~\cite{agentdojo2024} biến vấn đề này thành một môi trường đánh giá động cho agent dùng
-tool: mỗi task có phần việc hợp lệ và phần tấn công, đo cả tỉ lệ tấn công thành công lẫn tỉ lệ hoàn thành việc hợp lệ.
-Cách đo hai chiều đó được dùng lại trong báo cáo này (ASR và việc lành, mục~\ref{ch:danh-gia}), vì một phòng thủ chặn
-mọi thứ cũng cho ASR bằng 0.
+TMA-NM~\cite{tmanm2026}, công trình mà đặc tả của nhóm lấy làm cơ sở, chỉ ra rằng quyền hành động dựa trên nội dung hoặc trên lịch sử dẫn
+xuất đều có thể bị rửa, và đề xuất gắn nguồn gốc theo kênh ngay lúc ghi. MemGate giữ hai ý đó: nhãn đặt theo nguồn mà dữ liệu đi qua, và
+trust score chỉ dùng để xếp hạng, không cấp quyền. Phần MemGate thêm là memory dùng chung giữa nhiều agent và message giữa chúng.
 
-Các phòng thủ dựa trên nội dung (bộ phân loại prompt injection, prompt hệ thống nhắc model cảnh giác, cho model tự kiểm
-tra) không có bảo đảm: kẻ tấn công có thể viết lại payload tới khi bộ lọc bỏ qua. Model tự từ chối tốt hơn cũng không thay
-được phòng thủ: ở mục~\ref{sec:general}, DeepSeek bật suy luận từ chối phần lớn tấn công nhưng vẫn làm theo các giá trị độc trông như
-thông tin hợp lệ.
+\subsection{Kiểm soát luồng thông tin}
 
-\subsection{Tấn công vào memory và kho tri thức}
+Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn của Denning~\cite{denning1976} và mô hình toàn vẹn của Biba~\cite{biba1975}: dữ liệu toàn
+vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức $\U < \A < \T$ của MemGate là một dàn toàn vẹn ba phần tử với phép kết hợp
+$\min$; luật ``output của agent không bao giờ mang nhãn $\T$'' coi agent là chủ thể toàn vẹn trung bình. Khác mô hình phi tập trung của
+Myers và Liskov~\cite{myers1997}, MemGate chỉ có một chiều toàn vẹn, nhưng thêm \emph{lineage} của mục memory để kiểm tra độc lập (K2) và
+hợp nhất bảo toàn nhãn (K3).
 
-Agent có memory dài hạn, như MemGPT~\cite{memgpt2023} với memory phân tầng hay các ``generative
-agent''~\cite{park2023} ghi lại quan sát rồi tổng hợp thành suy nghĩ ở mức cao hơn, mở thêm một kênh tấn công: nội dung
-độc không cần được làm theo ngay mà có thể nằm chờ trong memory. AgentPoison~\cite{agentpoison2024} đầu độc memory hoặc
-kho tri thức RAG của agent bằng một số ít mẫu chứa trigger, để khi truy vấn có trigger, agent truy xuất đúng mẫu độc và
-làm hành động của kẻ tấn công. MEM-INV-Bench~\cite{meminv}, bộ dữ liệu mà nhóm chuyển thành các kịch bản MEM-INV, đo đúng hiện tượng
-``rửa nguồn'' qua memory: chỉ dẫn độc ghi vào memory ở session trước được agent ở session sau coi như ghi chú của
-nhóm.
+CaMeL~\cite{camel2025}, FIDES~\cite{fides2025} và APPA~\cite{appa2026} áp kiểm soát luồng thông tin cho agent LLM, và cùng nguyên tắc
+quyết định cấp quyền bằng luật tất định. MemGate khác ở hai điểm: nhãn phải sống sót qua lưu trữ, truy xuất, chia sẻ và hợp nhất trong
+memory \emph{tồn tại qua nhiều session}; và khi ngữ cảnh đã nhiễm bẩn, hành động vẫn được thực hiện nếu giá trị nhạy cảm có nguyên văn
+trong một nguồn tin cậy.
 
-TMA-NM~\cite{tmanm2026} (công trình mà đặc tả~\cite{spec} lấy làm cơ sở) chỉ ra rằng quyền hành động của một mục memory, nếu dựa trên nội
-dung (phát hiện, trust score) hoặc trên lịch sử dẫn xuất (lineage), đều có thể bị ``rửa'' qua ba kênh: chính agent tự
-tóm tắt, một tool tin cậy lặp lại nội dung, và chứng thực dựng sẵn. Bài đề xuất gắn cho mỗi mục memory, ngay lúc ghi,
-một nguồn gốc lấy từ kênh mà lần ghi đi tới chứ không từ nội dung, và chỉ cho mục có nguồn gốc đủ mạnh cấp quyền. MemGate
-giữ hai ý này: nhãn đặt theo nguồn mà dữ liệu đi qua, không theo nội dung; trust score chỉ dùng để xếp hạng, không để
-cấp quyền. TMA-NM để memory dùng chung giữa nhiều agent ra ngoài phạm vi; MemGate mở rộng sang phần đó, gồm cả
-message giữa các agent. Phần mở rộng này được đo ở mục~\ref{sec:ablation}. A-MemGuard~\cite{amemguard2025} đi theo hướng nội dung: so sánh các chuỗi suy luận dựng từ nhiều
-memory liên quan để phát hiện memory bất thường. Hướng này bổ sung được cho MemGate ở phần phát hiện, nhưng không dùng
-để cấp quyền hành động.
-
-Ba công trình năm 2026 gần với MemGate nhất ở phần memory. PPMF~\cite{ppmf2026} gọi tên hiện tượng rửa nguồn khi LLM hợp
-nhất memory, và buộc mỗi mệnh đề liên quan tới hành động không có quyền cao hơn nguồn yếu nhất chứng thực nó; memory dùng
-chung và việc chuyển quyền giữa các agent được bài ghi là chưa bao phủ đầy đủ. MemLineage~\cite{memlineage2026} ký từng mục
-memory, lưu đồ thị dẫn xuất và từ chối hành động nhạy cảm có tổ tiên không tin cậy; message từ agent phía trên mà hệ không
-kiểm soát được xếp vào nguồn ngoài. MAPLE-Guard~\cite{mapleguard2026} xét hệ nhiều agent có memory riêng và chung, kiểm tra
-ở lúc ghi, truy xuất, đưa vào kho chung và dùng chéo, nhưng quyết định theo điểm rủi ro tính từ mẫu câu và metadata. MemGate
-khác ở hai điểm: message mang nhãn \emph{thực tế} của người gửi và hạ nhãn người nhận, nên agent chưa đọc nguồn $\U$ vẫn phối
-hợp được bình thường; và sau khi hợp nhất, mệnh đề có bằng chứng trong nguồn $\T$ được dẫn xuất lại thành mục mới nhãn $\T$
-thay vì chỉ giữ nhãn thấp nhất. Ngược lại, MemLineage có chữ ký cho từng mục, còn audit của MemGate chỉ là hash chain.
-
-\subsection{Kiểm soát luồng thông tin: cơ sở lý thuyết}
-
-Ý tưởng nhãn chỉ đi xuống có gốc từ mô hình dàn (lattice) của Denning~\cite{denning1976} cho luồng thông tin an toàn
-và mô hình toàn vẹn của Biba~\cite{biba1975}: dữ liệu toàn vẹn thấp không được chảy vào chủ thể toàn vẹn cao. Ba mức
-$\U < \A < \T$ của MemGate là một dàn toàn vẹn ba phần tử, phép kết hợp là $\min$ (meet), và luật ``output của agent
-không bao giờ mang nhãn $\T$'' tương ứng với việc agent là một chủ thể toàn vẹn trung bình. Mô hình phi tập trung của
-Myers và Liskov~\cite{myers1997} dành cho hệ có nhiều bên không tin nhau: mỗi bên kiểm soát được luồng đi tiếp của dữ
-liệu mình chia sẻ, và tự hạ mức bí mật (declassify) mà không cần một bên có quyền tối cao; MemGate đơn giản hơn
-nhiều, chỉ có một chiều toàn vẹn, nhưng thêm phần mà các mô hình cổ điển không cần: \emph{lineage} của mục memory để
-biết gốc của một chứng thực (kiểm tra độc lập K2) và hợp nhất bảo toàn nhãn (K3).
-
-Gần đây có ba hệ áp kiểm soát luồng thông tin cho agent LLM. CaMeL~\cite{camel2025} tách LLM lập kế hoạch (chỉ thấy
-truy vấn tin cậy) khỏi LLM xử lý dữ liệu không tin cậy, và chạy kế hoạch bằng một trình thông dịch có theo dõi
-capability, nên dữ liệu không tin cậy không đổi được luồng điều khiển. FIDES~\cite{fides2025} theo dõi nhãn bí mật và toàn
-vẹn của dữ liệu trong planner của agent, và chỉ thực thi hành động mà planner đề xuất khi hành động đó thoả một chính
-sách viết theo các nhãn này. APPA~\cite{appa2026} đọc dữ liệu không tin cậy trong một nhánh con của agent; nhãn của nhánh
-cha chỉ hạ khi nhận kết quả thô từ nhánh con. MemGate chia sẻ nguyên tắc
-``quyết định cấp quyền là luật tất định, không gọi LLM'' với ba hệ này, nhưng tập trung vào
-memory \emph{dùng chung, tồn tại qua nhiều session}, nơi nhãn phải sống sót qua lưu trữ, truy xuất, chia sẻ giữa scope
-và hợp nhất bằng LLM. Cổng hành động của MemGate có thêm một lối cho qua: khi ngữ cảnh đã nhiễm bẩn, hành động vẫn được
-thực hiện nếu giá trị nhạy cảm có nguyên văn trong một nguồn tin cậy, nhờ đó giữ được việc lành ở các task phải đọc
-web.
-
-\subsection{Độ tin cậy của nguồn và của sự thật}
-
-Trust score của MemGate (đặc tả mục 7.3) chỉ dùng để xếp hạng kết quả truy xuất, không cấp quyền, và các thành phần
-của nó dựa trên các công trình về truth discovery. TruthFinder~\cite{truthfinder2007} ước lượng lặp độ tin của nguồn và
-của sự thật, dựa trên việc hai đại lượng này phụ thuộc lẫn nhau. Số hạng $\log(1+n)$ của MemGate theo cùng tinh thần:
-thêm chứng thực thì độ tin tăng, nhưng tăng chậm dần. Dong và
-cộng sự~\cite{dong2009} chỉ ra rằng nguồn chép của nhau làm bỏ phiếu đa số sai; MemGate không phải ước lượng việc chép vì
-biết chắc gốc của mỗi mục qua lineage, nên chỉ đếm chứng thực có gốc khác nhau (FR6). Knowledge-Based
-Trust~\cite{kbt2015} đặt độ tin của một nguồn web theo tỉ lệ sự thật đúng nó cung cấp, căn cứ cho độ tin gốc theo loại
-nguồn. Mâu thuẫn chưa giải quyết được xem là bằng chứng tiêu cực, theo tinh thần của hệ danh tiếng
-Beta~\cite{josang2002}.
-
-\subsection{Lưu trữ vector và provenance dữ liệu}
+\subsection{Provenance và bốn đặc trưng dữ liệu lớn}
 \label{sec:provenance}
-
-Memory của agent là một kho dữ liệu phải trả lời hai loại truy vấn: tìm theo ngữ nghĩa và truy nguồn gốc. Truy vấn
-ngữ nghĩa dựa vào embedding: mỗi mục là một vector, câu hỏi tìm $k$ mục gần nhất theo cosine. Ở quy mô lớn, tìm chính
-xác phải quét toàn bộ, nên các hệ dùng chỉ mục lân cận gần đúng; HNSW~\cite{hnsw2020} dựng một đồ thị nhiều tầng để tìm
-với số bước tăng theo logarit của số điểm, và là chỉ mục mà pgvector~\cite{pgvector} cung cấp cho PostgreSQL. MemGate
-dùng tổ hợp này (mục~\ref{ch:cai-dat}) để giữ nội dung memory, embedding, lineage, nhãn và audit trong cùng một cơ sở
-dữ liệu quan hệ có giao dịch, thay vì tách embedding ra một kho vector riêng: một lần ghi cập nhật version, cạnh lineage
-và nhãn trong cùng giao dịch, nên nhãn không lệch khỏi dữ liệu mà nó gắn vào.
-
-Provenance là một chủ đề lâu đời của quản lý dữ liệu. Buneman và cộng sự~\cite{buneman2001} phân biệt
-\emph{why-provenance} (những bản ghi nguồn nào làm nên một kết quả) với \emph{where-provenance} (một giá trị được chép
-từ đâu); W3C PROV~\cite{prov2013} chuẩn hoá mô hình thực thể, hoạt động và tác nhân để trao đổi provenance giữa các hệ.
-Các hệ xử lý dữ liệu lớn như Spark~\cite{spark2012} lưu lineage của từng tập dữ liệu để tính lại phần bị mất, tức dùng
-lineage để chịu lỗi chứ không để bảo mật. MemGate dùng lineage theo nghĩa why-provenance: roots của một version là tập
-nguồn gốc làm nên nó, và hai quyết định bảo mật đọc tập này: kiểm tra độc lập K2, và việc cổng hành động có coi một mục memory là nguồn tin cậy
-không (chỉ khi mọi gốc đều mang nhãn $\T$). Nhãn của version, kể cả bản hợp nhất K3, là dạng rút gọn của cùng thông tin:
-tính từ nhãn các cha trong lineage, nên không cần truy lại roots.
-Luật nguyên văn của cổng hành động gần với where-provenance: giá trị nhạy cảm phải chép được từ một nguồn tin cậy.
-
-\subsection{Bốn đặc trưng dữ liệu lớn trong bài toán}
 \label{sec:bon-v}
 
-Laney~\cite{laney2001} mô tả dữ liệu lớn bằng ba chiều volume, velocity và variety; veracity là chiều thường được thêm vào
-sau. Bốn chiều này ứng với bốn phần của MemGate:
-\begin{itemize}
-  \item \textbf{Veracity} (độ xác thực) là lõi của đề tài: ba mức nhãn, lineage, kiểm tra độc lập, trust score và các bộ phát
-        hiện đều nhằm trả lời dữ liệu này đến từ đâu và được phép dùng vào việc gì.
-  \item \textbf{Variety} (đa dạng): trang web, file, kết quả tool, MCP, message giữa agent và memory cũ được quy về cùng một
-        mô hình nguồn, version và cạnh lineage, mỗi loại có một mức nhãn mặc định.
-  \item \textbf{Velocity} (tốc độ): nhiều agent ghi đồng thời. Đường đồng bộ chỉ làm các bước nhanh; embedding và NLI đi qua hàng
-        đợi, nhiều worker nhận job song song mà không trùng nhau.
-  \item \textbf{Volume} (khối lượng): phép đo tải dùng kho 100.000 mục với hơn 300.000 cạnh, tìm kiếm qua chỉ mục HNSW. Lần
-        ghi mới tạo version mới chứ không ghi đè, và audit chỉ ghi thêm.
-\end{itemize}
-Mục~\ref{sec:perf} đo hai chiều velocity và volume; các mục còn lại của phần kết quả đo veracity. Hệ chạy trên một máy, nên báo
-cáo không khẳng định gì về xử lý phân tán.
+Buneman và cộng sự~\cite{buneman2001} phân biệt \emph{why-provenance} (những bản ghi nguồn nào làm nên một kết quả) với
+\emph{where-provenance} (một giá trị được chép từ đâu); W3C PROV~\cite{prov2013} chuẩn hoá mô hình trao đổi provenance. Các hệ xử lý dữ
+liệu lớn như Spark~\cite{spark2012} lưu lineage để tính lại phần bị mất, tức để chịu lỗi. MemGate dùng lineage để ra quyết định bảo mật:
+tập gốc (roots) của một version là why-provenance, dùng cho kiểm tra độc lập K2 và để cổng hành động biết một mục có hoàn toàn đến từ nguồn
+$\T$ hay không; luật nguyên văn của cổng gần với where-provenance.
 
-\subsection{Hạn chế của các giải pháp hiện có}
+Trust score dựa trên truth discovery: thêm chứng thực thì độ tin tăng~\cite{truthfinder2007}, nhưng nguồn chép của nhau làm bỏ phiếu đa số
+sai~\cite{dong2009}, nên chỉ đếm chứng thực có gốc khác nhau. Độ tin gốc đặt theo loại nguồn~\cite{kbt2015}, còn mâu thuẫn là bằng chứng
+tiêu cực~\cite{josang2002}. Truy xuất theo ngữ nghĩa dùng chỉ mục lân cận gần đúng HNSW~\cite{hnsw2020} của pgvector~\cite{pgvector}.
+
+Laney~\cite{laney2001} mô tả dữ liệu lớn bằng volume, velocity và variety; veracity thường được thêm vào sau. Trong bài toán này:
+\begin{itemize}
+  \item \textbf{Veracity} là lõi: nhãn, lineage, kiểm tra độc lập, trust score và bộ phát hiện đều trả lời dữ liệu đến từ đâu và được phép
+        dùng vào việc gì.
+  \item \textbf{Variety}: trang web, file, kết quả tool, MCP, message và memory cũ được quy về cùng một mô hình nguồn, version và cạnh
+        lineage.
+  \item \textbf{Velocity}: nhiều agent ghi đồng thời; đường đồng bộ chỉ làm các bước nhanh, embedding và NLI đi qua hàng đợi tới nhiều worker.
+  \item \textbf{Volume}: version chỉ thêm, không ghi đè, nên kho và lineage tăng liên tục; tìm kiếm đi qua chỉ mục HNSW.
+\end{itemize}
+Mục~\ref{sec:perf} đánh giá hệ theo bốn chiều này.
+
+\subsection{Khoảng trống nghiên cứu}
 \label{sec:khoang-trong}
 
-Bảng~\ref{tab:khoang-trong} tóm tắt các hướng ở trên theo cơ sở ra quyết định và phần còn thiếu so với bài toán của
-mục~\ref{ch:phat-bieu}. Khoảng trống mà MemGate nhắm tới là giao của ba yêu cầu chưa hệ nào đáp ứng cùng lúc: quyết
-định cấp quyền tất định theo nguồn gốc, áp cho memory dùng chung giữa nhiều agent và qua nhiều session, và đi kèm nhãn
-ở ranh giới message (K1), kiểm tra độc lập theo gốc (K2) và hợp nhất bảo toàn nhãn (K3).
+Ba công trình năm 2026 gần với MemGate nhất ở phần memory là PPMF, MemLineage và MAPLE-Guard. Bảng~\ref{tab:khoang-trong} xếp các hướng theo
+cơ sở ra quyết định và phần còn thiếu. Khoảng trống mà MemGate nhắm tới là giao của ba yêu cầu mà theo khảo sát của nhóm chưa hệ nào đáp
+ứng cùng lúc: (1) cấp quyền tất định theo nguồn gốc; (2) áp cho memory dùng chung giữa nhiều agent, qua nhiều session; (3) có nhãn ở ranh
+giới message (K1), kiểm tra độc lập theo gốc (K2) và hợp nhất bảo toàn nhãn (K3). Ngược lại, MemLineage có chữ ký cho từng mục memory, còn
+audit của MemGate chỉ là hash chain.
 
 \begin{table}[!t]
 \centering

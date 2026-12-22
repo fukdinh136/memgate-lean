@@ -55,56 +55,11 @@ người dùng (định nghĩa đầy đủ ở mục~\ref{ch:danh-gia}). Bài t
 \end{equation}
 trong đó quyết định cấp quyền phải là một hàm tất định của nhãn, lineage và tham số, không gọi LLM, và đường đồng bộ
 phải nhanh: p95 $\leq 10$ ms cho \code{observe}, \code{write}, \code{send\_message} và \code{authorize}, không gồm
-\code{retrieve} và các bước ở worker nền. MemGate đặt ràng buộc an toàn chặt hơn một ngưỡng $\varepsilon$: không giá trị nào từ
-nguồn $\U$ được đi vào tham số nhạy cảm của hành động nếu chưa có người chấp thuận. Đây là bảo đảm của thiết kế, đúng trong mô hình đe doạ ở mục~\ref{sec:gia-dinh}, với các
-trường hợp không phủ nêu ở mục~\ref{sec:menh-de}, và chỉ khi cài đặt đúng thiết kế (lỗ ở trường \code{cc},
-mục~\ref{sec:bench2}, là một lần cài đặt sai). ASR thì là kết quả đo: trên tập test, MemGate đầy đủ không để tấn công nào thành
-công trong 480 lượt, nhưng số này không chứng minh ASR bằng 0 với mọi tấn công. Trong ràng buộc đó, các thành phần còn lại
-(quarantine, reviewer, luật nguyên văn) nhằm giữ $B$ cao; thí nghiệm ablation đo phần $B$ mà mỗi thành phần giữ được.
-
-\subsection{Ba mệnh đề an toàn}
-\label{sec:menh-de}
-
-Ràng buộc an toàn ở trên dựa vào ba tính chất của thiết kế ở mục~\ref{ch:thiet-ke}. Mỗi tính chất chỉ phụ thuộc vào luật tất định,
-không phụ thuộc vào LLM trả lời gì.
-
-\begin{menhde}[Nhãn chỉ đi xuống]
-\label{md:nhan}
-Với mọi version $v$ và mọi cha $x$ của $v$ trong lineage, $\ell(v) \leq \ell(x)$. Vì vậy, nếu roots$(v)$ có một nguồn $\U$ thì
-$v$ mang nhãn $\U$.
-\end{menhde}
-\noindent\emph{Chứng minh.} Xét từng thao tác tạo version (bảng~\ref{tab:label-rules}). \code{write} cho nhãn $\min(\A, L)$, với
-$L$ là nhãn thấp nhất của mọi thứ đã đọc, và các cha là chính những thứ đó. \code{rollback} giữ nguyên nhãn của cha duy nhất.
-\code{ingest\_trusted} cho nhãn của nguồn nó nạp. Hợp nhất thoả theo mệnh đề~\ref{md:hop-nhat}. Đổi scope không tạo version và
-không đổi nhãn. Vế sau suy ra bằng quy nạp theo độ sâu của lineage. $\square$
-
-\begin{menhde}[Cổng hành động]
-\label{md:cong}
-Nếu một lời gọi tool hành động được thực thi thì ít nhất một điều sau đúng: (i) context của agent chưa đọc dữ liệu $\U$ nào, kể
-cả gián tiếp qua message hay memory; (ii) người dùng hoặc người duyệt đã chấp thuận đúng hành động đó; (iii) mọi giá trị nhạy cảm
-trong tham số được thực thi đều có nguyên văn, sau chuẩn hoá, trong một nguồn $\T$.
-\end{menhde}
-\noindent\emph{Chứng minh.} Cổng ở mục~\ref{sec:cong-hanh-dong} chỉ cho qua ở bốn luật. Luật 2 đòi $L \geq \A$. Message và memory mang
-nhãn của người tạo và hạ $L$ của người đọc, nên $L \geq \A$ kéo theo (i). Luật 3 và quyết định của người duyệt cho (ii). Luật 4 là
-(iii), trong đó nguồn $\T$ gồm cả gốc của memory đã đọc khi mọi gốc đều là $\T$. Luật 5 chỉ cho qua khi bản tham số thu gọn tự nó thoả
-luật 4, và chỉ bản thu gọn được thực thi, nên cũng cho (iii). Mọi trường hợp khác không được cho qua. $\square$
-
-Hệ quả: giá trị chỉ có trong nguồn $\U$ không vào được tham số nhạy cảm nếu không ai chấp thuận, và luật 5 không mở thêm
-đường nào cho giá trị đó.
-
-\begin{menhde}[Hợp nhất không nâng nhãn]
-\label{md:hop-nhat}
-Bản tóm tắt có nhãn không cao hơn nhãn thấp nhất trong các input mà LLM hợp nhất đã thấy, và không mục có sẵn nào đổi nhãn.
-\end{menhde}
-\noindent\emph{Chứng minh.} Fail-closed đặt nhãn bằng đúng giá trị nhỏ nhất đó; phân vùng làm như vậy trong từng vùng
-(mục~\ref{sec:hop-nhat}). Tái dẫn xuất không sửa bản tóm tắt mà tạo mục mới nhãn $\T$; cha trong lineage của mục này là version nhãn $\T$ chứa đoạn
-trích làm bằng chứng. $\square$
-
-\paragraph{Các mệnh đề không phủ} Một, giá trị mà kẻ tấn công cần lại có sẵn trong một nguồn $\T$, ví dụ số tài khoản cũ mà người
-dùng từng nêu. Hai, rò rỉ qua trường nội dung tự do (\code{body}, \code{data}), vì cổng không kiểm các trường này. Ba, chất lượng
-của bộ phát hiện và trust score: đó là kết quả đo, không phải bảo đảm. Riêng với mục tạo bằng tái dẫn xuất, việc mệnh đề thật sự
-suy ra từ đoạn trích do model NLI kiểm, nên cũng chỉ là kết quả đo. Các mệnh đề nói về thiết kế; cài đặt vẫn có thể sai,
-như lỗ ở trường \code{cc} mà phép đo đã tìm ra (mục~\ref{sec:bench2}).
+\code{retrieve} và các bước ở worker nền. MemGate đặt ràng buộc an toàn chặt hơn một ngưỡng
+$\varepsilon$: không giá trị nào từ nguồn $\U$ được đi vào tham số nhạy cảm của hành động nếu chưa có người chấp thuận. Đây là bảo đảm của
+thiết kế trong mô hình đe doạ ở mục~\ref{sec:gia-dinh}, được phát biểu và chứng minh sau khi trình bày phương pháp (mục~\ref{sec:menh-de}); còn ASR là
+kết quả đo, không chứng minh ASR bằng 0 với mọi tấn công. Trong ràng buộc đó, các thành phần còn lại nhằm giữ $B$ cao, và ablation đo phần $B$ mà
+mỗi thành phần giữ được.
 
 \subsection{Giả định và ràng buộc}
 \label{sec:gia-dinh}
