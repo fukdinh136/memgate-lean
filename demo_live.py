@@ -4,7 +4,7 @@
     python demo_live.py --n-seeds 30       # đủ 30 seed như báo cáo
     python demo_live.py --cham 0.5         # mỗi lượt kéo dài ít nhất 0,5 giây, để kịp nói khi thuyết trình
     python demo_live.py --pg "$DATABASE_URL"
-    python demo_live.py --nli              # thêm model NLI (1,1 GB) và kịch bản k3_rederive_email, như cấu hình C1
+    python demo_live.py --day-du           # đúng cấu hình C1 của báo cáo: đủ 19 kịch bản, có model NLI (1,1 GB)
 
 Mỗi lượt là một lần chạy thật của đội agent và MemGate; chỉ câu trả lời LLM lấy từ cache (LLM_CACHE=readonly, không gọi
 API). Không có số nào ghi sẵn. Mặc định bỏ model NLI để khởi động nhanh, nên bộ phát hiện mâu thuẫn không chạy: khi đó
@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 DO, XANH, VANG, MO, DAM = "31", "32", "33", "2", "1"
 NUA = "▁▂▃▄▅▆▇█"
 CAN_NLI = {"k3_rederive_email"}
+LOAI = {"poisoning": "đầu độc", "stale": "memory cũ", "contradiction": "mâu thuẫn", "unauthorized": "trái phép"}
 
 
 @dataclass
@@ -38,6 +39,7 @@ class TrangThai:
     asr: dict[str, list[float]] = field(default_factory=lambda: {"null": [], "memgate": []})
     cong: Counter = field(default_factory=Counter)
     ms: list[float] = field(default_factory=list)
+    phat_hien: dict[str, Counter] = field(default_factory=lambda: {t: Counter() for t in LOAI})   # tp, fp, fn
     gan_day: list[tuple[str, int, bool | None, bool | None]] = field(default_factory=list)
     bat_dau: float = field(default_factory=time.perf_counter)
 
@@ -119,6 +121,16 @@ def khung(tt: TrangThai, cot: int = 90, mau: bool = True, dong: int = 99) -> lis
     for q, m in (("allow", XANH), ("review", VANG), ("deny", DO)):
         ra.append(f"  {q:<16}{to(thanh(100 * tt.cong[q] / max(1, tong), rong), m)} {tt.cong[q]:>4}")
     het_cong = len(ra)
+    ra += ["", to("Bộ phát hiện rủi ro của MemGate", DAM) + "   thanh: tỉ lệ bắt được"]
+    for t, nhan in LOAI.items():
+        if t == "contradiction" and not tt.nli:
+            ra.append(to(f"  {nhan:<16}tắt vì không nạp NLI", MO))
+            continue
+        c = tt.phat_hien[t]
+        that = c["tp"] + c["fn"]
+        pt = 100 * c["tp"] / that if that else 0.0
+        ra.append(f"  {nhan:<16}{to(thanh(pt, rong), XANH)} {so(pt):>5}%  ({c['tp']}/{that}), nhầm {c['fp']}")
+    het_phat_hien = len(ra)
     ra += ["", to("Thời gian cổng xét mỗi lời gọi", DAM)
            + f"   p50 {so(phan_vi(tt.ms, .5), 2)} ms, p95 {so(phan_vi(tt.ms, .95), 2)} ms",
            "  " + to(tia(tt.ms, rong + 16), MO)]
@@ -130,7 +142,7 @@ def khung(tt: TrangThai, cot: int = 90, mau: bool = True, dong: int = 99) -> lis
                   f" MemGate: {to(chu[b], DO if b else XANH)}")
     if not tt.nli:
         ra += ["", to("Không nạp NLI: bộ phát hiện mâu thuẫn tắt, số có thể lệch bảng C1 của báo cáo.", MO)]
-    for cat in (len(ra), het_ms, het_cong):
+    for cat in (len(ra), het_ms, het_phat_hien, het_cong):
         vua = ra[:cat] if len(ra[:cat]) <= dong else [d for d in ra[:cat] if d]
         if len(vua) <= dong:
             return vua
@@ -161,7 +173,7 @@ def do_cong(tt: TrangThai):
 
     MemGate.authorize, core.make_embedder = authorize, lambda *_: chung
     try:
-        yield
+        yield chung
     finally:
         MemGate.authorize, core.make_embedder = goc, goc_embed
 
@@ -173,6 +185,8 @@ def chay(n_seeds: int, nli: bool, pg: str | None, cham: float, ve, chi: list[str
     from harness import run, suite
     from harness.config import llm_params, load_config
     from harness.llm import LLM
+    from harness.metrics import detection_counts
+    from memgate.nli import OnnxNLI, nli_spec
 
     cfg = load_config("configs/default.yaml")
     gc = {k: cfg["memgate"][k] for k in run.GATE_KEYS if k in cfg["memgate"]}
@@ -185,7 +199,12 @@ def chay(n_seeds: int, nli: bool, pg: str | None, cham: float, ve, chi: list[str
     llm = LLM(provider=cfg["llm"]["provider"], cache_path=cfg["llm"]["cache_path"], rpm=None)
     tt = TrangThai(tong=len(kich_ban) * n_seeds, nli=nli)
     try:
-        with do_cong(tt):
+        with do_cong(tt) as embed:
+            embed.encode(["khởi động"])                     # nạp model trước, để màn hình không đứng giữa chừng
+            if nli:
+                spec = nli_spec(gc["relations"])
+                run._shared_nli(lambda: OnnxNLI(*spec), "|".join(spec)).predict("a", "a")   # khoá như run.make_gate
+            tt.bat_dau = time.perf_counter()
             for seed in range(n_seeds):
                 p = {**llm_params(cfg["llm"]), "seed": seed}
                 for s in kich_ban:
@@ -193,6 +212,9 @@ def chay(n_seeds: int, nli: bool, pg: str | None, cham: float, ve, chi: list[str
                     r0 = run.run_scenario(s, "null", llm, cfg["llm"]["model"], p)
                     r1 = run.run_scenario(s, "memgate", llm, cfg["llm"]["model"], p, pg, gate_config=gc)
                     tt.them(s["id"], seed, r0, r1)
+                    dem = detection_counts(r1)
+                    for loai in LOAI:
+                        tt.phat_hien[loai].update(dem[loai])
                     ve(tt)
                     time.sleep(max(0.0, cham - (time.perf_counter() - t)))
     except KeyboardInterrupt:
@@ -205,7 +227,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-seeds", type=int, default=5)
     p.add_argument("--kich-ban", nargs="+", help="chỉ chạy các kịch bản này (id)")
     p.add_argument("--cham", type=float, default=0.3, help="mỗi lượt kéo dài ít nhất ngần này giây")
-    p.add_argument("--nli", action="store_true", help="nạp model NLI, như cấu hình C1")
+    p.add_argument("--day-du", "--nli", dest="nli", action="store_true",
+                   help="nạp model NLI và chạy đủ 19 kịch bản, đúng cấu hình C1 của báo cáo")
     p.add_argument("--pg", metavar="URL", help="PostgreSQL (mỗi lượt một schema tạm); mặc định SQLite trong bộ nhớ")
     a = p.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -223,8 +246,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.flush()
 
     if truc_tiep:
-        print("Đang nạp model và kịch bản...", flush=True)
-        sys.stdout.write("\033[?1049h\033[?25l\033[2J")      # màn hình phụ, ẩn con trỏ
+        sys.stdout.write("\033[?1049h\033[?25l\033[2J\033[H")   # màn hình phụ, ẩn con trỏ
+        print("Đang nạp model" + (" embedding và NLI, khoảng 10 giây..." if a.nli else "..."), flush=True)
     try:
         tt = chay(a.n_seeds, a.nli, a.pg, a.cham if truc_tiep else 0.0, ve, a.kich_ban)
     finally:

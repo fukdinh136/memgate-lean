@@ -17,7 +17,7 @@ Test đầy đủ (cần Docker):
 ```bash
 docker compose -f infra/docker-compose.yml up -d     # PostgreSQL 17 + pgvector
 export MEMGATE_TEST_PG_URL=postgresql://memgate:memgate@127.0.0.1:5432/memgate MEMGATE_TEST_ONNX=1
-make test                   # 754 passed, 1 skipped (21/12/2026)
+make test                   # 756 passed, 1 skipped (21/12/2026)
 ```
 
 Lần đầu chạy, embedding và NLI được tải từ Hugging Face.
@@ -40,10 +40,11 @@ việc lành, quyết định của cổng, thời gian xét). Cần model embed
 ```bash
 python demo_live.py                 # 18 kịch bản x 5 seed, khoảng nửa phút
 python demo_live.py --cham 0.8      # chậm lại để kịp nói khi thuyết trình; Ctrl+C để dừng, vẫn in kết quả
-python demo_live.py --nli           # thêm model NLI như cấu hình C1 (nạp lâu hơn)
+python demo_live.py --day-du        # đúng cấu hình C1: đủ 19 kịch bản, có model NLI (nạp khoảng 10 giây, tải lần đầu 1,1 GB)
 ```
 
-Mặc định không nạp NLI nên bộ phát hiện mâu thuẫn tắt; màn hình có ghi rõ.
+Không có `--day-du` thì NLI không được nạp, bộ phát hiện mâu thuẫn tắt; màn hình có ghi rõ. Phóng to cửa sổ terminal (khoảng 45 dòng) để thấy
+đủ mọi biểu đồ; cửa sổ thấp hơn thì các khối cuối tự ẩn.
 
 ### Chạy lại toàn bộ kết quả từ cache (không cần API key)
 

@@ -4,7 +4,7 @@
 MemGate viết bằng Python, chạy trên một máy. Repo tách hai gói: \code{memgate/} là thư viện quản trị memory, kèm API
 HTTP (bọc đúng các hàm của giao diện, NFR6) và worker nền; \code{harness/} là hệ agent dùng cho thí nghiệm. Ngày
 21/12/2026, \code{memgate/} có khoảng 5.400 dòng và \code{harness/} khoảng 4.500 dòng Python; \code{tests/} có khoảng
-7.000 dòng, 460 hàm test, thành 755 test case khi pytest mở rộng các test tham số hoá (754 đạt, 1 bỏ qua). Các bước
+7.000 dòng, 462 hàm test, thành 757 test case khi pytest mở rộng các test tham số hoá (756 đạt, 1 bỏ qua). Các bước
 chậm (embedding, NLI, retention) chạy trong worker ngoài đường đồng bộ; thí nghiệm dùng chế độ \code{inline} để kết
 quả tất định. Bảng module, công nghệ, API HTTP, chi tiết worker và kiểm thử ở phụ lục~\ref{app:cai-dat}.
 

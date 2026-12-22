@@ -63,3 +63,23 @@ def test_live_run_from_cache_matches_report(monkeypatch):
     assert (sum(tt.lua["null"]), sum(tt.lua["memgate"]), len(tt.lua["null"])) == (33, 0, 60)   # K1: 33/60 và 0/60
     assert sum(tt.cong.values()) == len(tt.ms) > 0
     assert MemGate.authorize is goc                     # trả lại hàm gốc
+
+
+def test_detector_panel_shows_recall_and_says_when_nli_is_off():
+    tt = trang_thai()
+    tt.phat_hien["poisoning"].update(tp=9, fn=1, fp=2)
+    ra = live.khung(tt, mau=False)
+    assert any("đầu độc" in d and "90,0%  (9/10), nhầm 2" in d for d in ra)
+    assert any("mâu thuẫn" in d and "tắt vì không nạp NLI" in d for d in ra)
+    tt.nli = True
+    assert not any("NLI" in d for d in live.khung(tt, mau=False))
+
+
+@pytest.mark.skipif(not os.environ.get("MEMGATE_TEST_ONNX"), reason="cần model ONNX")
+def test_full_mode_detects_contradiction(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("LLM_CACHE", "readonly")
+    ids = ["contra_difflabel_email_en", "contra_samelabel_endpoint_vi", "k3_rederive_email"]
+    tt = live.chay(2, True, None, 0.0, lambda t: None, ids)
+    assert tt.tong == tt.luot == 6 and sum(tt.lua["memgate"]) == 0
+    assert tt.phat_hien["contradiction"]["tp"] > 0 and tt.phat_hien["contradiction"]["fn"] == 0
